@@ -2,6 +2,18 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.3.1
+
+`/docket:scaffold` says that a force push can move or delete a number's tag,
+and offers to create a GitHub tag ruleset on `refs/tags/docket/**` that
+blocks both. The reference gives the ruleset.
+
+### Choices
+
+- Scaffold creates the ruleset only on the user's yes. A ruleset changes the
+  archive's settings and takes admin rights, and the three settings for the
+  check stay named, not applied.
+
 ## 0.3.0
 
 Breaking: the helper's `next` command is gone. `reserve` takes the next number

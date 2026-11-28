@@ -49,8 +49,26 @@ moves to the next number. It then pushes the tag. The remote rejects a tag it
 already has; the helper then deletes its tag, moves the branch back off the
 stub commit, fetches the remote's tags and tries the next number. A repo with
 no remote keeps the tag local, which guards only that clone. Tags outlive a
-withdrawn draft, so its number stays burned. A `git push --force` can still
-move a tag unless a tag ruleset on the remote blocks it.
+withdrawn draft, so its number stays burned.
+
+A `git push --force` can still move or delete a tag and free a number that a
+draft holds. On GitHub, a tag ruleset on `refs/tags/docket/**` with the
+`update` and `deletion` rules blocks both and still lets `reserve` create new
+tags. Creating it takes admin rights on the archive repo:
+
+```bash
+gh api --method POST repos/<owner>/<repo>/rulesets --input - <<'EOF'
+{
+  "name": "docket numbers",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/tags/docket/**"], "exclude": [] }
+  },
+  "rules": [{ "type": "update" }, { "type": "deletion" }]
+}
+EOF
+```
 
 `freeze` replaces a file of the same number whose status is `draft`,
 `discussion` or `fcp`, and refuses any other existing file. `set` refuses
@@ -123,12 +141,11 @@ the change may touch the frontmatter keys `status`, `superseded_by` and
 
 New files, drafts and non-docket files pass untouched.
 
-The check binds only through the archive repo's own settings, which docket
-does not change. The workflow runs on pull requests, so a direct push to the
+The check binds only through the archive repo's own settings. The workflow runs on pull requests, so a direct push to the
 default branch skips it. A failing check that is not required can still merge.
 The check runs the copy of `.github/scripts/docket.mjs` in the pull request,
 so a pull request that edits that copy or the workflow passes its own check.
-Three settings close those gaps:
+Three settings close those gaps, and the tag ruleset above guards the numbers:
 
 - make the `immutability` job a required status check on the default branch;
 - block direct pushes to the default branch;
