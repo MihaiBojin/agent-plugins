@@ -13,8 +13,9 @@ pull request check enforces them.
   4 as hashed" checkable years from now.
 - A correction is one dated line appended to `errata`. A change to what the
   document argues is a new document that supersedes this one.
-- Numbers are never reused. The next one is one past the highest filename, and
-  a withdrawn document leaves its gap.
+- Numbers are never reused. Each is a `docket/<collection>/<nnnn>` tag on the
+  remote, the next one is one past the highest file or tag, and a withdrawn
+  document leaves its gap.
 - After the freeze only `status`, `superseded_by` and `errata` change. Every
   other frontmatter key, and the whole body, stays as written.
 - Keep formatters out of this directory. A rewrapped body is a changed body.

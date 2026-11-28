@@ -2,6 +2,25 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.3.0
+
+Breaking: the helper's `next` command is gone. `reserve` takes the next number
+with a git tag, `docket/<collection>/<nnnn>`, on a committed stub
+`<nnnn>.md`, and pushes the tag. A writer whose push is rejected fetches the
+tags and takes the next number. Two drafts in flight no longer get the same
+number, and a withdrawn draft's number stays burned. `freeze` replaces a
+draft of the same number, so the git backend can freeze its own draft file.
+`/docket:new` no longer takes the `doc/<collection>/allocator` lock.
+
+### Choices
+
+- A tag rather than a registry file: the remote refuses a second tag of the
+  same name, so the tag is the lock and the register at once, for every
+  backend, with no commit on the default branch.
+- Each stub commit carries a random `Docket-Reservation` token. Without it, two
+  writers committing in the same second build the same commit, and the second
+  push succeeds as "up-to-date".
+
 ## 0.2.3
 
 `/docket:scaffold` ends by naming the three archive settings that make the

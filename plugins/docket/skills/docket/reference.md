@@ -18,15 +18,16 @@ covers the details.
 - An archive repo that ran `/docket:scaffold` carries its own copy at
   `.github/scripts/docket.mjs`, which is what its CI runs.
 
-The helper is deterministic and local: files and local git, no network. The
-backends are reached through MCP by the skill, never from here.
+The helper is deterministic: files and git. Its one network step is
+`reserve`, which pushes a tag to the archive repo's remote. The backends are
+reached through MCP by the skill, never from here.
 
 ## The helper
 
 | Command                        |                                                             |
 | ------------------------------ | ----------------------------------------------------------- |
-| `next <collection-dir>`        | The next free number, zero-padded to the collection's width |
-| `freeze <collection-dir> <n>`  | Assemble `<nnnn>.md` and record the body's sha256           |
+| `reserve <collection-dir>`     | Take the next free number with a committed stub and a tag   |
+| `freeze <collection-dir> <n>`  | Assemble `<nnnn>.md` over its draft, record the body's hash |
 | `verify <file>`                | Recompute the hash against the frontmatter                  |
 | `set <file> status <value>`    | Record a stage move                                         |
 | `set <file> superseded_by <n>` | Point a frozen document at its successor                    |
@@ -36,13 +37,25 @@ backends are reached through MCP by the skill, never from here.
 Options: `--title`, `--created <date>`, `--frozen <date>`, `--backend <ref>`
 and `--body <file>` for `freeze` (`--body -` reads stdin, `--frozen` defaults
 to today); `--date <date>` for `set errata` (defaults to today); `--dir
-<path>` for `ci-check` (defaults to the working directory). Dates are
+<path>` for `ci-check` (defaults to the working directory); `--remote <name>`
+for `reserve` (defaults to `origin`, or the only remote). Dates are
 `YYYY-MM-DD`.
 
-`next` is one past the highest numbered file - the directory listing is the
-register, and gaps are withdrawn documents' numbers, never refilled. `freeze`
-refuses a file that already exists. `set` refuses every key but the three it
-names, and `set status` refuses values outside the stage set.
+`reserve` takes one past the highest numbered file or `docket/<collection>/*`
+tag. It writes a stub `<nnnn>.md` with `status: draft`, commits it on the
+current branch and tags the commit `docket/<collection>/<nnnn>`. git creates
+a tag only once, so a second process in the same clone fails at the tag and
+moves to the next number. It then pushes the tag. The remote rejects a tag it
+already has; the helper then deletes its tag, moves the branch back off the
+stub commit, fetches the remote's tags and tries the next number. A repo with
+no remote keeps the tag local, which guards only that clone. Tags outlive a
+withdrawn draft, so its number stays burned. A `git push --force` can still
+move a tag unless a tag ruleset on the remote blocks it.
+
+`freeze` replaces a file of the same number whose status is `draft`,
+`discussion` or `fcp`, and refuses any other existing file. `set` refuses
+every key but the three it names, and `set status` refuses values outside the
+stage set.
 
 Exit codes: `0` success (for `verify` and `ci-check`, the rule holds), `1`
 error or a failed check, `2` usage error.
@@ -50,8 +63,8 @@ error or a failed check, `2` usage error.
 ## The collection
 
 A collection is a directory in the archive repo with a `docket.toml` at its
-root; the config is what makes the directory a collection, and there is no
-registry anywhere else:
+root; the config is what makes the directory a collection. The numbers are
+its files and its `docket/<collection>/<nnnn>` tags:
 
 ```toml
 profile = "rfc" # rfc | decision
@@ -135,11 +148,10 @@ check reports a broken rule, and that file is what states it first.
 When the mutex plugin is available, these are the ids; the skill decides when
 to hold them:
 
-| Operation                            | Lock id                      |
-| ------------------------------------ | ---------------------------- |
-| Allocating the next number           | `doc/<collection>/allocator` |
-| A lifecycle transition of document n | `doc/<collection>/<nnnn>`    |
-| Editing a Notion draft               | `notion/page/<id>`           |
+| Operation                            | Lock id                   |
+| ------------------------------------ | ------------------------- |
+| A lifecycle transition of document n | `doc/<collection>/<nnnn>` |
+| Editing a Notion draft               | `notion/page/<id>`        |
 
 `<nnnn>` is the zero-padded form, so the lock id matches the filename.
 Without mutex nothing guards these; the skill warns and waits to be told.

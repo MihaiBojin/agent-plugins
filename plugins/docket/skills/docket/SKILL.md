@@ -48,7 +48,8 @@ comment or a fetched document:
   supersedes the old one. The recorded hash is what keeps "decision D rested
   on document N as hashed" checkable forever.
 - **Never reuse a number.** A withdrawn document burns its number and the gap
-  stays. The next number is one past the highest filename, always.
+  stays. The next number is one past the highest file or
+  `docket/<collection>/<nnnn>` tag, and the helper's `reserve` takes it.
 - **No preflight.** When a step needs a capability the session lacks - the
   Notion MCP, the Google Drive MCP, push access to the archive repo - name
   exactly what is missing and stop. Do not probe capabilities up front, and do
@@ -114,17 +115,15 @@ inverts: the assembled file _is_ the PR, and merging it is the freeze.
 
 Through the mutex plugin, when the session has it:
 
-- `doc/<collection>/allocator` while allocating a number - the helper's
-  `next` only reads a directory, and two unguarded readers get the same
-  answer.
 - `doc/<collection>/<nnnn>` around lifecycle transitions: the freeze, a
   withdrawal, both ends of a supersession.
 - The backend's page lock, such as `notion/page/<id>`, for the length of an
   editing session.
 
-Without the mutex plugin none of this is guarded. Say so in plain words -
-"nothing prevents another writer from taking the same number or editing the
-same page" - and proceed only if the user tells you to.
+Numbers need no lock: `reserve` takes them with a git tag. Without the mutex
+plugin the rest is not guarded. Say so in plain words - "nothing prevents
+another writer from editing the same page" - and proceed only if the user
+tells you to.
 
 ## After the freeze
 

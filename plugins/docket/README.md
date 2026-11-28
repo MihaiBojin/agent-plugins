@@ -42,9 +42,10 @@ discussion is done, docket exports the body to Markdown, hashes it, and writes
 it to the archive as `<collection>/<nnnn>.md`.
 
 The file's frontmatter records its number, dates, source reference, and
-`content_sha256`. The archive directory itself is the register: each new
-document takes the number after the highest existing filename. Numbers are
-never reused, and any gaps remain part of the history.
+`content_sha256`. Each number is a git tag, `docket/<collection>/<nnnn>`, on
+a committed stub file. The remote accepts a tag only once, so two writers
+cannot take the same number. Numbers are never reused, and any gaps remain
+part of the history.
 
 Docket also scaffolds a CI check for the archive repo. On every pull request,
 it makes sure a frozen document's body has not changed. Only `status`,
@@ -55,10 +56,9 @@ where the documents are. The check reports a broken rule; the file is what
 tells somebody before they break it.
 
 If the [mutex plugin](https://github.com/releasetools/mutex) is available,
-docket uses `doc/<collection>/allocator` while assigning numbers and
-`doc/<collection>/<nnnn>` during lifecycle changes. Without it, docket warns
-that another writer could make a conflicting change and waits for you to
-decide whether to continue.
+docket uses `doc/<collection>/<nnnn>` during lifecycle changes. Without it,
+docket warns that another writer could make a conflicting change and waits
+for you to decide whether to continue.
 
 ## Profiles
 
