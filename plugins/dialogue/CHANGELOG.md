@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 - 2026-11-28
+
+### Changed
+
+Breaking: dialogue runs through [uv](https://docs.astral.sh/uv/), which must be installed. uv uses a Python 3.13 or newer from the machine, or downloads one. Codex's sandbox blocks that download, so a machine with no Python 3.13 needs `uv python install 3.13` run once in a terminal.
+
+### Choices
+
+The stated floor was 3.9, but nothing checked it, and CI tested whatever Python each runner image had. A uv script declares 3.13 and gets it, so a Mac whose system Python is 3.9 or an Ubuntu 24.04 machine with 3.12 still runs dialogue. The launcher passes `--no-cache` because Codex's `workspace-write` sandbox cannot write uv's cache under `~/.cache/uv`. Each call takes about 40 ms longer than plain `python3`.
+
 ## 0.16.0 - 2026-11-24
 
 ### Changed
