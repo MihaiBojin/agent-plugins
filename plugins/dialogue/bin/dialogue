@@ -1,8 +1,13 @@
-#!/usr/bin/env bash
-set -euo pipefail
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 13))' >/dev/null 2>&1; then
-  printf '%s\n' 'dialogue: Python 3.13 or newer is required as python3; no pip packages are needed.' >&2
-  exit 1
-fi
-exec python3 -B "$root/lib/cli.py" "$@"
+#!/usr/bin/env -S uv run --script --quiet --no-cache
+# /// script
+# requires-python = ">=3.13"
+# ///
+# --no-cache: Codex's workspace-write sandbox cannot write uv's cache directory.
+import runpy
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+lib = Path(__file__).resolve().parent.parent / 'lib'
+sys.path.insert(0, str(lib))
+runpy.run_path(str(lib / 'cli.py'), run_name='__main__')
