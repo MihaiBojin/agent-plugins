@@ -44,7 +44,8 @@ it to the archive as `<collection>/<nnnn>.md`.
 The file's frontmatter records its number, dates, source reference, and
 `content_sha256`. Each number is a git tag, `docket/<collection>/<nnnn>`, on
 a committed stub file. The remote accepts a tag only once, so two writers
-cannot take the same number. Numbers are never reused, and any gaps remain
+cannot take the same number. `/docket:scaffold` offers to add a GitHub tag
+ruleset, so that a force push cannot move or delete a number's tag. Numbers are never reused, and any gaps remain
 part of the history.
 
 Docket also scaffolds a CI check for the archive repo. On every pull request,

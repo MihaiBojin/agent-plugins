@@ -50,6 +50,15 @@ enforce on every pull request once committed. Then say what makes the check
 binding, which this command does not set: the `immutability` job as a
 required status check, direct pushes to the default branch blocked, and a
 `CODEOWNERS` entry for `.github/scripts/docket.mjs` and
-`.github/workflows/docket-ci.yml`. Commit only if the user asks. If
-the directory is already a collection, or the workflow file already exists, say
-so and change nothing.
+`.github/workflows/docket-ci.yml`.
+
+Then say that without a tag ruleset, a `git push --force` can move or delete
+a `docket/<collection>/<nnnn>` tag and free a number that a draft holds.
+When the archive repo is on GitHub, offer to create the ruleset that
+[the reference](../skills/docket/reference.md) gives, and create it only when
+the user says yes. It needs admin rights; a refusal from GitHub ends the
+offer, so report it. On another host, name the setting and leave it to the
+user.
+
+Commit only if the user asks. If the directory is already a collection, or
+the workflow file already exists, say so and change nothing.
