@@ -93,20 +93,23 @@ class Codex(unittest.TestCase):
         self.assertTrue(e2e.skill_was_read(turn['commands'], 'writer'))
         self.assertFalse(e2e.skill_was_read(turn['commands'], 'other'))
 
-    def test_a_case_with_a_project_runs_read_only_in_its_own_copy(self):
+    def test_a_case_with_a_project_runs_in_its_own_copy_with_its_own_state(self):
         plugin = REPOSITORY / 'plugins' / 'technical-writer'
         case = next(case for case in e2e.load_cases(plugin) if case['skill'] == 'audit-project-readme')
         with tempfile.TemporaryDirectory() as scratch:
-            def read_project(command, *, cwd, **options):
-                self.assertEqual(command[command.index('--sandbox') + 1], 'read-only')
+            def read_project(command, *, cwd, env, **options):
+                self.assertEqual(command[command.index('--sandbox') + 1], 'workspace-write')
                 self.assertTrue(cwd.is_relative_to(Path(scratch)))
+                self.assertEqual(env['XDG_STATE_HOME'], str(cwd / '.state'))
                 self.assertIn('--input', (cwd / 'README.md').read_text())
                 self.assertIn('--manifest', (cwd / 'pin-count.sh').read_text())
                 self.assertFalse((cwd / 'graders').exists())
                 return subprocess.CompletedProcess(command, 0, '', '')
 
+            home = Mock()
+            home.env.side_effect = lambda **extra: extra
             with patch.object(e2e, 'run', side_effect=read_project):
-                e2e.run_codex_case(case, Mock(), 'test-model', Path(scratch))
+                e2e.run_codex_case(case, home, 'test-model', Path(scratch))
             results = Path(scratch) / 'codex' / case['name']
             self.assertTrue((results / 'reply.md').exists())
             self.assertFalse((results / 'README.md').exists())
@@ -138,6 +141,27 @@ class Codex(unittest.TestCase):
             event = {'type': kind, 'content': 'observed output\n2\n', 'is_error': failed}
             with self.subTest(kind=kind, failed=failed):
                 self.assertEqual(e2e.regex_passes(grader, json.dumps(event)), expected)
+
+    def test_a_typed_command_reaches_codex_with_its_prefix_and_fires_when_it_runs(self):
+        plugin = REPOSITORY / 'plugins' / 'dialogue'
+        case = next(case for case in e2e.load_cases(plugin) if case['skill'] == 'enable')
+        home = Mock()
+        home.name = 'dialogue'
+        home.env.side_effect = lambda **extra: extra
+        for command, fired in [("/bin/zsh -lc '../../bin/dialogue --client codex enable'", True),
+                               ("/bin/zsh -lc 'ls'", False)]:
+            event = {'type': 'item.completed', 'item': {'type': 'command_execution', 'command': command}}
+            sent = []
+
+            def codex(arguments, **options):
+                sent.append(arguments[-1])
+                return subprocess.CompletedProcess(arguments, 0, json.dumps(event), '')
+
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as out, \
+                    patch.object(e2e, 'run', side_effect=codex):
+                rows, _ = e2e.run_codex_case(case, home, 'test-model', Path(out))
+                self.assertEqual(sent, ['$dialogue:enable'])
+                self.assertEqual(dict((name, passed) for _, _, name, passed in rows)['skill_fired'], fired)
 
     def test_a_failed_turn_reports_its_message(self):
         turn = e2e.parse_codex([json.dumps({'type': 'turn.failed', 'error': {'message': 'no quota'}})])
