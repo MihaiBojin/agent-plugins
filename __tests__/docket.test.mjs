@@ -103,27 +103,74 @@ function frozenArchive() {
   };
 }
 
-describe("next", () => {
-  test("is one past the highest number, and gaps stay gaps", () => {
-    const directory = collection(temporary());
+/** A repo whose collection is committed, so reserve has a commit to build on. */
+function archiveRepo(root, cloneOf) {
+  if (cloneOf) {
+    git(path.dirname(root), ["clone", "--quiet", cloneOf, root]);
+  } else {
+    git(root, ["init", "--quiet"]);
+  }
+  git(root, ["config", "user.email", "docket@test"]);
+  git(root, ["config", "user.name", "docket"]);
+  if (!cloneOf) {
+    collection(root, "rfc");
+    git(root, ["add", "."]);
+    git(root, ["commit", "--quiet", "-m", "scaffold rfc"]);
+  }
+  return path.join(root, "rfc");
+}
+
+describe("reserve", () => {
+  test("is one past the highest file or tag, and gaps stay gaps", () => {
+    const root = temporary();
+    const directory = archiveRepo(root);
     for (const name of ["0001.md", "0002.md", "0004.md"]) {
       fs.writeFileSync(path.join(directory, name), "x\n");
     }
+    // A withdrawn draft keeps its tag, so its number stays burned.
+    git(root, ["tag", "docket/rfc/0006"]);
 
-    const { status, stdout } = run(["next", directory]);
+    const { status, stdout } = run(["reserve", directory]);
     expect(status).toBe(0);
-    // 0003 is a burned number - a withdrawn document, never refilled.
-    expect(stdout).toBe("0005\n");
+    expect(stdout.split("\n")[0]).toBe("0007");
+    expect(fs.readFileSync(path.join(directory, "0007.md"), "utf8")).toBe(
+      "---\nnumber: 7\nstatus: draft\n---\n",
+    );
+    expect(git(root, ["rev-parse", "docket/rfc/0007"])).toBe(
+      git(root, ["rev-parse", "HEAD"]),
+    );
+    expect(git(root, ["status", "--porcelain", "rfc/0007.md"])).toBe("");
   });
 
-  test("starts an empty collection at one, zero-padded to the width", () => {
-    const { status, stdout } = run(["next", collection(temporary())]);
-    expect(status).toBe(0);
-    expect(stdout).toBe("0001\n");
+  test("a writer that lost the push race takes the next number", () => {
+    const top = temporary();
+    const remote = path.join(top, "remote.git");
+    git(top, ["init", "--quiet", "--bare", remote]);
+    const seed = path.join(top, "seed");
+    fs.mkdirSync(seed);
+    archiveRepo(seed);
+    git(seed, ["push", "--quiet", remote, "HEAD"]);
+
+    const first = archiveRepo(path.join(top, "first"), remote);
+    const second = archiveRepo(path.join(top, "second"), remote);
+    const before = git(path.join(top, "second"), ["rev-parse", "HEAD"]);
+
+    expect(run(["reserve", first]).stdout.split("\n")[0]).toBe("0001");
+    // The second clone has not fetched the first one's tag.
+    const raced = run(["reserve", second]);
+    expect(raced.status).toBe(0);
+    expect(raced.stdout.split("\n")[0]).toBe("0002");
+
+    const secondRoot = path.join(top, "second");
+    expect(fs.existsSync(path.join(second, "0001.md"))).toBe(false);
+    expect(git(secondRoot, ["rev-parse", "HEAD~1"])).toBe(before);
+    expect(git(top, ["--git-dir", remote, "tag", "--list"])).toBe(
+      "docket/rfc/0001\ndocket/rfc/0002",
+    );
   });
 
   test("refuses a directory that is not a collection", () => {
-    const { status, stderr } = run(["next", temporary()]);
+    const { status, stderr } = run(["reserve", temporary()]);
     expect(status).toBe(1);
     expect(stderr).toContain("docket.toml");
   });
@@ -165,6 +212,34 @@ describe("freeze and verify", () => {
     const changed = run(["verify", file]);
     expect(changed.status).toBe(1);
     expect(changed.stderr).toContain("does not match");
+  });
+
+  test("replaces the reserved stub of the same number", () => {
+    const root = temporary();
+    const directory = collection(root);
+    fs.writeFileSync(
+      path.join(directory, "0003.md"),
+      "---\nnumber: 3\nstatus: draft\n---\n",
+    );
+    fs.writeFileSync(path.join(root, "body.md"), "hello world\n");
+
+    const froze = run([
+      "freeze",
+      directory,
+      "3",
+      "--title",
+      "Reserved first",
+      "--created",
+      "2026-08-01",
+      "--backend",
+      "git",
+      "--body",
+      path.join(root, "body.md"),
+    ]);
+    expect(froze.status).toBe(0);
+    expect(fs.readFileSync(path.join(directory, "0003.md"), "utf8")).toContain(
+      `content_sha256: ${HELLO_SHA}`,
+    );
   });
 
   test("never overwrites an existing number", () => {

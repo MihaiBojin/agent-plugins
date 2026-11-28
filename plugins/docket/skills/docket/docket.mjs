@@ -27,10 +27,11 @@ import { parseArgs } from "node:util";
  * An agent can reason about a discussion, but four things cannot be left to
  * reasoning:
  *
- * - **The next number.** Two writers guessing at it allocate the same one; a
- *   single rule reading the same directory cannot. The archive listing is the
- *   register: the next number is one past the highest filename, and gaps stay
- *   gaps, because numbers are never reused.
+ * - **The next number.** A number is a git tag, `docket/<collection>/<nnnn>`,
+ *   on a committed stub file. git creates a tag only once, locally and on the
+ *   remote, so two writers cannot take the same number. The next number is
+ *   one past the highest file or tag, and gaps stay gaps, because numbers are
+ *   never reused.
  * - **The frozen file's shape.** The frontmatter schema and the byte-exact
  *   body are what the recorded hash and the CI check stand on, so the file is
  *   assembled here, one way, rather than typed out slightly differently each
@@ -43,9 +44,10 @@ import { parseArgs } from "node:util";
  *   which is what makes the promise hold for writers who never load this
  *   plugin at all.
  *
- * Everything here is local: files and local git. No network, no backend - the
- * backends (Notion, Google Docs, the PR itself) are the skill's to reason
- * about, through whatever MCP the session has.
+ * Everything here is files and git. The one network step is `reserve`, which
+ * pushes its tag to the archive's remote. No backend: the backends (Notion,
+ * Google Docs, the PR itself) are the skill's to reason about, through
+ * whatever MCP the session has.
  */
 
 const EXIT_OK = 0;
@@ -228,50 +230,174 @@ function write(stream, text) {
 }
 
 /**
- * The next free number, as the filename will spell it.
+ * Reserves the next free number: a stub `<nnnn>.md`, committed, and that
+ * commit tagged `docket/<collection>/<nnnn>`.
  *
- * One past the highest numbered file, never the first gap: a gap is a
- * withdrawn document's number, burned on purpose. The caller is expected to
- * hold `doc/<collection>/allocator` while acting on the answer - this only
- * reads a directory, and two unguarded readers get the same number.
+ * The tag is the lock and the register. git creates a ref only when it does
+ * not exist yet, so a second process in the same repo fails at `git tag`, and
+ * the remote rejects a pushed tag it already has. After a rejection the
+ * reservation is undone, the remote's tags are fetched, and the next number is
+ * tried. The tag stays when a draft is withdrawn, so the number stays burned.
  */
-export function commandNext(directory, options = {}) {
+export function commandReserve(directory, options = {}) {
   const stdout = options.stdout ?? process.stdout;
   const stderr = options.stderr ?? process.stderr;
+  const fail = (message) => {
+    write(stderr, `docket: ${message}`);
+    return EXIT_ERROR;
+  };
 
   const config = readCollectionConfig(directory);
   if (!config) {
-    write(
-      stderr,
-      `docket: '${directory}' is not a collection: it has no ${CONFIG_FILENAME}`,
+    return fail(
+      `'${directory}' is not a collection: it has no ${CONFIG_FILENAME}`,
     );
-    return EXIT_ERROR;
+  }
+  const prefix = runGit(["rev-parse", "--show-prefix"], directory);
+  if (prefix.status !== EXIT_OK) {
+    return fail(`'${directory}' is not inside a git repository`);
+  }
+  if (runGit(["rev-parse", "--verify", "--quiet", "HEAD"], directory).status) {
+    return fail(
+      "the archive repo has no commit yet; commit the collection first",
+    );
+  }
+  const collectionPath = prefix.stdout.trim().replace(/\/$/, "");
+  const tagPrefix = collectionPath ? `docket/${collectionPath}/` : "docket/";
+
+  const remotes = runGit(["remote"], directory)
+    .stdout.split("\n")
+    .filter(Boolean);
+  const remote =
+    options.remote ?? (remotes.includes("origin") ? "origin" : remotes[0]);
+  if (remote && !remotes.includes(remote)) {
+    return fail(`the archive repo has no remote '${remote}'`);
+  }
+  if (!options.remote && remote !== "origin" && remotes.length > 1) {
+    return fail(
+      "the archive repo has several remotes and no origin; name one with --remote",
+    );
   }
 
-  let entries;
-  try {
-    entries = fs.readdirSync(directory);
-  } catch (error) {
-    write(stderr, `docket: cannot read '${directory}': ${error.message}`);
-    return EXIT_ERROR;
+  let tried = 0;
+  let fetched = "";
+  for (;;) {
+    const number = nextNumber(directory, tagPrefix);
+    if (number <= tried) {
+      return fail(
+        `${tagPrefix}${String(tried).padStart(config.width, "0")} is taken on ${remote}, ` +
+          `and fetching its tags did not move past it: ${fetched.trim()}`,
+      );
+    }
+    tried = number;
+    const padded = String(number).padStart(config.width, "0");
+    const name = `${padded}.md`;
+    const tag = `${tagPrefix}${padded}`;
+
+    const parent = runGit(["rev-parse", "HEAD"], directory).stdout.trim();
+    fs.writeFileSync(
+      path.join(directory, name),
+      `---\nnumber: ${number}\nstatus: draft\n---\n`,
+    );
+    const added = runGit(["add", "--", name], directory);
+    const committed =
+      added.status === EXIT_OK
+        ? runGit(
+            [
+              "commit",
+              "--quiet",
+              "-m",
+              `docket: reserve ${tag.slice("docket/".length)}`,
+              // Two writers committing the same stub in the same second
+              // would build the same commit, and the second push of the tag
+              // would succeed as "up-to-date". The token keeps them apart.
+              "-m",
+              `Docket-Reservation: ${crypto.randomUUID()}`,
+              "--",
+              name,
+            ],
+            directory,
+          )
+        : added;
+    if (committed.status !== EXIT_OK) {
+      runGit(
+        ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", name],
+        directory,
+      );
+      fs.rmSync(path.join(directory, name));
+      return fail(`cannot commit ${name}: ${committed.stderr.trim()}`);
+    }
+    const commit = runGit(["rev-parse", "HEAD"], directory).stdout.trim();
+    const undo = () => {
+      // Moves the branch back only if it still points at the stub's commit.
+      runGit(["update-ref", "HEAD", parent, commit], directory);
+      runGit(["rm", "--cached", "--quiet", "--", name], directory);
+      fs.rmSync(path.join(directory, name), { force: true });
+    };
+
+    if (runGit(["tag", tag, commit], directory).status !== EXIT_OK) {
+      undo(); // Another process in this repo holds the tag; take the next one.
+      continue;
+    }
+    if (!remote) {
+      write(
+        stdout,
+        `${padded}\n  Reserved by the local tag ${tag}. The repo has no remote, so only this clone knows of it.`,
+      );
+      return EXIT_OK;
+    }
+
+    const pushed = runGit(
+      ["push", "--quiet", remote, `refs/tags/${tag}`],
+      directory,
+    );
+    if (pushed.status === EXIT_OK) {
+      write(stdout, `${padded}\n  Reserved by the tag ${tag} on ${remote}.`);
+      return EXIT_OK;
+    }
+    const taken = runGit(
+      ["ls-remote", "--tags", remote, `refs/tags/${tag}`],
+      directory,
+    );
+    runGit(["tag", "--delete", tag], directory);
+    undo();
+    if (taken.status !== EXIT_OK || taken.stdout.trim() === "") {
+      return fail(`cannot push ${tag} to ${remote}: ${pushed.stderr.trim()}`);
+    }
+    fetched = runGit(
+      [
+        "fetch",
+        "--quiet",
+        remote,
+        `refs/tags/${tagPrefix}*:refs/tags/${tagPrefix}*`,
+      ],
+      directory,
+    ).stderr;
   }
+}
 
-  const highest = entries
-    .map((entry) => /^(\d+)\.md$/.exec(entry)?.[1])
-    .filter(Boolean)
-    .reduce((max, digits) => Math.max(max, Number(digits)), 0);
-
-  write(stdout, String(highest + 1).padStart(config.width, "0"));
-  return EXIT_OK;
+/** One past the highest number among the collection's files and its tags. */
+function nextNumber(directory, tagPrefix) {
+  const files = fs
+    .readdirSync(directory)
+    .map((entry) => /^(\d+)\.md$/.exec(entry)?.[1]);
+  const tags = runGit(["tag", "--list", `${tagPrefix}*`], directory)
+    .stdout.split("\n")
+    .map((tag) => /^(\d+)$/.exec(tag.slice(tagPrefix.length))?.[1]);
+  return (
+    [...files, ...tags]
+      .filter(Boolean)
+      .reduce((max, digits) => Math.max(max, Number(digits)), 0) + 1
+  );
 }
 
 /**
  * Assembles the frozen snapshot: frontmatter, one blank line, the body.
  *
  * The body is normalised once, hashed, and written; from here on the CI check
- * holds it byte-identical. An existing file is refused rather than replaced,
- * because a number that is already a file was allocated by somebody - never
- * reused, even by mistake.
+ * holds it byte-identical. It replaces the reserved stub or a draft of the
+ * same number, and refuses any other existing file: a frozen or withdrawn
+ * document keeps its number forever.
  */
 export function commandFreeze(directory, number, options = {}) {
   const stdout = options.stdout ?? process.stdout;
@@ -321,11 +447,16 @@ export function commandFreeze(directory, number, options = {}) {
   const padded = String(Number(number)).padStart(config.width, "0");
   const file = path.join(directory, `${padded}.md`);
   if (fs.existsSync(file)) {
-    write(
-      stderr,
-      `docket: ${file} already exists; numbers are never reused, so this one is taken`,
-    );
-    return EXIT_ERROR;
+    const existing = parseDocument(fs.readFileSync(file, "utf8"));
+    const status =
+      existing && frontmatterEntry(existing.frontmatter, "status")?.value;
+    if (!["draft", "discussion", "fcp"].includes(status)) {
+      write(
+        stderr,
+        `docket: ${file} already exists and is not a draft; numbers are never reused, so this one is taken`,
+      );
+      return EXIT_ERROR;
+    }
   }
 
   const hash = sha256(body);
@@ -681,6 +812,7 @@ const OPTION_CONFIG = {
   body: { type: "string" },
   date: { type: "string" },
   dir: { type: "string" },
+  remote: { type: "string" },
   help: { type: "boolean", short: "h" },
 };
 
@@ -690,10 +822,11 @@ export function usage(invocation = "docket.mjs") {
 Usage: node ${invocation} <command> [arguments] [options]
 
 Commands:
-  next <collection-dir>            The next free number, zero-padded - one past
-                                   the highest numbered file; gaps stay gaps
-  freeze <collection-dir> <n>      Assemble <nnnn>.md: frontmatter, the body,
-                                   and the body's sha256
+  reserve <collection-dir>         Take the next free number: commit a stub
+                                   <nnnn>.md, tag it docket/<collection>/<nnnn>
+                                   and push the tag; gaps stay gaps
+  freeze <collection-dir> <n>      Assemble <nnnn>.md, replacing its draft:
+                                   frontmatter, the body, and its sha256
   verify <file>                    Recompute the hash against the frontmatter
   set <file> status <value>        Record a stage move
   set <file> superseded_by <n>     Point a frozen document at its successor
@@ -709,9 +842,12 @@ Options:
   --body <file>      freeze: the exported body ('-' reads stdin)
   --date <date>      set errata: the erratum's date (default: today, UTC)
   --dir <path>       ci-check: the archive repository (default: here)
+  --remote <name>    reserve: the remote that holds the tags (default:
+                     origin, or the only remote; with none the tag stays local)
   -h, --help         Show this
 
-Everything is local files and local git; nothing here talks to a backend.
+Everything is files and git; only reserve pushes, and nothing talks to a
+backend.
 After the freeze only status, superseded_by and errata change - the body and
 the rest of the frontmatter are the record.
 `;
@@ -751,6 +887,7 @@ export function main(argv, options = {}) {
       backend: values.backend,
       body: values.body,
       dir: values.dir ?? options.dir,
+      remote: values.remote,
       created: readDate(values.created, "created"),
       frozen: readDate(values.frozen, "frozen"),
       date: readDate(values.date, "date"),
@@ -761,12 +898,12 @@ export function main(argv, options = {}) {
   }
 
   switch (command) {
-    case "next":
+    case "reserve":
       if (!positionals[1]) {
-        write(stderr, "docket: next needs a collection directory");
+        write(stderr, "docket: reserve needs a collection directory");
         return EXIT_USAGE;
       }
-      return commandNext(positionals[1], shared);
+      return commandReserve(positionals[1], shared);
     case "freeze":
       if (!positionals[1] || !positionals[2]) {
         write(
