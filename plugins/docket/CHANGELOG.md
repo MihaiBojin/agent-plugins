@@ -2,7 +2,7 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
-## 0.3.1
+## 0.4.0
 
 `/docket:scaffold` says that a force push can move or delete a number's tag,
 and offers to create a GitHub tag ruleset on `refs/tags/docket/**` that
