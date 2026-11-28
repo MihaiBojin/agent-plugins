@@ -2,7 +2,7 @@
 
 Dialogue sets how Claude Code or Codex writes its replies in one session, and keeps that session's open decisions as numbered threads that survive a resume or a compaction. It does nothing until you enable it.
 
-It needs Python 3.9 or newer and Bash, and no pip or npm packages. It runs on macOS and Linux; native Windows is untested.
+It needs Python 3.13 or newer, as `python3` on PATH, and Bash, and no pip or npm packages. It runs on macOS and Linux; native Windows is untested.
 
 ## Install
 

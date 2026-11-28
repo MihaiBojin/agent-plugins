@@ -4,7 +4,7 @@ The testbed runs the dialogue plugin under each of its settings with `claude -p`
 scripted conversation, and the testbed saves what the agent said and did in one directory per variant. Use it to see
 which settings, rules and commands change what an agent produces, and which ones do not.
 
-It runs on your machine with your own Claude Code and Codex logins. Python 3.9 or newer, standard library only.
+It runs on your machine with your own Claude Code and Codex logins. Python 3.13 or newer, standard library only.
 
 ```sh
 cd testbed/dialogue

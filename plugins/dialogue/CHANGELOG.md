@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 - 2026-11-28
+
+### Changed
+
+Breaking: dialogue needs Python 3.13 or newer as `python3`, and the launcher refuses an older one with a message that names the version. CI runs the tests on 3.13 on Ubuntu and macOS.
+
+### Choices
+
+The stated floor was 3.9, but nothing checked it and CI tested whatever Python each runner image had. One version, enforced by the launcher and tested in CI, replaces a claim nobody tested. The cost is that a Mac's system Python 3.9 and Ubuntu 24.04's Python 3.12 no longer run dialogue.
+
 ## 0.16.0 - 2026-11-24
 
 ### Changed
