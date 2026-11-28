@@ -1,0 +1,6 @@
+{
+  "fixture_cases": [],
+  "commands": {
+    "bin/dialogue": "Bash({path} *)"
+  }
+}

@@ -5,7 +5,8 @@ and graders that cost nothing to run. Claude Code runs the cases itself, through
 `claude plugin eval`. Codex has no such command, so this script installs the plugin into a
 throwaway CODEX_HOME, sends each prompt through `codex exec`, and grades its reply and trace.
 A case can supply an example repository in project/. Its scaffold.sh stages those files for
-Claude, and Codex runs in a read-only copy.
+Claude, and Codex runs in a copy of it. A prompt that types a command, `/<plugin>:<skill>`, reaches
+Codex as `$<plugin>:<skill>`.
 """
 
 import argparse
@@ -213,8 +214,8 @@ class CodexHome:
             # Plugins from the account would add context that the test did not ask for.
             config.write('\n[features]\nremote_plugin = false\n')
 
-    def env(self):
-        return clean_env(CODEX_HOME=str(self.path))
+    def env(self, **extra):
+        return clean_env(CODEX_HOME=str(self.path), **extra)
 
 
 def parse_codex(lines):
@@ -242,17 +243,27 @@ def skill_was_read(commands, skill):
     return any(f'skills/{skill}/SKILL.md' in command for command in commands)
 
 
+def skill_was_run(commands, skill):
+    """Codex puts a typed skill in the prompt without reading its file, so the evidence is the command it runs."""
+    return any(re.search(rf'\s{re.escape(skill)}\b', command) for command in commands)
+
+
 def run_codex_case(case, home, model, out):
     result_dir = out / 'codex' / case['name']
     result_dir.mkdir(parents=True)
-    workspace = result_dir
+    workspace = out / 'projects' / case['name']
     if case['project']:
-        workspace = out / 'projects' / case['name']
         shutil.copytree(case['project'], workspace)
-    command = ['codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'read-only', '-m', model,
-               '--', case['prompt']]
+    else:
+        workspace.mkdir(parents=True)
+    typed = case['prompt'].startswith(f'/{home.name}:')
+    prompt = '$' + case['prompt'][1:] if typed else case['prompt']
+    # The workspace is a throwaway copy, so Codex may write there, and a plugin's state goes there too.
+    command = ['codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'workspace-write', '-m', model,
+               '--', prompt]
     try:
-        done = run(command, cwd=workspace, env=home.env(), timeout=TIMEOUT_SECONDS)
+        done = run(command, cwd=workspace, env=home.env(XDG_STATE_HOME=str(workspace / '.state')),
+                   timeout=TIMEOUT_SECONDS)
         stdout, failure = done.stdout, f'codex exited with {done.returncode}' if done.returncode else None
     except subprocess.TimeoutExpired as expired:
         stdout = expired.stdout.decode() if isinstance(expired.stdout, bytes) else expired.stdout or ''
@@ -263,7 +274,8 @@ def run_codex_case(case, home, model, out):
     rows = []
     if turn['error'] or failure:
         rows.append(('codex', case['name'], f'run: {turn["error"] or failure}', False))
-    rows.append(('codex', case['name'], 'skill_fired', skill_was_read(turn['commands'], case['skill'])))
+    fired = skill_was_read(turn['commands'], case['skill']) or typed and skill_was_run(turn['commands'], case['skill'])
+    rows.append(('codex', case['name'], 'skill_fired', fired))
     for grader in case['graders']:
         text = stdout if grader.get('target') == 'trace' else turn['reply']
         passed = regex_passes(grader, text)
