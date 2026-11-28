@@ -573,6 +573,15 @@ export function commandSet(file, key, value, options = {}) {
       );
       return EXIT_USAGE;
     }
+    const current = frontmatterEntry(lines, "status")?.value;
+    if (FROZEN_STATUSES.includes(current) && !FROZEN_STATUSES.includes(value)) {
+      write(
+        stderr,
+        `docket: ${file} is ${current}; its status may move between ` +
+          `${FROZEN_STATUSES.join(" and ")}, never back to '${value}'`,
+      );
+      return EXIT_USAGE;
+    }
     replaceKeyLine(lines, "status", `status: ${value}`);
     said = `Set status: ${value} on ${file}`;
   } else if (key === "superseded_by") {

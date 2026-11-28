@@ -2,6 +2,12 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.4.1
+
+`set status` refuses to move a frozen or superseded file to any other status.
+Before, `set <file> status draft` thawed a frozen file, and only the CI check
+in the pull request caught it.
+
 ## 0.4.0
 
 `/docket:scaffold` says that a force push can move or delete a number's tag,

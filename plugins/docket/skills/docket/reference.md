@@ -72,8 +72,9 @@ EOF
 
 `freeze` replaces a file of the same number whose status is `draft`,
 `discussion` or `fcp`, and refuses any other existing file. `set` refuses
-every key but the three it names, and `set status` refuses values outside the
-stage set.
+every key but the three it names. `set status` refuses values outside the
+stage set, and on a frozen or superseded file it refuses any status but those
+two, the same rule the CI check applies.
 
 Exit codes: `0` success (for `verify` and `ci-check`, the rule holds), `1`
 error or a failed check, `2` usage error.
