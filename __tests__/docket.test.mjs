@@ -319,6 +319,17 @@ describe("set", () => {
     expect(status).toBe(2);
     expect(stderr).toContain("not a status");
   });
+
+  test("refuses a status that would thaw a frozen file", () => {
+    const { file } = frozenArchive();
+    const before = fs.readFileSync(file, "utf8");
+    const { status, stderr } = run(["set", file, "status", "draft"]);
+    expect(status).toBe(2);
+    expect(stderr).toContain("never back to 'draft'");
+    expect(fs.readFileSync(file, "utf8")).toBe(before);
+
+    expect(run(["set", file, "status", "superseded"]).status).toBe(0);
+  });
 });
 
 describe("ci-check", () => {
