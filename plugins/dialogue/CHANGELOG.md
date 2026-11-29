@@ -6,9 +6,11 @@
 
 Breaking: a `.dialogue.toml` file configures dialogue, and nothing else does. Dialogue reads the nearest one from the session's working directory upward, and it is off without one. The file holds `enabled`, `comms`, `style`, `signals`, `threads`, `focus`, `compact`, `decisions` and a `[guidelines]` table; `/dialogue:help` lists every value. A broken file turns dialogue off, and the session starts with a line that names the file and the error.
 
-The `enable`, `disable`, `setup`, `set`, `defaults`, `settings`, `state`, `profiles`, `languages`, `signals`, `guidelines` and `guideline` commands are gone, with their skills, and so are the e2e cases for `enable` and `setup`. The tool keeps `help`, `render`, `hook` and `thread`. Thread commands work whatever the file says. To migrate, write a `.dialogue.toml` with `enabled = true` and the settings you used, in a repository or in your home directory; saved session settings and `defaults.json` are ignored.
+The `enable`, `disable`, `setup`, `set`, `defaults`, `settings`, `state`, `profiles`, `languages`, `signals`, `guidelines` and `guideline` commands are gone, with their skills, and so are the e2e cases for `enable` and `setup`. The tool keeps `help`, `render`, `hook` and `thread`, and adds `preflight`. Thread commands work whatever the file says. To migrate, write a `.dialogue.toml` with `enabled = true` and the settings you used, in a repository or in your home directory; saved session settings and `defaults.json` are ignored.
 
 ### Added
+
+`/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing, and warns when the file exists and leaves dialogue off. It never changes an existing file.
 
 With `decisions = true`, `thread choose` writes the thread it closes to `.decisions/<date>/<session-id>/<nnn>-<slug>.md` at the root of the git repository, with its reference in the front matter, the chosen option as `a:` and each other option as `alt:`. Choosing again after a reopen rewrites the same file and keeps added front-matter lines such as `issue-key:`. The thread protocol adds three rules: no thread for a question that research already answered, a thread for a request that research ruled out, and an applied default marked as such.
 

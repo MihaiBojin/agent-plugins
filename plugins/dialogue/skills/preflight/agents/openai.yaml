@@ -1,0 +1,5 @@
+interface:
+  display_name: "dialogue preflight"
+  short_description: "Create ~/.dialogue.toml with enabled = true when it is missing"
+policy:
+  allow_implicit_invocation: false
