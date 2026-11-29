@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 from state import SETTINGS, Store, setting_value, state_root, canonical_key
 import threads
 import communication
+import decision_log
 
 ROOT = Path(__file__).resolve().parents[1]
 USER_SETTINGS = tuple(key for key in SETTINGS if key != 'guideline_overrides')
@@ -99,7 +100,9 @@ def parser():
     sub = result.add_subparsers(dest='command', required=True)
     for name in ('help', 'enable', 'disable', 'settings', 'state', 'render', 'profiles', 'languages', 'signals'):
         sub.add_parser(name)
-    hook = sub.add_parser('hook', help='Print one part of the policy as SessionStart hook output.')
+    log = sub.add_parser('decisions', help='Turn the decision log in .decisions/ on or off for this repository.')
+    log.add_argument('switch', choices=('enable', 'disable'))
+    hook = sub.add_parser('hook',help='Print one part of the policy as SessionStart hook output.')
     hook.add_argument('--part', choices=('core', 'threads'), default='core')
     listing_guidelines = sub.add_parser('guidelines')
     listing_guidelines.add_argument('operation', nargs='?', choices=('list', 'group'))
@@ -153,6 +156,9 @@ def parser():
 def main(args):
     if args.command == 'help':
         print(communication.full_help())
+        return
+    if args.command == 'decisions':
+        print(getattr(decision_log, args.switch)())
         return
     if args.command == 'setup' and args.operation == 'show':
         # Read-only even for an existing session; works without a session ID.
@@ -310,8 +316,12 @@ def main(args):
             if output:
                 print(output)
         else:
-            _, output = store.change(lambda data: threads.mutate(data, args))
+            data, output = store.change(lambda data: threads.mutate(data, args))
             print(output)
+            directory = decision_log.log_dir() if args.operation == 'choose' else None
+            if directory:
+                path = decision_log.write(directory, store.session, args.id, data['threads'][args.id], args.letter)
+                print(f'Recorded: {path}')
 
 
 if __name__ == '__main__':

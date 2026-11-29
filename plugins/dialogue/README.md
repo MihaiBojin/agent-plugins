@@ -56,6 +56,7 @@ In Claude Code, enable prints `Dialogue is enabled for claude session <id>.` and
 | `signals`                              | List the intent and response-status markers                        |
 | `guidelines`                           | List the guidelines and whether each applies                       |
 | `guideline`                            | Override one guideline or group, or restore it                     |
+| `decisions enable \| disable`          | Turn this repository's decision log on or off                      |
 
 ## Settings
 
@@ -142,6 +143,33 @@ Both `=/` and `=//` first record any decision the conversation left unrecorded. 
 > 4 other open threads. Type `=/` to go through them one at a time or `=//` to see them all.
 
 The tool assigns numbers and enforces state changes; the agent decides what counts as a decision. [threads.md](policy/threads.md) is the full protocol.
+
+## The decision log
+
+`decisions enable` creates `.decisions/` at the root of the current git repository, and from then on `thread choose` writes each thread it closes to a file there:
+
+```text
+.decisions/2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007-which-storage-engine.md
+```
+
+The directory under the date is the session ID, so two people who work at the same time never write the same file, and the number is the thread ID, which starts at 1 in each session. The file opens with its reference, the path from the date to the number:
+
+```markdown
+---
+ref: 2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007
+---
+
+# Which storage engine?
+
+a: Use JSON
+alt: Use SQLite
+
+SQLite needs a migration.
+```
+
+`a:` is the option chosen and each `alt:` is an option that was not. Outside the repository, cite a record with the repository in front, as in `MihaiBojin/agent-plugins:2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007`. A thread chosen again after a reopen rewrites the same file and keeps any line added to its front matter, such as `issue-key: owner/repo#123`. `thread close` closes a thread without a choice and writes nothing.
+
+`decisions disable` leaves a `.disabled` file in `.decisions/` and keeps every record. The tool writes nothing outside a git repository, nor where `.decisions/` is missing or disabled.
 
 ## Sessions and state
 

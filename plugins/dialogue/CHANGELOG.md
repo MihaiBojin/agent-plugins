@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 - 2026-11-29
+
+### Added
+
+Dialogue keeps the repository's decision log. `decisions enable` creates `.decisions/`, and `thread choose` then writes the thread it closes to `.decisions/<date>/<session-id>/<nnn>-<slug>.md`, with its reference in the front matter, the chosen option as `a:` and each other option as `alt:`. Choosing again after a reopen rewrites the same file and keeps added front-matter lines such as `issue-key:`. `decisions disable` stops the log and keeps the records. The thread protocol adds three rules: no thread for a question that research already answered, a thread for a request that research ruled out, and an applied default marked as such.
+
+### Choices
+
+The record path is the reference, because it is unique without allocating anything: the session directory separates people who work at the same time, and the thread number stays short. The directory is the full session ID: Codex thread IDs are UUIDv7, whose first eight characters change only once a minute, so a shorter cut would collide. A thread closed without a choice writes no record. The directory stays the on and off switch until a shared configuration format exists.
+
 ## 0.18.0 - 2026-11-29
 
 ### Added

@@ -17,10 +17,10 @@ class DialogueTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.env = dict(os.environ, DIALOGUE_STATE_DIR=self.tmp.name, PYTHONDONTWRITEBYTECODE='1')
 
-    def run_cli(self, *args, session='a', client='codex', payload=None, ok=True):
+    def run_cli(self, *args, session='a', client='codex', payload=None, ok=True, cwd=None):
         cmd = [sys.executable, str(CLI), '--client', client, '--session', session, *args]
         result = subprocess.run(cmd, env=self.env, input=json.dumps(payload) if payload else None,
-                                capture_output=True, text=True)
+                                capture_output=True, text=True, cwd=cwd)
         if ok:
             self.assertEqual(result.returncode, 0, result.stderr)
         else:
@@ -107,6 +107,41 @@ class DialogueTest(unittest.TestCase):
             '# Decisions\n\n## Settled\n\n### 1/ Storage\n\nOutcome: chose 1a/ Use JSON\n\n'
             'Context: lib/store.py\n\nSQLite needs a migration.\n\n'
             '## Open\n\n### 2/ Retries\n\n2a/ Three attempts\n'))
+
+    def test_a_chosen_thread_is_recorded_in_the_decision_log(self):
+        repo = Path(self.tmp.name) / 'repo'
+        repo.mkdir()
+        subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+        self.run_cli('enable')
+        self.run_cli('thread', 'open', 'Storage: JSON or SQLite?', '--body', 'SQLite needs a migration.', cwd=repo)
+        self.run_cli('thread', 'option', '1', 'Use JSON', '--recommended')
+        self.run_cli('thread', 'option', '1', 'Use SQLite')
+        self.assertNotIn('Recorded', self.run_cli('thread', 'choose', '1', 'a', cwd=repo).stdout)
+        self.run_cli('thread', 'reopen', '1')
+        self.run_cli('thread', 'option', '1', 'Use TOML')
+        self.assertIn('Decision log on', self.run_cli('decisions', 'enable', cwd=repo).stdout)
+        self.assertNotIn('Recorded', self.run_cli('thread', 'choose', '1', 'c', cwd=self.tmp.name).stdout)
+        self.run_cli('thread', 'reopen', '1')
+        self.run_cli('thread', 'option', '1', 'Use YAML')
+        output = self.run_cli('thread', 'choose', '1', 'd', cwd=repo).stdout
+        [path] = (repo / '.decisions').glob('*/a/001-storage-json-or-sqlite.md')
+        self.assertIn(f'Recorded: .decisions/{path.parts[-3]}/a/001-storage-json-or-sqlite.md', output)
+        self.assertEqual(path.read_text(), (
+            f'---\nref: {path.parts[-3]}/a/001\n---\n\n# Storage: JSON or SQLite?\n\n'
+            'a: Use YAML\nalt: Use JSON\nalt: Use SQLite\nalt: Use TOML\n\nSQLite needs a migration.\n'))
+        path.write_text(path.read_text().replace('---\n\n', 'issue-key: o/r#1\n---\n\n', 1))
+        self.run_cli('thread', 'reopen', '1')
+        self.run_cli('thread', 'update', '1', '--title', 'Storage')
+        self.run_cli('thread', 'option', '1', 'Use CSV')
+        self.run_cli('thread', 'choose', '1', 'e', cwd=repo)
+        [path] = (repo / '.decisions').glob('*/a/001-*.md')
+        self.assertEqual(path.name, '001-storage.md')
+        self.assertTrue(path.read_text().startswith(f'---\nref: {path.parts[-3]}/a/001\nissue-key: o/r#1\n---\n'))
+        self.run_cli('decisions', 'disable', cwd=repo)
+        self.run_cli('thread', 'open', 'Retries', cwd=repo)
+        self.run_cli('thread', 'option', '2', 'Three attempts')
+        self.assertNotIn('Recorded', self.run_cli('thread', 'choose', '2', 'a', cwd=repo).stdout)
+        self.run_cli('decisions', 'enable', cwd=self.tmp.name, ok=False)
 
     def test_a_resumed_session_sees_the_last_settled_decisions(self):
         self.run_cli('enable')
