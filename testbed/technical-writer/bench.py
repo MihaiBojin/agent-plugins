@@ -33,6 +33,7 @@ import matrix  # noqa: E402
 import grade  # noqa: E402
 import measure  # noqa: E402
 import results  # noqa: E402
+import rival  # noqa: E402
 import skill  # noqa: E402
 
 PLUGIN_NAME = 'technical-writer'
@@ -53,19 +54,21 @@ INVOKE = f'Use the {skill.NAME} skill.\n\n'
 
 
 def tasks(plugin):
-    """Each task's ID and prompt: an eval case's prompt.md, or a prompt of its own."""
+    """Each task's ID, its prompt (an eval case's prompt.md, or a prompt of its own) and its rival skill."""
     result = []
     for task in json.loads((HERE / 'data' / 'tasks.json').read_text(encoding='utf-8')):
         text = task.get('prompt')
         if task.get('eval'):
             text = FRONT_MATTER.sub('', (Path(plugin) / 'evals' / task['eval'] / 'prompt.md').read_text(
                 encoding='utf-8')).strip()
-        result.append({'id': task['id'], 'prompt': text})
+        result.append({'id': task['id'], 'prompt': text, 'rival': task['rival']})
     return result
 
 
 def cases(plugin, agents, kind, repeat, task_ids=(), config_match=()):
     configs = skill.units(plugin, kind)
+    if kind == 'compare':
+        configs.update(dict.fromkeys(rival.CONFIGS))
     chosen = [task for task in tasks(plugin) if not task_ids or task['id'] in task_ids]
     names = [name for name in configs if not config_match or any(part in name for part in config_match)]
     return [{'agent': agent, 'task': task, 'config': name, 'spans': configs[name], 'repeat': index,
@@ -86,11 +89,22 @@ def estimate(selected, judge_agent):
     return list(rows.values()), None if grading is None else grading * len(selected)
 
 
+def write_marketplace(root, name):
+    """The local marketplace file that lets Codex install root/plugins/NAME."""
+    (root / '.agents' / 'plugins').mkdir(parents=True, exist_ok=True)
+    (root / '.agents' / 'plugins' / 'marketplace.json').write_text(json.dumps({
+        'name': 'testbed', 'interface': {'displayName': 'testbed'},
+        'plugins': [{'name': name, 'source': {'source': 'local', 'path': f'./plugins/{name}'},
+                     'policy': {'installation': 'AVAILABLE', 'authentication': 'ON_INSTALL'},
+                     'category': 'Developer Tools'}]}, indent=2), encoding='utf-8')
+
+
 class Bench:
     def __init__(self, out, work, plugin, judge_agent):
         self.out, self.plugin = Path(out), Path(plugin)
         self.work = Path(work) / self.out.name
         self.rules = skill.rules(plugin)
+        self.neutral = grade.neutral()
         self.judge = judging.Judge(judge_agent, self.make('judge'))
         self.homes, self.lock, self.spent = {}, threading.Lock(), 0.0
 
@@ -105,20 +119,25 @@ class Bench:
         target = marketplace / 'plugins' / PLUGIN_NAME
         if not target.exists():
             skill.patched(self.plugin, spans, target)
-            (marketplace / '.agents' / 'plugins').mkdir(parents=True)
-            (marketplace / '.agents' / 'plugins' / 'marketplace.json').write_text(json.dumps({
-                'name': 'testbed', 'interface': {'displayName': 'testbed'},
-                'plugins': [{'name': PLUGIN_NAME, 'source': {'source': 'local', 'path': f'./plugins/{PLUGIN_NAME}'},
-                             'policy': {'installation': 'AVAILABLE', 'authentication': 'ON_INSTALL'},
-                             'category': 'Developer Tools'}]}, indent=2), encoding='utf-8')
+            write_marketplace(marketplace, PLUGIN_NAME)
+        return marketplace, target
+
+    def rival(self):
+        """The rival plugin's marketplace and plugin directory, fetched on first use."""
+        marketplace, target = rival.fetch(self.work)
+        if not (marketplace / '.agents').exists():
+            write_marketplace(marketplace, rival.NAME)
         return marketplace, target
 
     def codex_home(self, config, spans):
         with self.lock:
             if config not in self.homes:
-                marketplace = self.copy(config, spans)[0] if spans is not None else None
+                if config in rival.CONFIGS:
+                    marketplace, name = self.rival()[0], rival.NAME
+                else:
+                    marketplace, name = (self.copy(config, spans)[0] if spans is not None else None), PLUGIN_NAME
                 self.homes[config] = clients.CodexHome(self.make('homes', config.replace('*', 'group-')),
-                                                       marketplace, PLUGIN_NAME)
+                                                       marketplace, name)
             return self.homes[config]
 
     def write(self, case, case_dir):
@@ -128,7 +147,10 @@ class Bench:
             command = ['claude', '-p', '--model', agent['model'], '--setting-sources', 'project,local',
                        '--no-session-persistence', '--output-format', 'stream-json', '--verbose',
                        '--allowedTools', 'Read', 'Glob', 'Grep', 'Skill']
-            if case['spans'] is not None:
+            if case['config'] in rival.CONFIGS:
+                with self.lock:
+                    command += ['--plugin-dir', str(self.rival()[1])]
+            elif case['spans'] is not None:
                 with self.lock:
                     command += ['--plugin-dir', str(self.copy(case['config'], case['spans'])[1])]
             if agent['effort']:
@@ -163,8 +185,12 @@ class Bench:
         usage = cost.tokens(agent['client'], turn['usage'])
         spent = turn['cost_usd'] if turn['cost_usd'] is not None else \
             cost.price(cost.rates(cost.pricing(), agent), usage)
+        if case['config'] in rival.CONFIGS:
+            loaded = fired(turn['items'], rival.NAME, rival.skills(self.rival()[1]))
+        else:
+            loaded = fired(turn['items'], PLUGIN_NAME, [skill.NAME])
         return {'reply': turn['reply'], 'error': turn['error'] or error, 'usage': usage, 'cost_usd': spent,
-                'duration_s': round(time.monotonic() - started, 1), 'skill_fired': fired(turn['items'])}
+                'duration_s': round(time.monotonic() - started, 1), 'skill_fired': loaded}
 
     def run_case(self, case, max_usd):
         case_dir = self.out / 'cases' / case['agent']['label'] / case['task']['id'] / case['config'] / \
@@ -197,10 +223,13 @@ class Bench:
         return status
 
     def grade(self, case, reply):
-        ids = [rule['id'] for rule in self.rules]
-        text, spent, error = self.judge.ask(grade.SYSTEM, grade.prompt(case['task']['prompt'], self.rules, reply))
-        verdicts = grade.parse(text, ids)
-        return {'verdicts': verdicts, 'reasons': grade.reasons(text), 'cost_usd': spent, 'error': error, 'raw': text}
+        """One judge call for the skill's rules and the neutral checks, kept apart in the result."""
+        checks = self.rules + self.neutral
+        text, spent, error = self.judge.ask(grade.SYSTEM, grade.prompt(case['task']['prompt'], checks, reply))
+        verdicts = grade.parse(text, [rule['id'] for rule in self.rules])
+        neutral = grade.parse(text, [check['id'] for check in self.neutral])
+        return {'verdicts': verdicts, 'neutral': neutral, 'reasons': grade.reasons(text), 'cost_usd': spent,
+                'error': error, 'raw': text}
 
     def execute(self, selected, jobs, max_usd):
         done = [0]
@@ -216,31 +245,40 @@ class Bench:
                 future.result()
 
 
-PROSE_READ = re.compile(
-    r"""(?:^|[\s'";|&(])(?:cat|head|tail|sed|awk|nl|less|more)\s+[^;|&\n]*?(?<![\w-])"""
-    + re.escape(skill.SKILL.as_posix()) + r"""(?=$|[\s'";|&)])"""
-)
+def reads(names):
+    """A shell command that prints skills/NAME/SKILL.md for one of the names; group 1 is the name."""
+    return re.compile(
+        r"""(?:^|[\s'";|&(])(?:cat|head|tail|sed|awk|nl|less|more)\s+[^;|&\n]*?(?<![\w-])skills/("""
+        + '|'.join(re.escape(name) for name in names) + r""")/SKILL\.md(?=$|[\s'";|&)])""")
 
 
-def fired(items):
-    """Detect an invocation of the prose skill or a read of its own SKILL.md."""
+def fired(items, plugin, names):
+    """The plugin's skills, from names, that the session invoked or whose SKILL.md it read, in first-load order."""
+    shell, loaded = reads(names), []
     for item in items:
         if item['type'] != 'tool' or item.get('is_error'):
             continue
-        name, arguments = item['name'], item.get('input')
-        if name == 'Skill' and isinstance(arguments, dict):
-            if arguments.get('skill') in (skill.NAME, f'{PLUGIN_NAME}:{skill.NAME}'):
-                return True
-        if name == 'Read' and isinstance(arguments, dict):
-            if Path(arguments.get('file_path', '')).parts[-3:] == skill.SKILL.parts:
-                return True
-        if name == 'shell' and isinstance(arguments, str) and PROSE_READ.search(arguments):
-            return True
-    return False
+        tool, arguments, found = item['name'], item.get('input'), None
+        if tool == 'Skill' and isinstance(arguments, dict):
+            called = arguments.get('skill', '')
+            found = next((name for name in names if called in (name, f'{plugin}:{name}')), None)
+        elif tool == 'Read' and isinstance(arguments, dict):
+            parts = Path(arguments.get('file_path', '')).parts[-3:]
+            found = parts[1] if len(parts) == 3 and parts[0] == 'skills' and parts[2] == 'SKILL.md' \
+                and parts[1] in names else None
+        elif tool == 'shell' and isinstance(arguments, str):
+            match = shell.search(arguments)
+            found = match.group(1) if match else None
+        if found and found not in loaded:
+            loaded.append(found)
+    return loaded
 
 
 def prompt_for(case):
-    """The task as sent: `off` and `unprompted` get it as written, every other configuration also names the skill."""
+    """The task as sent: `off`, `unprompted` and `rival` get it as written, `rival-named` names the task's rival skill,
+    and every other configuration names the prose skill."""
+    if case.get('config') == rival.NAMED:
+        return f'Use the {case["task"]["rival"]} skill.\n\n' + case['task']['prompt']
     named = case['spans'] is not None and case.get('config') != 'unprompted'
     return INVOKE + case['task']['prompt'] if named else case['task']['prompt']
 
@@ -280,8 +318,9 @@ def parser():
         command = sub.add_parser(name, help='estimate a run' if name == 'plan' else 'execute a run')
         command.add_argument('--agent', action='append', metavar='CLIENT:MODEL[:EFFORT]',
                              help=f'claude:MODEL or codex:MODEL, repeatable (default: {" ".join(DEFAULT_AGENTS)})')
-        command.add_argument('--units', choices=('groups', 'rules', 'all'), default='groups',
-                             help='remove one group of rules per configuration, one rule, or both (default: groups)')
+        command.add_argument('--units', choices=('groups', 'rules', 'all', 'compare'), default='groups',
+                             help='remove one group of rules per configuration, one rule, or both; or compare '
+                                  f'with {rival.NAME} and remove nothing (default: groups)')
         command.add_argument('--task', action='append', help='only this task ID, repeatable')
         command.add_argument('--config', action='append', metavar='TEXT',
                              help='only configurations whose name contains TEXT, repeatable')
@@ -323,6 +362,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / 'run.json').write_text(json.dumps({'plugin': str(args.plugin), 'units': args.units, 'repeat': args.repeat,
                                               'judge': args.judge, 'agents': [a['label'] for a in agents],
+                                              'rival': rival.SOURCE if args.units == 'compare' else None,
                                               'started': datetime.now().isoformat(timespec='seconds')}, indent=2),
                                   encoding='utf-8')
     bench = Bench(out, args.work, args.plugin, matrix.parse_agent(args.judge))
