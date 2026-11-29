@@ -35,9 +35,10 @@ codex plugin add <name>@mihaibojin
 | [technical-writer](./plugins/technical-writer#readme)                        | Write software prose, PR descriptions and project READMEs, and audit a README against its repository       |
 | [worktrees](https://github.com/MihaiBojin/worktrees/tree/main/plugin#readme) | Read CI, rebase onto the head branch, describe, ship and merge pull requests, and prune finished worktrees |
 
-Each plugin lives in `plugins/<name>/` in this repository: the source, not a
-copy of one. Editing a plugin is an ordinary pull request, and the merge is the
-release. `worktrees` is the exception: it lives in
+A change to a plugin in `plugins/<name>/` ships through a pull request.
+After a version bump merges to `main` and `validate.yml` passes on that
+commit, `ship-it` publishes its signed `<plugin>/v<version>` tag through
+`release:tag`. `worktrees` lives in
 [MihaiBojin/worktrees](https://github.com/MihaiBojin/worktrees/tree/main/plugin)
 beside the CLI it drives, and both catalogs fetch it from there at a release
 tag. It needs the `worktrees` CLI, which `uv tool install git-worktrees`

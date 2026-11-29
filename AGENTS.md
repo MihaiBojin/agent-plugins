@@ -1,8 +1,9 @@
 # Working in this repository
 
-This is where the plugins live. Editing one is an ordinary pull request: change
-the files under `plugins/<name>/`, bump its version, and the merge is the
-release. Nothing is copied in from anywhere else.
+Changes to `plugins/<name>/` ship through a versioned pull request. The
+repository declares `after-merge` tagging. Once `validate.yml` passes on
+the merged commit, `ship-it` publishes a signed `<plugin>/v<version>` for
+each plugin whose version increased in that merge.
 
 A plugin that lives in another repository is listed rather than copied:
 `remote-plugins.json` names its repository, the subdirectory and the release
