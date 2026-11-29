@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-11-29
+
+### Fixed
+
+The decision-record genre says that the dialogue plugin writes the `.decisions/` log, which holds a choice made while coding.
+
 ## 0.5.0 - 2026-11-29
 
 ### Added
