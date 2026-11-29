@@ -163,4 +163,4 @@ bin/dialogue --client codex --session YOUR_SESSION_ID thread choose 1 a
 bin/dialogue --client codex --session YOUR_SESSION_ID thread show 1
 ```
 
-`thread choose` closes the thread, and `thread show 1` then prints `Outcome: chose 1a/ Use JSON` under it. `--session` defaults to `CODEX_THREAD_ID` for Codex and `CLAUDE_SESSION_ID` for Claude Code, and the tool refuses a missing or unsafe ID instead of guessing one. `thread --help` lists the thread operations, and `render` prints the policy that applies now.
+`thread choose` closes the thread, and `thread show 1` then prints `Outcome: chose 1a/ Use JSON` under it. `thread export` prints every thread as one Markdown document, the settled ones first with their outcomes, so that another agent or a design document can start from the decisions without the conversation. `--session` defaults to `CODEX_THREAD_ID` for Codex and `CLAUDE_SESSION_ID` for Claude Code, and the tool refuses a missing or unsafe ID instead of guessing one. `thread --help` lists the thread operations, and `render` prints the policy that applies now.

@@ -95,6 +95,19 @@ class DialogueTest(unittest.TestCase):
         self.run_cli('disable', client='codex')
         self.assertTrue(self.state(client='claude')['settings']['enabled'])
 
+    def test_export_prints_every_thread_settled_first(self):
+        self.run_cli('enable')
+        self.assertEqual(self.run_cli('thread', 'export').stdout, 'No threads.\n')
+        self.run_cli('thread', 'open', 'Storage', '--body', 'SQLite needs a migration.', '--context', 'lib/store.py')
+        self.run_cli('thread', 'open', 'Retries')
+        self.run_cli('thread', 'option', '1', 'Use JSON', '--recommended')
+        self.run_cli('thread', 'option', '2', 'Three attempts')
+        self.run_cli('thread', 'choose', '1', 'a')
+        self.assertEqual(self.run_cli('thread', 'export').stdout, (
+            '# Decisions\n\n## Settled\n\n### 1/ Storage\n\nOutcome: chose 1a/ Use JSON\n\n'
+            'Context: lib/store.py\n\nSQLite needs a migration.\n\n'
+            '## Open\n\n### 2/ Retries\n\n2a/ Three attempts\n'))
+
     def test_a_resumed_session_sees_the_last_settled_decisions(self):
         self.run_cli('enable')
         self.run_cli('thread', 'open', 'Duplicates')

@@ -146,6 +146,15 @@ def settled(data, limit=10):
     return '\n'.join(f'- {key}/ {data["threads"][key]["title"]}: {outcome(data["threads"][key], key)}' for key in ids)
 
 
+def export(data):
+    """Every thread as one Markdown document, settled first, for a reader with no access to the conversation."""
+    closed = sorted((k for k, v in data['threads'].items() if v['status'] == 'closed'), key=order)
+    sections = [('Settled', closed), ('Open', open_ids(data))]
+    parts = [f'## {name}\n\n' + '\n\n'.join(show(data, key).removeprefix('---\n\n') for key in ids)
+             for name, ids in sections if ids]
+    return '\n\n'.join(['# Decisions', *parts]) if parts else 'No threads.'
+
+
 def listing(data, details=False, identifiers=None):
     ids = open_ids(data) if identifiers is None else identifiers
     return '\n\n'.join(show(data, identifier, details) for identifier in ids) or 'No open threads.'
