@@ -2,6 +2,10 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.1
+
+The README says that the dialogue plugin writes the `.decisions/` log, which holds a choice made while coding.
+
 ## 0.5.0
 
 The `archivist` agent runs one docket operation on one document, in Claude
