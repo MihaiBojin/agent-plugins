@@ -93,6 +93,24 @@ class DialogueTest(unittest.TestCase):
         self.assertNotIn('sbar', text)
         self.assertFalse(self.root.exists())
 
+    def test_preflight_creates_the_home_file_once_and_warns_when_it_is_off(self):
+        home = Path(self.tmp.name) / 'home'
+        home.mkdir()
+        self.env['HOME'] = str(home)
+        path = home / '.dialogue.toml'
+        self.assertIn('Created', self.run_cli('preflight').stdout)
+        self.assertIn('enabled = true', path.read_text())
+        self.assertIn('Nothing changed', self.run_cli('preflight').stdout)
+        for text, warning in (('enabled = false\n', 'does not set enabled = true'),
+                              ('comms = "plain"\n', 'does not set enabled = true'),
+                              ('enabled = \n', 'cannot read')):
+            with self.subTest(text=text):
+                path.write_text(text)
+                output = self.run_cli('preflight').stdout
+                self.assertIn('WARNING', output)
+                self.assertIn(warning, output)
+                self.assertEqual(path.read_text(), text)
+
     @unittest.skipIf(os.name == 'nt' or (hasattr(os, 'geteuid') and os.geteuid() == 0),
                      'requires POSIX file permissions for a non-root user')
     def test_denied_state_writes_explain_codex_permission_and_preserve_records(self):

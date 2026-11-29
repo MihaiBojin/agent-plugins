@@ -42,6 +42,24 @@ def load(cwd=None):
     return settings, path
 
 
+def preflight():
+    """Create ~/.dialogue.toml with enabled = true when it is missing; leave an existing file as it is."""
+    path = Path.home() / NAME
+    try:
+        with path.open('x', encoding='utf-8') as stream:
+            stream.write('# The keys and the values each accepts: dialogue help\nenabled = true\n')
+        return f'Created {path} with enabled = true. Dialogue applies from the next session.'
+    except FileExistsError:
+        pass
+    try:
+        settings, _ = load(path.parent)
+    except ValueError as error:
+        return f'WARNING: dialogue {error}. Dialogue is off until the file is fixed.'
+    if not settings['enabled']:
+        return f'WARNING: {path} exists and does not set enabled = true, so dialogue is off. Set enabled = true to turn it on.'
+    return f'{path} exists and enables dialogue. Nothing changed.'
+
+
 def validate(data):
     ids = {entry['id'] for entry in communication.catalog()[0]}
     for key, value in data.items():

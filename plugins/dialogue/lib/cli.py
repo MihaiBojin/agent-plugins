@@ -98,6 +98,7 @@ def parser():
     result.add_argument('--session', help='Client session ID; defaults to CODEX_THREAD_ID for Codex or CLAUDE_SESSION_ID for Claude')
     sub = result.add_subparsers(dest='command', required=True)
     sub.add_parser('help', help='List the .dialogue.toml keys and the values each accepts.')
+    sub.add_parser('preflight', help=f'Create ~/{config.NAME} with enabled = true when it is missing; warn when one exists and is off.')
     sub.add_parser('render', help='Print the policy that applies in the current directory.')
     hook = sub.add_parser('hook', help='Print one part of the policy as SessionStart hook output.')
     hook.add_argument('--part', choices=('core', 'threads'), default='core')
@@ -129,6 +130,9 @@ def parser():
 def main(args):
     if args.command == 'help':
         print(config.reference())
+        return
+    if args.command == 'preflight':
+        print(config.preflight())
         return
     if args.command == 'hook':
         payload = json.load(sys.stdin)

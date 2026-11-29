@@ -28,6 +28,8 @@ Use the absolute path on your machine: `$DIALOGUE_STATE_DIR` when it is set, oth
 
 Dialogue reads the nearest `.dialogue.toml`, starting in the session's working directory and moving up to the filesystem root. The first file found is the whole configuration. A file in a repository applies to that repository, and `~/.dialogue.toml` applies to every directory under your home that has no closer file. Without a file, dialogue is off. A change applies from the next session.
 
+`/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing. When the file exists, preflight changes nothing, and prints a WARNING when the file leaves dialogue off. Codex's sandbox cannot write to the home directory, so in Codex the command needs approval to run outside the sandbox, or you create the file yourself.
+
 ```toml
 enabled = true
 comms = "efficient"
