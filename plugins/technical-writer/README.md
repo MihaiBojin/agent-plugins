@@ -47,6 +47,16 @@ change can be read as a diff, the skill hands those facts to the
 body, checks each claim against the diff, and returns the facts it could not
 find instead of guessing them. It runs on the session's model.
 
+## Design docs
+
+In Claude Code, the `design-doc` agent writes the outline or the draft of a
+design doc from decisions that are already settled. Brief it with the
+problem, the readers and the decisions, such as the output of the dialogue
+plugin's `thread export`. It returns the document, the section that holds
+each decision, and the facts it could not find. It writes no file, and it
+invents no reason for a decision. The docket plugin's `archivist` agent then
+numbers the document and opens its draft.
+
 The description opens with what the code does after the merge, then gives the
 reason, the verification and the risk. The [PR description format](skills/write-technical-prose/genres/pr-description.md) gives the full structure and its sources.
 

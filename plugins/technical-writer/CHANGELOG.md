@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-11-29
+
+### Added
+
+The `design-doc` agent writes the outline or the draft of a design doc from settled decisions, in Claude Code. It returns the document, the section that holds each decision, and the facts it could not find.
+
+### Choices
+
+The agent drafts only from the decisions in its brief, because the design-doc genre warns that a generated draft skips the thinking. The thinking stays in the conversation that settled the decisions. The agent preloads the skill through `skills:` in its front matter, which a test with Claude Code 2.1.332 showed to work with or without the plugin prefix.
+
 ## 0.4.4 - 2026-11-24
 
 ### Fixed

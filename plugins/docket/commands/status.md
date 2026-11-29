@@ -8,7 +8,8 @@ allowed-tools:
 ---
 
 `$ARGUMENTS` is the collection directory and the document number. If
-`<collection>/<nnnn>.md` exists, the document is archived: report its
+`<collection>/<nnnn>.md` has a `content_sha256`, the document is archived:
+report its
 frontmatter - status, dates, `superseded_by`, how many errata - and run this
 once to confirm the body still matches its hash:
 
