@@ -21,3 +21,13 @@ projects:
       - .codex-plugin/plugin.json
       - plugin.json
     changelog: CHANGELOG.md
+    tag: "{project}/v{version}"
+
+release:
+  branch: main
+  checks: validate.yml
+  trigger: tag
+  tagging: after-merge
+
+conventions:
+  except: [tag-version-to-release]
