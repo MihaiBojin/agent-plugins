@@ -23,7 +23,8 @@ A repository's own writing rules outrank this skill. Read `AGENTS.md`,
 where they disagree with what follows.
 
 Use [write-pr-description](../write-pr-description/SKILL.md) for PR titles and
-bodies. To create or revise a project README, use
+bodies. To take an idea and its decisions to an RFC or a design doc, use
+[write-rfc](../write-rfc/SKILL.md). To create or revise a project README, use
 [write-project-readme](../write-project-readme/SKILL.md). To check its claims
 against the repository, use [audit-project-readme](../audit-project-readme/SKILL.md).
 Use the rules below for a review limited to wording or accessibility.

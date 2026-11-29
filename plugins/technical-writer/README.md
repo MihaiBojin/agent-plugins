@@ -8,6 +8,7 @@ to use all four skills.
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | [write-technical-prose](skills/write-technical-prose/SKILL.md) | Draft or review a runbook, design doc, postmortem or another kind of software prose.        |
 | [write-pr-description](skills/write-pr-description/SKILL.md)   | Write or revise a pull request title and body using the diff and the author's verification. |
+| [write-rfc](skills/write-rfc/SKILL.md)                         | Take an idea and its settled decisions to an RFC or design doc: outline, draft, number.     |
 | [write-project-readme](skills/write-project-readme/SKILL.md)   | Create or rewrite a README. Verify what the project does and check the finished draft.      |
 | [audit-project-readme](skills/audit-project-readme/SKILL.md)   | Report which claims disagree with the project, with evidence for each finding.              |
 
@@ -47,15 +48,22 @@ change can be read as a diff, the skill hands those facts to the
 body, checks each claim against the diff, and returns the facts it could not
 find instead of guessing them. It runs on the session's model.
 
-## Design docs
+## RFCs and design docs
 
-In Claude Code, the `design-doc` agent writes the outline or the draft of a
-design doc from decisions that are already settled. Brief it with the
-problem, the readers and the decisions, such as the output of the dialogue
-plugin's `thread export`. It returns the document, the section that holds
-each decision, and the facts it could not find. It writes no file, and it
-invents no reason for a decision. The docket plugin's `archivist` agent then
-numbers the document and opens its draft.
+The `write-rfc` skill takes an idea to an RFC, a design doc or a design
+proposal, which are one genre here. It runs four steps:
+
+1. It collects the problem, the readers and the decisions. The decisions
+   come from the dialogue plugin's `thread export` when dialogue is enabled,
+   from the `.decisions/` log when the repository has one, or from you.
+2. It hands them to the `design-doc` agent, which returns an outline, and
+   shows you the outline and the facts the agent could not find.
+3. Once you accept the outline, the agent drafts the document. It writes no
+   file, and it invents no reason for a decision.
+4. When the docket plugin is installed, it offers to number the document in
+   a collection, through docket's `archivist` agent.
+
+The skill works without dialogue and without docket.
 
 The description opens with what the code does after the merge, then gives the
 reason, the verification and the risk. The [PR description format](skills/write-technical-prose/genres/pr-description.md) gives the full structure and its sources.
