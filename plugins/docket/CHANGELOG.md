@@ -2,6 +2,24 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.0
+
+The `archivist` agent runs one docket operation on one document, in Claude
+Code: `new` with a title and a body, `status`, or `freeze`. It returns what
+it did, the open review threads and what blocked it.
+
+`/docket:status` treats a document as archived when its file records a
+`content_sha256`. Since 0.3.0 a reserved draft also has a file, which the
+command read as archived.
+
+### Choices
+
+- The agent freezes only when its brief quotes the user's request. The skill
+  says the user decides when discussion is over, and a brief written by
+  another agent is not the user.
+- The agent takes every tool of the session, because the Notion and Drive
+  backends are reached through MCP tools whose names differ by session.
+
 ## 0.4.1
 
 `set status` refuses to move a frozen or superseded file to any other status.

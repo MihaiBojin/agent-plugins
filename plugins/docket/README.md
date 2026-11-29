@@ -96,6 +96,11 @@ there.
 | `/docket:supersede <collection> <old> <new>`        | Link the old document to its replacement           |
 | `/docket:scaffold <collection> [profile] [backend]` | Create the collection, its rules, and the CI check |
 
+In Claude Code, the `archivist` agent runs one of three operations on one
+document: `new` with a title and a body, `status`, or `freeze`. It freezes
+only when its brief quotes your request for the freeze. The technical-writer
+plugin's `design-doc` agent writes the body that `new` takes.
+
 Docket handles the mechanics, but it does not pretend the important calls are
 mechanical. Deciding whether a thread is truly resolved, how to work with the
 available backend, or whether a change deserves a new document still requires
