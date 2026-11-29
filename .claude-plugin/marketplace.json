@@ -10,7 +10,7 @@
       "name": "docket",
       "source": "./plugins/docket",
       "description": "Take documents through numbered collections and collaborative review to a frozen, immutable archive",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"
@@ -32,8 +32,8 @@
     {
       "name": "decisions",
       "source": "./plugins/decisions",
-      "description": "A decision log in .decisions, written as the decisions are made, in the repositories that ask for one",
-      "version": "0.3.2",
+      "description": "Answers what was decided and why from the .decisions log, which the dialogue plugin writes",
+      "version": "0.4.0",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"
@@ -53,8 +53,8 @@
     {
       "name": "dialogue",
       "source": "./plugins/dialogue",
-      "description": "Opt-in response style and persistent conversation threads, with settings isolated by client session.",
-      "version": "0.18.0",
+      "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
+      "version": "0.19.0",
       "author": {
         "name": "Mihai Bojin"
       },

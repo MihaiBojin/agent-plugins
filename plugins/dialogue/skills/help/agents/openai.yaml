@@ -1,5 +1,5 @@
 interface:
   display_name: "dialogue help"
-  short_description: "Commands, settings and accepted values"
+  short_description: "The .dialogue.toml keys and the values each accepts"
 policy:
   allow_implicit_invocation: false

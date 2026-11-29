@@ -1,24 +1,12 @@
 ---
 name: help
-description: What dialogue can do: its commands, settings and accepted values
+description: How to configure dialogue in .dialogue.toml, with every key and the values it accepts
 disable-model-invocation: true
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/dialogue *)
 ---
 
-Run `${CLAUDE_PLUGIN_ROOT}/bin/dialogue --client claude` followed by the subcommand. In Codex, the tool is `../../bin/dialogue` from this skill's directory, with `--client codex`. It needs no session ID. In the commands below, `dialogue` stands for that whole prefix.
+Run `${CLAUDE_PLUGIN_ROOT}/bin/dialogue --client claude help`. In Codex, the tool is `../../bin/dialogue` from this skill's directory, with `--client codex`. It needs no session ID.
 
-```bash
-dialogue help
-```
+Show the complete output. Dialogue reads the nearest `.dialogue.toml` from the working directory upward, and it is off without one. A change to the file applies from the next session. When the user asks for a setting, edit that file, with the keys and values the output lists.
 
-Show the complete output. Then list the commands, as `/dialogue:NAME` in Claude Code and `$dialogue:NAME` in Codex:
-
-- `enable` and `disable` turn dialogue on and off for this session.
-- `setup` asks three questions and saves the answers.
-- `settings` shows every setting, its session value and its default; `state` prints the saved record as JSON.
-- `set <key> <value>` changes one setting for this session.
-- `defaults show` and `defaults set <key> <value>` read and change the defaults for future sessions.
-- `profiles`, `languages` and `signals` list the options for `comms`, `style` and `signals`.
-- `guidelines` lists the rules; `guideline` overrides one rule or one group.
-
-This is read-only: it writes nothing and does not enable dialogue.
+The command is read-only: it writes nothing.

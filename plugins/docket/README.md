@@ -69,8 +69,8 @@ for you to decide whether to continue.
 | `decision` | draft, frozen                                                                  |
 
 The `decision` profile is for a record that a team approves and that nobody
-edits afterward. A choice made while coding goes in the `.decisions/` log of
-the [decisions plugin](../decisions/README.md). The technical-writer plugin's
+edits afterward. A choice made while coding goes in the `.decisions/` log that
+the [dialogue plugin](../dialogue/README.md#the-decision-log) writes. The technical-writer plugin's
 decision-record genre supplies the body of a docket decision.
 
 ## Backends

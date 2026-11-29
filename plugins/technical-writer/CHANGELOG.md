@@ -10,6 +10,12 @@ The `write-rfc` skill takes an idea to an RFC or a design doc. It collects the p
 
 The flow is a skill in this plugin, the way `write-pr-description` hands its facts to the `pr-description` agent. A fourth plugin would need the other three installed; the skill uses dialogue's `thread export` and docket's `archivist` agent only when each is there. The name says RFC because docket's profile is `rfc`, and the description also triggers on design doc and proposal.
 
+## 0.5.1 - 2026-11-29
+
+### Fixed
+
+The decision-record genre says that the dialogue plugin writes the `.decisions/` log, which holds a choice made while coding.
+
 ## 0.5.0 - 2026-11-29
 
 ### Added

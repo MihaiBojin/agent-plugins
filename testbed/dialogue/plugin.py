@@ -12,6 +12,7 @@ from matrix import THREAD_MODES, thread_mode
 
 SEED_SESSION = 'testbed-seed'
 RENDER_SESSION = 'testbed-render'
+CONFIG = '.dialogue.toml'
 
 
 def snapshot(source, destination):
@@ -41,46 +42,42 @@ def tool(plugin, state_dir, *args, client='claude', stdin=None):
 
 
 def settings_table(plugin):
-    """Each setting the plugin has, with its default for new sessions."""
+    """Each .dialogue.toml key the plugin reads, with its default, from the table that help prints."""
     with tempfile.TemporaryDirectory() as state:
-        table = tool(plugin, state, 'settings')
+        table = tool(plugin, state, 'help')
     defaults = {}
     for line in table.splitlines():
         cells = [cell.strip() for cell in line.strip().strip('|').split('|')]
-        if len(cells) >= 3:
-            defaults[cells[0]] = cells[2]
+        if line.startswith('|') and len(cells) >= 4 and cells[0] not in ('Key', '---'):
+            defaults[cells[0]] = cells[1].strip('"')
     return defaults
 
 
 def fresh_defaults(plugin):
-    """The settings a session gets right after enable, before anything else is changed.
-
-    A plugin without the situation setting runs as situation none."""
+    """The settings of a .dialogue.toml that only turns dialogue on."""
     defaults = settings_table(plugin)
     flag = lambda key: defaults[key] == 'true'
-    style = defaults['language_standard']
     return {
         'enabled': True,
-        'comms': defaults['communication_profile'],
-        'style': 'ste' if style == 'ste-inspired' else style,
-        'situation': defaults.get('situation', 'none'),
-        'signals': defaults['signaling'],
+        'comms': defaults['comms'],
+        'style': defaults['style'],
+        'situation': 'none',
+        'signals': defaults['signals'],
         'threads': thread_mode(flag('threads'), flag('focus'), flag('compact')),
         'guidelines': {},
     }
 
 
 def seed(plugin, state_dir, config):
-    """Write the configuration as the defaults, so the session the client starts snapshots it."""
-    values = {'enabled': 'on' if config['enabled'] else 'off', 'comms': config['comms'],
-              'style': config['style'], 'signals': config['signals'], **THREAD_MODES[config['threads']]}
-    if config['situation'] != 'none':
-        # none is the default, and the only value of a plugin without the setting.
-        values['situation'] = config['situation']
-    for key, value in values.items():
-        tool(plugin, state_dir, 'defaults', 'set', key, value)
-    for identifier, enabled in sorted(config['guidelines'].items()):
-        tool(plugin, state_dir, 'guideline', '--default', 'enable' if enabled else 'disable', identifier)
+    """Write the configuration to state_dir/.dialogue.toml; the hooks and the client run where they find it."""
+    values = {'enabled': config['enabled'], 'comms': config['comms'], 'style': config['style'],
+              'signals': config['signals'],
+              **{key: value == 'on' for key, value in THREAD_MODES[config['threads']].items()}}
+    lines = [f'{key} = {json.dumps(value)}' for key, value in values.items()]
+    if config['guidelines']:
+        lines += ['[guidelines]', *(f'{key} = {json.dumps(value)}' for key, value in sorted(config['guidelines'].items()))]
+    Path(state_dir).mkdir(parents=True, exist_ok=True)
+    (Path(state_dir) / CONFIG).write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
 def hook_commands(plugin, client):
@@ -95,15 +92,17 @@ def render_parts(plugin, state_dir, client='claude'):
     """What each SessionStart hook injects into a new session seeded from state_dir; empty outputs left out.
 
     Claude Code inlines each part only up to its limit, so the parts are measured one by one."""
-    payload = json.dumps({'session_id': RENDER_SESSION, 'source': 'startup', 'hook_event_name': 'SessionStart'})
     parts = []
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / 'state'
         shutil.copytree(state_dir, copy)
+        payload = json.dumps({'session_id': RENDER_SESSION, 'source': 'startup', 'hook_event_name': 'SessionStart',
+                              'cwd': str(copy)})
         env = {key: value for key, value in os.environ.items() if key not in ('CLAUDE_SESSION_ID', 'CODEX_THREAD_ID')}
         env.update(DIALOGUE_STATE_DIR=str(copy), CLAUDE_PLUGIN_ROOT=str(plugin), PLUGIN_ROOT=str(plugin))
         for command in hook_commands(plugin, client):
-            result = subprocess.run(['bash', '-c', command], input=payload, capture_output=True, text=True, env=env)
+            result = subprocess.run(['bash', '-c', command], input=payload, capture_output=True, text=True, env=env,
+                                    cwd=copy)
             if result.returncode != 0:
                 raise RuntimeError(f'hook {command} failed: {result.stderr.strip()}')
             if result.stdout.strip():

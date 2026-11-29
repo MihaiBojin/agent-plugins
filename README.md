@@ -29,9 +29,9 @@ codex plugin add <name>@mihaibojin
 
 | Plugin                                                                       | What it does                                                                                               |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [dialogue](./plugins/dialogue#readme)                                        | Opt-in conversation settings and a persistent thread backlog                                               |
+| [dialogue](./plugins/dialogue#readme)                                        | Reply style, a persistent thread backlog and the `.decisions/` log, configured by `.dialogue.toml`         |
 | [docket](./plugins/docket#readme)                                            | Numbered document collections, argued through review, frozen into an immutable archive                     |
-| [decisions](./plugins/decisions#readme)                                      | A decision log written while the work happens, in the repositories that ask for one                        |
+| [decisions](./plugins/decisions#readme)                                      | Answers what was decided and why, from the `.decisions/` log that dialogue writes                          |
 | [technical-writer](./plugins/technical-writer#readme)                        | Write software prose, PR descriptions and project READMEs, and audit a README against its repository       |
 | [worktrees](https://github.com/MihaiBojin/worktrees/tree/main/plugin#readme) | Read CI, rebase onto the head branch, describe, ship and merge pull requests, and prune finished worktrees |
 

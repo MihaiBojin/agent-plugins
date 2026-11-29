@@ -172,8 +172,6 @@ def footer(data, shown):
 
 
 def mutate(data, args):
-    if not data['settings']['enabled'] or not data['settings']['threads']:
-        raise ValueError('thread tracking is disabled; enable dialogue and threads explicitly')
     op = args.operation
     if op == 'open':
         return add(data, args.title, args.body, args.context, args.related)
