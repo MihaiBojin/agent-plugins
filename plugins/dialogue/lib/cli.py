@@ -144,6 +144,7 @@ def parser():
             op.add_argument('letter')
     listing = commands.add_parser('list')
     listing.add_argument('--details', action='store_true')
+    commands.add_parser('export')
     footer = commands.add_parser('footer')
     footer.add_argument('--shown', nargs='*', default=[])
     return result
@@ -302,6 +303,8 @@ def main(args):
             print(threads.listing(data, args.details))
         elif args.operation == 'show':
             print(threads.show(data, args.id))
+        elif args.operation == 'export':
+            print(threads.export(data))
         elif args.operation == 'footer':
             output = threads.footer(data, args.shown)
             if output:

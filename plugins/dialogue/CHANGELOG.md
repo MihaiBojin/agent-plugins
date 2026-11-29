@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-11-29
+
+### Added
+
+`thread export` prints every thread as one Markdown document: the settled threads first, each with its outcome, context and body, then the open ones with their live options. An agent that writes a document from the decisions takes this as its input.
+
 ## 0.17.0 - 2026-11-28
 
 ### Changed
