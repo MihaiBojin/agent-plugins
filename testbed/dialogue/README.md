@@ -109,7 +109,7 @@ unit at once. A unit is safe to delete when it shows no effect on its own and th
 
 ## Two tiers
 
-`render` needs no model. It seeds a fresh state directory with each combination of the settings the plugin has,
+`render` needs no model. It writes a `.dialogue.toml` for each combination of the settings the plugin has,
 121 of `comms`, `style`, `signals` and the thread mode for dialogue 0.10.0, runs the plugin's own SessionStart
 hook, and saves the policy the hook injects. `report.md` then lists:
 
@@ -117,8 +117,7 @@ hook, and saves the policy the hook injects. `report.md` then lists:
 - the size of each policy against the 10,000 characters that Claude Code puts into the conversation, and against the
   `additionalContextLimit` in `hooks/codex.json`
 - lines a policy prints more than once, and pairs of rules that cannot both hold
-- command forms that leave the same saved settings, such as `set comms direct` and `set communication_profile direct`
-- how much of each listing command `help` already prints, and which commands are read-only
+- which commands are read-only
 
 `run` starts real agent sessions, one per case. A case is one agent, one scenario, one configuration and one repeat.
 
@@ -135,9 +134,9 @@ hook, and saves the policy the hook injects. `report.md` then lists:
 | `signals`   | each signaling mode                                              | ownership of a task, a safety stop, ...    |
 | `threads`   | focus and compact on and off, and threads off                    | decisions, thread markers, the `=/` walk   |
 | `conflicts` | `ste` with threads off; `ste` with `ipass` and `intent` together | a procedure, a handoff, a safety stop      |
-| `commands`  | the base configuration, or disabled for `cmd-enable`             | each command, typed in the conversation    |
+| `commands`  | the base configuration                                           | a request typed in the conversation        |
 
-The base configuration is what `enable` gives a fresh session: `pyramid.plain.none.off.focus-compact` today. The
+The base configuration is what a `.dialogue.toml` with only `enabled = true` gives: `pyramid.plain.none.off.focus-compact` today. The
 testbed reads the base, the profiles, the situations and the guidelines from the plugin, so a plugin that adds or
 removes a value changes the plan with it.
 
@@ -193,8 +192,8 @@ The Makefile passes `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `CODEX_MODEL`, `CODEX_EFFOR
 
 Each case gets a copy of `fixture/`, a small service with known facts and known gaps, as a new git repository. The
 copy is in a scratch directory outside this repository, so neither client reads this repository's `AGENTS.md` or
-`CLAUDE.md`. Each case also gets its own `DIALOGUE_STATE_DIR`. The testbed writes the configuration into it with
-`defaults set`, so the session the client starts takes the configuration as its snapshot.
+`CLAUDE.md`. Each case also gets its own `DIALOGUE_STATE_DIR`. The testbed writes the configuration as a `.dialogue.toml` in
+the directory above the copy, where the session finds it, outside the copy's git history.
 
 Claude Code runs as:
 

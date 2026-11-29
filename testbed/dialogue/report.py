@@ -18,8 +18,7 @@ METRIC_COLUMNS = ('words', 'sentences', 'mean_sentence_words', 'long_sentences',
                   'decisions_heading',
                   'thread_headings', 'option_lines', 'recommended', 'footer', 'markers', 'framework',
                   'narration_blocks', 'tool_calls', 'failed_tool_calls', 'dialogue_calls', 'dialogue_ops',
-                  'threads_open', 'threads_closed', 'options', 'enabled_after', 'comms_after',
-                  'situation_after')
+                  'threads_open', 'threads_closed', 'options')
 
 
 def read_json(path):

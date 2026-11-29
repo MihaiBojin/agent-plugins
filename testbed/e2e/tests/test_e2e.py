@@ -144,11 +144,11 @@ class Codex(unittest.TestCase):
 
     def test_a_typed_command_reaches_codex_with_its_prefix_and_fires_when_it_runs(self):
         plugin = REPOSITORY / 'plugins' / 'dialogue'
-        case = next(case for case in e2e.load_cases(plugin) if case['skill'] == 'enable')
+        case = next(case for case in e2e.load_cases(plugin) if case['skill'] == 'help')
         home = Mock()
         home.name = 'dialogue'
         home.env.side_effect = lambda **extra: extra
-        for command, fired in [("/bin/zsh -lc '../../bin/dialogue --client codex enable'", True),
+        for command, fired in [("/bin/zsh -lc '../../bin/dialogue --client codex help'", True),
                                ("/bin/zsh -lc 'ls'", False)]:
             event = {'type': 'item.completed', 'item': {'type': 'command_execution', 'command': command}}
             sent = []
@@ -160,7 +160,7 @@ class Codex(unittest.TestCase):
             with self.subTest(command=command), tempfile.TemporaryDirectory() as out, \
                     patch.object(e2e, 'run', side_effect=codex):
                 rows, _ = e2e.run_codex_case(case, home, 'test-model', Path(out))
-                self.assertEqual(sent, ['$dialogue:enable'])
+                self.assertEqual(sent, ['$dialogue:help'])
                 self.assertEqual(dict((name, passed) for _, _, name, passed in rows)['skill_fired'], fired)
 
     def test_a_failed_turn_reports_its_message(self):

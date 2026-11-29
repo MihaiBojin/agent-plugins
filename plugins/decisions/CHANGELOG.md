@@ -4,7 +4,7 @@ Newest release first. Each says what changed, and the choices behind it.
 
 ## 0.4.0 - 2026-11-29
 
-Breaking: the dialogue plugin writes the decision log, and this plugin only reads it. The `decisions` skill answers what was decided and why from `.decisions/`, in both the record shape that dialogue writes and the older topic files. The Stop hook, the `/decisions:enable` and `/decisions:disable` commands, `bin/decisions` and the `decision-interview` skill are gone. Turn the log on with dialogue's `decisions enable`.
+Breaking: the dialogue plugin writes the decision log, and this plugin only reads it. The `decisions` skill answers what was decided and why from `.decisions/`, in both the record shape that dialogue writes and the older topic files. The Stop hook, the `/decisions:enable` and `/decisions:disable` commands, `bin/decisions` and the `decision-interview` skill are gone. Turn the log on with `decisions = true` in dialogue's `.dialogue.toml`.
 
 ### Choices
 

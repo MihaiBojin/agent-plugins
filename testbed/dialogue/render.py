@@ -31,25 +31,6 @@ CONFLICTS = (
      'STE scannable structure numbers ordered steps; the thread protocol forbids numbered lists'),
 )
 
-# Two ways to say the same thing. Each side starts from a fresh session after the setup commands.
-COMMAND_PAIRS = (
-    ('comms alias', [], [['set', 'comms', 'direct']], [['set', 'communication_profile', 'direct']]),
-    ('style alias', [], [['set', 'style', 'ste']], [['set', 'language_standard', 'ste-inspired']]),
-    ('signals alias', [], [['set', 'signals', 'full']], [['set', 'signaling', 'full']]),
-    ('enable', [], [['enable']], [['set', 'enabled', 'on']]),
-    ('disable', [['enable']], [['disable']], [['set', 'enabled', 'off']]),
-    ('guideline on', [], [['guideline', 'enable', 'bluf']], [['guideline', 'on', 'bluf']]),
-    ('guideline off', [], [['guideline', 'disable', 'bluf']], [['guideline', 'off', 'bluf']]),
-    ('guideline group legacy', [], [['guideline', 'group', 'enable', 'risk']], [['guideline', 'group', 'risk', 'on']]),
-    ('guidelines --all', [], [['guidelines', 'list']], [['guidelines', '--all']]),
-    ('guidelines --group', [], [['guidelines', 'list', 'risk']], [['guidelines', '--group', 'risk']]),
-    ('setup apply', [], [['setup', 'apply', '--comms', 'efficient', '--style', 'ste', '--signals', 'full']],
-     [['set', 'comms', 'efficient'], ['set', 'style', 'ste'], ['set', 'signals', 'full']]),
-)
-
-LISTINGS = ('profiles', 'languages', 'situations', 'signals')
-
-
 def render_one(plugin_path, config):
     """Each SessionStart hook part the configuration prints."""
     with tempfile.TemporaryDirectory() as state:
@@ -89,51 +70,6 @@ def repeated_lines(text):
 
 def conflicts(text):
     return [name for name, first, second, _ in CONFLICTS if first in text and second in text]
-
-
-def command_pairs(plugin_path):
-    """For each pair: do both sides leave the same saved settings and print the same output?"""
-    rows = []
-    for label, setup, first, second in COMMAND_PAIRS:
-        sides = []
-        for commands in (first, second):
-            with tempfile.TemporaryDirectory() as state:
-                try:
-                    for command in setup:
-                        plugin.tool(plugin_path, state, *command)
-                    output = ''
-                    for command in commands:
-                        output = plugin.tool(plugin_path, state, *command)
-                    saved = json.loads(plugin.tool(plugin_path, state, 'state'))
-                    sides.append({'output': output, 'settings': saved['settings'], 'error': None})
-                except RuntimeError as failure:
-                    sides.append({'output': '', 'settings': None, 'error': str(failure)})
-        errors = [side['error'] for side in sides if side['error']]
-        rows.append({'pair': label, 'first': ' && '.join(' '.join(c) for c in first),
-                     'second': ' && '.join(' '.join(c) for c in second),
-                     'same_settings': None if errors else sides[0]['settings'] == sides[1]['settings'],
-                     'same_output': None if errors else sides[0]['output'] == sides[1]['output'],
-                     'error': '; '.join(errors)})
-    return rows
-
-
-def listing_coverage(plugin_path):
-    """How many of the entries each listing command prints already appear in help."""
-    with tempfile.TemporaryDirectory() as state:
-        help_text = plugin.tool(plugin_path, state, 'help')
-        rows = []
-        for command in LISTINGS:
-            if command == 'situations' and not (Path(plugin_path) / 'policy' / 'situations.json').exists():
-                continue  # Dialogue 0.16.0 and later have no situations command.
-            text = plugin.tool(plugin_path, state, command)
-            names = re.findall(r'(?m)^\| ([\w-]+) \|', text) + re.findall(r'(?m)^- ([\w-]+):', text)
-            names = [name for name in names
-                     if name not in ('Profile', 'Standard', 'Situation') and not re.fullmatch('-+', name)]
-            shown = ['ste' if name == 'ste-inspired' else name for name in names]
-            rows.append({'command': command, 'entries': len(shown),
-                         'in_help': sum(bool(re.search(rf'(?<![\w-]){re.escape(name)}(?![\w-])', help_text))
-                                        for name in shown)})
-    return rows
 
 
 def skills(plugin_path):
@@ -176,8 +112,6 @@ def render_all(plugin_source, out_dir, jobs):
         with ThreadPoolExecutor(max_workers=max(jobs, 1)) as pool:
             all_parts = list(pool.map(lambda config: render_one(plugin_path, config), configs))
         texts = ['\n\n'.join(parts) for parts in all_parts]
-        pairs = command_pairs(plugin_path)
-        coverage = listing_coverage(plugin_path)
         skill_rows = skills(plugin_path)
         limit = codex_limit(plugin_path)
     (out_dir / 'policies').mkdir(parents=True, exist_ok=True)
@@ -213,8 +147,7 @@ def render_all(plugin_source, out_dir, jobs):
         writer.writeheader()
         writer.writerows(rows)
     analysis = {'plugin': info, 'base': base, 'values': {key: values[key] for key in DIMENSIONS},
-                'equivalences': equivalences(rules_classes, values), 'command_pairs': pairs,
-                'listing_coverage': coverage, 'skills': skill_rows, 'codex_limit': limit}
+                'equivalences': equivalences(rules_classes, values), 'skills': skill_rows, 'codex_limit': limit}
     (out_dir / 'report.md').write_text(
         summary(rows, analysis, repeated, conflicted) + '\n', encoding='utf-8')
     report.write_json(out_dir / 'analysis.json', analysis)
@@ -278,17 +211,6 @@ def summary(rows, analysis, repeated, conflicted):
     lines += ['', '## Rules that conflict', '']
     for name, first, second, note in CONFLICTS:
         lines.append(f'- **{name}**: {note}. Both rules are in {len(conflicted.get(name, []))} configurations.')
-    lines += ['', '## Command forms that do the same thing', '',
-              'Each side runs on a fresh, disabled session. Same settings means the saved settings match '
-              'afterwards; same output compares what the last command of each side printed.', '',
-              '| Pair | First | Second | Same settings | Same output | Error |', '| --- | --- | --- | --- | --- | --- |']
-    for row in analysis['command_pairs']:
-        lines.append(f'| {row["pair"]} | `{row["first"]}` | `{row["second"]}` | {row["same_settings"]} | '
-                     f'{row["same_output"]} | {row["error"]} |')
-    lines += ['', '## Listing commands and help', '',
-              '| Command | Entries | Also named in `help` |', '| --- | --- | --- |']
-    for row in analysis['listing_coverage']:
-        lines.append(f'| `{row["command"]}` | {row["entries"]} | {row["in_help"]} |')
     read_only = [row for row in analysis['skills'] if row['read_only']]
     lines += ['', '## Commands', '',
               f'The plugin has {len(analysis["skills"])} commands; {len(read_only)} say they are read-only.', '',

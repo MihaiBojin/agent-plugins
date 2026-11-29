@@ -29,7 +29,7 @@ codex plugin add <name>@mihaibojin
 
 | Plugin                                                                       | What it does                                                                                               |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [dialogue](./plugins/dialogue#readme)                                        | Opt-in conversation settings, a persistent thread backlog, and the `.decisions/` log in each repository    |
+| [dialogue](./plugins/dialogue#readme)                                        | Reply style, a persistent thread backlog and the `.decisions/` log, configured by `.dialogue.toml`         |
 | [docket](./plugins/docket#readme)                                            | Numbered document collections, argued through review, frozen into an immutable archive                     |
 | [decisions](./plugins/decisions#readme)                                      | Answers what was decided and why, from the `.decisions/` log that dialogue writes                          |
 | [technical-writer](./plugins/technical-writer#readme)                        | Write software prose, PR descriptions and project READMEs, and audit a README against its repository       |

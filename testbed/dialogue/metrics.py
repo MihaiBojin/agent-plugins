@@ -130,7 +130,6 @@ def turn_metrics(turn, terms):
     """Reply features, plus what the agent did with tools and what the saved state holds after the turn."""
     tools = [item for item in turn['items'] if item['type'] == 'tool']
     ops = [op for op in (dialogue_op(command) for command in map(command_of, tools) if command) if op]
-    settings = ((turn.get('state_after') or {}).get('settings') or {})
     return {
         **reply_metrics(turn.get('reply') or '', terms),
         'narration_blocks': len(narration(turn['items'])),
@@ -139,7 +138,4 @@ def turn_metrics(turn, terms):
         'dialogue_calls': len(ops),
         'dialogue_ops': ', '.join(ops),
         **thread_counts(turn.get('state_after')),
-        'enabled_after': settings.get('enabled'),
-        'comms_after': settings.get('communication_profile'),
-        'situation_after': settings.get('situation'),
     }

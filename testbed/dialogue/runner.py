@@ -224,6 +224,8 @@ class Run:
         workspace, state = work / 'workspace', work / 'state'
         make_workspace(workspace)
         plugin.seed(self.plugin_path, state, config)
+        # The client runs in workspace and finds the file one directory up, outside the fixture's git history.
+        shutil.copy(state / plugin.CONFIG, work / plugin.CONFIG)
         target = self.installed(config, client)
         parts = plugin.render_parts(target.plugin if client == 'codex' else target, state, client)
         policy = '\n\n'.join(parts)
