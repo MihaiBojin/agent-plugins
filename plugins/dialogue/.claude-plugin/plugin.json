@@ -1,7 +1,7 @@
 {
   "name": "dialogue",
   "version": "0.19.0",
-  "description": "Opt-in response style and persistent conversation threads, with settings isolated by client session.",
+  "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
   "author": {
     "name": "Mihai Bojin"
   },

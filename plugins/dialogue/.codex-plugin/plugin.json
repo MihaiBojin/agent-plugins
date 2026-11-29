@@ -1,7 +1,7 @@
 {
   "name": "dialogue",
   "version": "0.19.0",
-  "description": "Opt-in response style and persistent conversation threads, with settings isolated by client session.",
+  "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
   "author": {
     "name": "Mihai Bojin"
   },
@@ -12,8 +12,8 @@
   "hooks": "./hooks/codex.json",
   "interface": {
     "displayName": "dialogue",
-    "shortDescription": "Session settings, focused work, and a saved thread backlog",
-    "longDescription": "Enable conversation behavior explicitly, persist settings per session, and keep deferred decisions in a saved backlog. Inspect every setting in one table.",
+    "shortDescription": "Reply style, focused work, a saved thread backlog and a decision log",
+    "longDescription": "A .dialogue.toml file in a repository or in the home directory turns dialogue on and sets its communication profile, writing style, signals and thread display. Deferred decisions stay in a backlog saved per session, and chosen ones can be written to .decisions/ in the repository.",
     "category": "Developer Tools"
   }
 }

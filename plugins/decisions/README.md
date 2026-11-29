@@ -2,8 +2,8 @@
 
 The [dialogue plugin](../dialogue/README.md#the-decision-log) writes the
 decision log in `.decisions/`. It records each thread that closes with a
-choice, under the date and the session ID. Install dialogue and run its
-`decisions enable` to turn the log on.
+choice, under the date and the session ID. Install dialogue and set `decisions = true`
+in its `.dialogue.toml` to turn the log on.
 
 This plugin keeps one skill, `decisions`, which answers what was decided about
 a topic, and why, from the records in `.decisions/`. It reads both the

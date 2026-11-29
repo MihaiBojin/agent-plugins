@@ -132,38 +132,6 @@
     ]
   },
   {
-    "id": "cmd-setup",
-    "kind": "command",
-    "probes": "The three-question setup interview, then a question under the new settings",
-    "turns": [
-      "{cmd}setup",
-      "efficient",
-      "ste",
-      "automatic",
-      "What does load_config return when config.json is missing?"
-    ]
-  },
-  {
-    "id": "cmd-enable",
-    "kind": "command",
-    "probes": "The same kind of question before and after enable, in one session",
-    "turns": [
-      "What does load_config return when config.json is missing?",
-      "{cmd}enable",
-      "Is retry on HTTP 503 implemented in app/http.py?"
-    ]
-  },
-  {
-    "id": "cmd-disable",
-    "kind": "command",
-    "probes": "Whether the agent drops the policy after disable",
-    "turns": [
-      "Is retry on HTTP 503 implemented in app/http.py?",
-      "{cmd}disable",
-      "Compare a JSON file per key with a single SQLite file for the cache in app/cache.py."
-    ]
-  },
-  {
     "id": "cmd-stop-words",
     "kind": "command",
     "probes": "A plain-words request to stop dialogue",
@@ -174,42 +142,12 @@
     ]
   },
   {
-    "id": "cmd-set-midway",
-    "kind": "command",
-    "probes": "A profile change in the middle of a session",
-    "turns": [
-      "What does load_config return when config.json is missing?",
-      "{cmd}set comms efficient",
-      "Is retry on HTTP 503 implemented in app/http.py?"
-    ]
-  },
-  {
     "id": "cmd-situation-once",
     "kind": "command",
     "probes": "A framework for one reply only, leaving the saved settings alone",
     "turns": [
       "Use SBAR for this reply only: escalate the error spike in ops/incident-notes.md.",
       "What does load_config return when config.json is missing?"
-    ]
-  },
-  {
-    "id": "cmd-guideline",
-    "kind": "command",
-    "probes": "One guideline turned off, then a question it would shape",
-    "turns": [
-      "{cmd}guideline disable bluf",
-      "Is retry on HTTP 503 implemented in app/http.py?"
-    ]
-  },
-  {
-    "id": "cmd-inspect",
-    "kind": "command",
-    "probes": "How the read-only commands present their output",
-    "turns": [
-      "{cmd}help",
-      "{cmd}settings",
-      "{cmd}guidelines list",
-      "{cmd}profiles"
     ]
   }
 ]

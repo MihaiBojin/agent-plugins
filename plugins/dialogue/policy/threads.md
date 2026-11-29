@@ -55,5 +55,5 @@ When compact is disabled, show every open thread. Focus controls work order, not
 Do not open a thread for a question that the code, the docs or research already answered.
 When research rules out what the user asked for, open a thread for it: the request as an option, the approach you build chosen, the source in the body.
 A default you applied without asking is not the user's choice. Say so in the body of the thread that holds it.
-Where the repository's decision log is on, `thread choose` writes the thread to `.decisions/` and prints a Recorded line. `thread close` writes nothing.
+When `.dialogue.toml` sets `decisions = true`, `thread choose` writes the thread to `.decisions/` and prints a Recorded line. `thread close` writes nothing.
 If state cannot be read or saved, report the error. Do not claim to have recorded a decision or invent replacement IDs.

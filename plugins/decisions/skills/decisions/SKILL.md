@@ -10,8 +10,8 @@ description: >
 # decisions: read the log
 
 The log is `.decisions/` at the repository root. The dialogue plugin writes
-it: `thread choose` records each thread it closes, once its tool has run
-`decisions enable`. Turn the log on or off with that tool, never by hand.
+it: `thread choose` records each thread it closes when the nearest
+`.dialogue.toml` sets `decisions = true`.
 
 ## Two shapes of record
 

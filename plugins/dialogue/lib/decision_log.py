@@ -8,13 +8,10 @@ import subprocess
 LOG_DIR = '.decisions'
 
 
-def log_dir(cwd=None):
-    """The log of the repository around cwd, or None when there is no repository or the log is off."""
-    try:
-        directory = repository(cwd) / LOG_DIR
-    except ValueError:
-        return None
-    return directory if directory.is_dir() and not (directory / '.disabled').exists() else None
+def directory(cwd=None):
+    """.decisions/ at the root of the git repository around cwd, or None outside a repository."""
+    found = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=cwd, capture_output=True, text=True)
+    return None if found.returncode else Path(found.stdout.strip()) / LOG_DIR
 
 
 def number(identifier):
@@ -57,32 +54,3 @@ def write(directory, session, identifier, item, letter):
         if old != path:
             old.unlink()
     return path.relative_to(directory.parent)
-
-
-def enable(cwd=None):
-    root = repository(cwd)
-    directory = root / LOG_DIR
-    directory.mkdir(exist_ok=True)
-    (directory / '.disabled').unlink(missing_ok=True)
-    # git commits no empty directory, so the opt-in needs a file to travel on.
-    (directory / '.gitkeep').touch()
-    ignored = subprocess.run(['git', 'check-ignore', '-q', f'{LOG_DIR}/.gitkeep'], cwd=root).returncode == 0
-    message = f'Decision log on: {directory}'
-    if ignored:
-        message += f'\nWARNING: git ignores {LOG_DIR}/ here, so no record can be committed. Run git check-ignore -v {LOG_DIR}/.gitkeep to see the rule.'
-    return message
-
-
-def disable(cwd=None):
-    directory = repository(cwd) / LOG_DIR
-    if not directory.is_dir():
-        return f'Decision log off: {directory} does not exist.'
-    (directory / '.disabled').write_text('Decision logging is off for this repository. The records stay.\n', encoding='utf-8')
-    return f'Decision log off: {directory}/.disabled written; the records stay.'
-
-
-def repository(cwd=None):
-    found = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=cwd, capture_output=True, text=True)
-    if found.returncode:
-        raise ValueError('not a git repository; a decision record is committed with the work it belongs to')
-    return Path(found.stdout.strip())
