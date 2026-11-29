@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-11-29
+
+### Added
+
+The `write-rfc` skill takes an idea to an RFC or a design doc. It collects the problem, the readers and the decisions, has the `design-doc` agent write an outline, shows it for approval, has the agent draft the document, and offers to number it in a docket collection.
+
+### Choices
+
+The flow is a skill in this plugin, the way `write-pr-description` hands its facts to the `pr-description` agent. A fourth plugin would need the other three installed; the skill uses dialogue's `thread export` and docket's `archivist` agent only when each is there. The name says RFC because docket's profile is `rfc`, and the description also triggers on design doc and proposal.
+
 ## 0.5.0 - 2026-11-29
 
 ### Added

@@ -3,8 +3,7 @@ name: design-doc
 description: >
   Writes the outline or the draft of one design doc or RFC from decisions
   that are already settled, and returns it with the facts it could not find.
-  Brief it with the problem, the readers and the decisions, such as the
-  output of the dialogue plugin's `thread export`.
+  The write-rfc skill builds the brief that this agent needs.
 model: inherit
 tools: Read, Grep, Glob
 skills:
