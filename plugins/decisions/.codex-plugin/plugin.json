@@ -1,7 +1,7 @@
 {
   "name": "decisions",
-  "version": "0.3.2",
-  "description": "A decision log in .decisions, written as the decisions are made, in the repositories that ask for one",
+  "version": "0.4.0",
+  "description": "Answers what was decided and why from the .decisions log, which the dialogue plugin writes",
   "author": {
     "name": "Mihai Bojin",
     "url": "https://github.com/MihaiBojin"
@@ -18,26 +18,16 @@
     "agent-rules"
   ],
   "skills": "./skills/",
-  "commands": "./commands/",
   "interface": {
     "displayName": "decisions",
-    "shortDescription": "Decisions, recorded as they are made",
-    "longDescription": "A repository that opts in gets .decisions/ at its root, one file per topic, and the agent appends to it while it works: the question, the answer, the reason argued, and each rejected option with what killed it. The directory is the switch, so a repository without one is never written to, and turning the log off leaves everything already recorded where it is. A Stop hook says once when a session settled something and wrote none of it down.",
+    "shortDescription": "Read the decision log",
+    "longDescription": "The dialogue plugin writes .decisions/, one file for each thread that closes with a choice. This plugin keeps one skill that answers what was decided about a topic and why, from those records and from the topic files that earlier releases wrote. It writes nothing.",
     "developerName": "Mihai Bojin",
     "category": "Developer Tools",
     "capabilities": [
-      "Turn the decision log on for a repository, and say whether git will commit it",
-      "Turn it off without deleting anything already recorded",
-      "Append a decision to the file for its topic while the work happens",
-      "Notice at the end of a session that nothing was recorded, and say so once",
-      "Guide planning one question at a time, with saved progress and a reviewable handoff"
+      "Answer what was decided about a topic, and why, from .decisions/"
     ],
     "websiteURL": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/decisions#readme",
-    "defaultPrompt": [
-      "Turn the decision log on for this repository.",
-      "Record why we picked system git over brew git.",
-      "Stop logging decisions here, but keep the ones we have.",
-      "Use $decision-interview to plan this project one question at a time."
-    ]
+    "defaultPrompt": ["What did we decide about the storage engine, and why?"]
   }
 }
