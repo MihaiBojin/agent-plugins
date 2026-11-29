@@ -26,19 +26,6 @@ def names():
     return tuple(catalog()[1])
 
 
-def description(profile):
-    return catalog()[1][profile]["description"]
-
-
-def list_profiles(current):
-    _, profiles = catalog()
-    lines = ["| Profile | Active | Purpose | Guidelines |",
-             "| --- | --- | --- | --- |"]
-    for name, entry in profiles.items():
-        lines.append(f'| {name} | {"yes" if current == name else ""} | {entry["description"]} | {len(entry["guidelines"])} |')
-    return "\n".join(lines)
-
-
 def effective_guidelines(profile, overrides=None, style='plain'):
     guidelines, profiles = catalog()
     selected = set(profiles[profile]["guidelines"])
@@ -50,40 +37,6 @@ def effective_guidelines(profile, overrides=None, style='plain'):
         else:
             selected.discard(key)
     return [entry for entry in guidelines if entry["id"] in selected]
-
-
-def list_guidelines(profile, overrides=None, all_guidelines=False, group=None, style="plain", active=True):
-    guidelines, profiles = catalog()
-    overrides = overrides or {}
-    enabled = {e["id"] for e in effective_guidelines(profile, overrides, style)} if active else set()
-    lines = [f'Guidelines for {profile} ({len(enabled)}/{len(guidelines)} enabled)' + (" (Dialogue disabled):" if not active else ":")]
-    for kind in TYPES:
-        if group and group != kind:
-            continue
-        entries = [e for e in guidelines if e["type"] == kind and (all_guidelines or e["id"] in enabled)]
-        if not entries:
-            continue
-        lines.append(kind.title() + ":")
-        for entry in entries:
-            ident = entry["id"]
-            status = "on" if ident in enabled else "off"
-            source = "inactive" if not active else ("override" if ident in overrides else ("style" if style == "ste-inspired" and entry.get("source") else "profile"))
-            lines.append(f'- {ident} [{status}, {source}]: {entry["name"]}. {entry["description"]}')
-    if not enabled and not all_guidelines:
-        lines.append("(none)")
-    return "\n".join(lines)
-
-
-def list_groups(profile, overrides=None, style="plain", active=True):
-    guidelines, _ = catalog()
-    enabled = {e["id"] for e in effective_guidelines(profile, overrides, style)} if active else set()
-    lines = ["Guideline groups" + (" (Dialogue disabled)" if not active else "") + ":"]
-    for kind in TYPES:
-        count = sum(e["type"] == kind for e in guidelines)
-        on = sum(e["type"] == kind and e["id"] in enabled for e in guidelines)
-        lines.append(f'- {kind}: {on}/{count} enabled')
-    lines.append("Use guidelines group list TYPE to inspect a group.")
-    return "\n".join(lines)
 
 
 def render_profile(profile, overrides=None, style="plain", with_risk_levels=True):
@@ -121,13 +74,6 @@ def render_language(name):
     return f'## Language standard: {name}\n{catalog[name]["instruction"]}'
 
 
-def list_language():
-    lines = ["| Standard | Description |", "| --- | --- |"]
-    for key, item in language_standards().items():
-        lines.append(f'| {key} | {item["description"]} |')
-    return "\n".join(lines)
-
-
 def render_signals(mode):
     if mode == "off":
         return ""
@@ -147,71 +93,3 @@ def risk_levels():
     """WARNING and CAUTION as signals.json defines them, for every part of the policy that uses them."""
     meanings = {item["id"]: item["meaning"] for item in signals()["intents"]}
     return "\n".join(["Risk levels:"] + [f'- {level}: {meanings[level]}' for level in ("WARNING", "CAUTION")])
-
-
-def list_signals():
-    catalog = signals()
-    lines = ["Intent markers:"]
-    lines += [f'- {x["id"]}: {x["meaning"]}' for x in catalog["intents"]]
-    lines += ["Response markers:"]
-    lines += [f'- {x["id"]}: {x["meaning"]}' for x in catalog["responses"]]
-    return "\n".join(lines)
-
-
-SIGNAL_MODES = {"off": "no markers", "intent": "sender-intent labels",
-                "full": "intent and response-status labels"}
-
-
-def wizard_questions(current=None):
-    """Three choices, each showing names and short meanings."""
-    current = current or {}
-    _, profiles = catalog()
-    languages = language_standards()
-    lines = [
-        "Dialogue setup: answer three questions. Nothing changes until all answers are applied.",
-        "1. Comms: which communication profile should replies follow?"]
-    for key, item in profiles.items():
-        lines.append(f'   - {key}: {item["description"]}')
-    lines.append("2. Style: how should technical English be written?")
-    for key, item in languages.items():
-        lines.append(f'   - {"ste" if key == "ste-inspired" else key}: {item["description"]}')
-    lines.append("3. Signals: which communication markers should replies use?")
-    for key, meaning in SIGNAL_MODES.items():
-        lines.append(f'   - {key}: {meaning}')
-    if current:
-        lines.extend([
-            "Current: comms={communication_profile}, style={language_standard}, "
-            "signals={signaling}".format(**current),
-            "Select all three. Session stays enabled/disabled as it was."
-        ])
-    lines.append("Apply: setup apply --comms VALUE --style VALUE --signals VALUE")
-    return "\n".join(lines)
-
-
-def full_help():
-    guidelines, profiles = catalog()
-    languages = language_standards()
-    lines = [
-        "# Dialogue help",
-        "Start: help (this overview), setup (guided three-question configuration), enable/disable.",
-        "Inspect: settings, profiles, guidelines, languages, signals, state, render.",
-        "Change: set comms VALUE | set style VALUE | set signals VALUE.",
-        "Apply wizard: setup apply --comms VALUE --style VALUE --signals VALUE.",
-        "Defaults: defaults show | defaults set KEY VALUE (future sessions only).",
-        "Also accepted: set communication_profile, language_standard, signaling.",
-        "",
-        "Comms profiles:"]
-    for key, item in profiles.items():
-        lines.append(f'- {key}: {item["description"]}')
-    lines.append("Language styles:")
-    for key, item in languages.items():
-        lines.append(f'- {"ste" if key == "ste-inspired" else key}: {item["description"]}')
-    lines.append("Signals: " + ", ".join(f"{key} ({meaning})" for key, meaning in SIGNAL_MODES.items()) + ".")
-    lines.append("Other settings: threads on/off, focus on/off, compact on/off, enabled on/off.")
-    lines.append("Guidelines: guidelines list (all rules and status); guidelines group list (categories); guidelines group list TYPE (category details).")
-    lines.append("Override: guideline enable|disable|reset ID; guideline reset all; guideline group enable|disable|reset TYPE.")
-    lines.append("For future sessions add --default: guideline --default on ID.")
-    lines.append("Group types: " + ", ".join(TYPES) + ".")
-    lines.append(f'Style ste adds {sum(1 for entry in guidelines if entry.get("source"))} STE-derived guidelines before per-rule overrides.')
-    lines.append("Help/setup/preview do not enable Dialogue or write state.")
-    return "\n".join(lines)

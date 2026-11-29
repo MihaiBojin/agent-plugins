@@ -70,14 +70,8 @@
     "commands": {
       "about": "The dialogue commands, typed by the user in the conversation",
       "cases": [
-        { "scenario": "cmd-setup", "config": {} },
-        { "scenario": "cmd-enable", "config": "disabled" },
-        { "scenario": "cmd-disable", "config": {} },
         { "scenario": "cmd-stop-words", "config": {} },
-        { "scenario": "cmd-set-midway", "config": {} },
-        { "scenario": "cmd-situation-once", "config": {} },
-        { "scenario": "cmd-guideline", "config": {} },
-        { "scenario": "cmd-inspect", "config": {} }
+        { "scenario": "cmd-situation-once", "config": {} }
       ]
     },
     "noise": {
