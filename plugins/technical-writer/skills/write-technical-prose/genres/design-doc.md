@@ -31,6 +31,9 @@ A design doc has nine sections:
 ## Rules
 
 - Use the scope statement to cut sections that do not serve it.
+- Name only the reviewers, owners, targets and fallbacks that the source
+  gives. A missing one is `[Missing: what is needed]` and is listed in the
+  open questions (`epistemic`).
 - Compare the design with a system that the readers know.
 - Use headings that a reviewer would ask as questions, and put text under
   every heading.

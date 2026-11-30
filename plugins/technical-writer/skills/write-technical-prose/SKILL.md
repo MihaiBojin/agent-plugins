@@ -141,6 +141,10 @@ Separate verified facts, inferences, unknowns and proposals; name missing eviden
 Say which statements are facts, inferences, unknowns or proposals. A timeline
 holds facts, and the analysis goes in its own section.
 
+A fact that the reader needs and the source does not give is written as
+`[Missing: what is needed]`, in every genre. A section with no source material
+holds only that line. Never fill the gap with a likely value, owner or role.
+
 Sources: practice.
 
 ### `no_filler`
@@ -148,7 +152,10 @@ Sources: practice.
 Remove praise, pleasantries, repetition, and needless adjectives or superlatives.
 
 Keep the tone neutral: no blame, apology, humor or sales language. Cut filler
-phrases: "at this point in time" is "now", and "is able to" is "can".
+phrases: "at this point in time" is "now", and "is able to" is "can". Cut a
+trailing "-ing" clause that claims a benefit, such as ", ensuring zero
+downtime": state the benefit as its own sentence with its evidence, or delete
+it.
 
 Sources: Google Writing Helpful Error Messages, Set tone; TW1 Clear sentences.
 
@@ -309,12 +316,14 @@ plugin.
 Before you hand a document over, edit it as its reader would read it:
 
 1. Read it as the named reader, not as the person who wrote the code.
-2. Read the first sentence alone. If it could open any document, replace it.
-3. Delete the last paragraph and read the document again. If nothing was lost,
+2. Trace every name, number, date, identifier, command and URL to the source.
+   Mark the ones you cannot trace as `[Missing: what is needed]`, or cut them.
+3. Read the first sentence alone. If it could open any document, replace it.
+4. Delete the last paragraph and read the document again. If nothing was lost,
    leave the paragraph out.
-4. Read it aloud. Awkward phrasing and long sentences are audible before they
+5. Read it aloud. Awkward phrasing and long sentences are audible before they
    are visible.
-5. For a published page, also read it zoomed in, with the keyboard only, and
+6. For a published page, also read it zoomed in, with the keyboard only, and
    with a screen reader.
 
 Sources: TW2 Self-editing; Tech Writing for Accessibility, Edit for

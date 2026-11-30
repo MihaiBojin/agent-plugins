@@ -15,7 +15,10 @@ A runbook has six parts:
    the condition first, the exact command in a code block, and the expected
    result or limit.
 5. A WARNING or CAUTION directly before the step it guards.
-6. Verification, rollback and escalation: who to call, and when.
+6. Verification, rollback and escalation: who to call, and when. A contact,
+   check, threshold or time limit that the source does not give is
+   `[Missing: what is needed]` (`epistemic`). Never invent one, or a person to
+   ask.
 
 ## Rules
 
