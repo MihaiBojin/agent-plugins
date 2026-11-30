@@ -1,6 +1,6 @@
 {
   "name": "dialogue",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
   "author": {
     "name": "Mihai Bojin"

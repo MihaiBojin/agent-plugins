@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.1 - 2026-11-30
+
+### Added
+
+The `e2e-preflight` case runs `/dialogue:preflight` in a home directory with no `.dialogue.toml`, and checks that the tool created one with `enabled = true`.
+
 ## 0.19.0 - 2026-11-29
 
 ### Changed

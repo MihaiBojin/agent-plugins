@@ -258,11 +258,14 @@ def run_codex_case(case, home, model, out):
         workspace.mkdir(parents=True)
     typed = case['prompt'].startswith(f'/{home.name}:')
     prompt = '$' + case['prompt'][1:] if typed else case['prompt']
-    # The workspace is a throwaway copy, so Codex may write there, and a plugin's state goes there too.
+    # The workspace is a throwaway copy, so Codex may write there, and a plugin's state and HOME go there too,
+    # as claude plugin eval gives each case a HOME of its own.
+    (workspace / 'home').mkdir()
     command = ['codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'workspace-write', '-m', model,
                '--', prompt]
     try:
-        done = run(command, cwd=workspace, env=home.env(XDG_STATE_HOME=str(workspace / '.state')),
+        done = run(command, cwd=workspace,
+                   env=home.env(HOME=str(workspace / 'home'), XDG_STATE_HOME=str(workspace / '.state')),
                    timeout=TIMEOUT_SECONDS)
         stdout, failure = done.stdout, f'codex exited with {done.returncode}' if done.returncode else None
     except subprocess.TimeoutExpired as expired:
