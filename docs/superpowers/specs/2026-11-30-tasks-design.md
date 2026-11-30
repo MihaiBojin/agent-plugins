@@ -69,11 +69,11 @@ plugins/tasks/
 
 ## Configuration
 
-| Key | Set in | Meaning |
-|---|---|---|
-| `issue_tracker` | a repository's `.toolfile` | The repository's tracker. |
-| `internal_issue_tracker` | `~/.toolfile`, or a nearer `.toolfile` for a team | Where internal tasks go. |
-| `[tasks] confirm_public_copy` | `~/.toolfile` only | `false` files a public copy without approval. Default `true`. |
+| Key                           | Set in                                            | Meaning                                                       |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------- |
+| `issue_tracker`               | a repository's `.toolfile`                        | The repository's tracker.                                     |
+| `internal_issue_tracker`      | `~/.toolfile`, or a nearer `.toolfile` for a team | Where internal tasks go.                                      |
+| `[tasks] confirm_public_copy` | `~/.toolfile` only                                | `false` files a public copy without approval. Default `true`. |
 
 The CLI reads the config with the toolfile Python SDK from PyPI, declared as an inline script dependency of `bin/task`.
 It needs `toolfile>=0.2.0`: 0.1.0 fails the read when `~/.toolfile` sets `issue_tracker`, and 0.2.0 ignores that key.
@@ -148,18 +148,24 @@ task lint
 On success the CLI prints one JSON object and exits 0:
 
 ```json
-{"issue": "gh://owner/private#12", "url": "https://github.com/owner/private/issues/12",
- "public": {"issue": "gh://owner/repo#40", "url": "https://github.com/owner/repo/issues/40"}}
+{
+  "issue": "gh://owner/private#12",
+  "url": "https://github.com/owner/private/issues/12",
+  "public": {
+    "issue": "gh://owner/repo#40",
+    "url": "https://github.com/owner/repo/issues/40"
+  }
+}
 ```
 
 `public` is present only when a public copy was filed or onboarded.
 
-| Exit | Meaning |
-|---|---|
-| 0 | Filed. |
-| 1 | No tracker is set for this request. |
-| 2 | Refused or failed: a safety check, an unsupported scheme or host, a `gh` or `glab` error. When a public issue was already filed, the JSON names it. |
-| 3 | A public copy waits for approval. Nothing was filed. |
+| Exit | Meaning                                                                                                                                             |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Filed.                                                                                                                                              |
+| 1    | No tracker is set for this request.                                                                                                                 |
+| 2    | Refused or failed: a safety check, an unsupported scheme or host, a `gh` or `glab` error. When a public issue was already filed, the JSON names it. |
+| 3    | A public copy waits for approval. Nothing was filed.                                                                                                |
 
 ## The skill
 

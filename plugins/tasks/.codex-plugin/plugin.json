@@ -9,13 +9,7 @@
   "homepage": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks#readme",
   "repository": "https://github.com/MihaiBojin/agent-plugins",
   "license": "Apache-2.0",
-  "keywords": [
-    "tasks",
-    "issues",
-    "github",
-    "gitlab",
-    "toolfile"
-  ],
+  "keywords": ["tasks", "issues", "github", "gitlab", "toolfile"],
   "skills": "./skills/",
   "interface": {
     "displayName": "tasks",
@@ -29,6 +23,8 @@
       "Open an internal issue for an existing public one"
     ],
     "websiteURL": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks#readme",
-    "defaultPrompt": ["File an internal task to fix the login timeout, with a public copy."]
+    "defaultPrompt": [
+      "File an internal task to fix the login timeout, with a public copy."
+    ]
   }
 }
