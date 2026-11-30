@@ -16,6 +16,7 @@ projects:
       - plugins/decisions
       - plugins/docket
       - plugins/technical-writer
+      - plugins/tasks
     manifest:
       - .claude-plugin/plugin.json
       - .codex-plugin/plugin.json

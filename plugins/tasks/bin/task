@@ -1,0 +1,14 @@
+#!/usr/bin/env -S uv run --script --quiet --no-cache
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["toolfile>=0.2.0"]
+# ///
+# --no-cache: Codex's workspace-write sandbox cannot write uv's cache directory.
+import runpy
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+lib = Path(__file__).resolve().parent.parent / 'lib'
+sys.path.insert(0, str(lib))
+runpy.run_path(str(lib / 'cli.py'), run_name='__main__')
