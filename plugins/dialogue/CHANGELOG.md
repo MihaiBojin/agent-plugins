@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.2 - 2026-11-30
+
+### Fixed
+
+A decision record marks an option that the agent recommended and the user did not choose: its line reads `alt: (recommended) TEXT`. Before, the record showed only `a:` and `alt:`, and a body that argued for the recommendation read as the reason for the option chosen against it.
+
+### Choices
+
+The mark uses the form that the thread display already prints, `(recommended) TEXT`, so one string means one thing in both places. A chosen option is never an `alt:` line, so a record whose recommendation won has no mark and stays as it was. The record does not add a reason line for the choice: `thread choose` takes no reason today, and adding one is a separate change.
+
 ## 0.19.1 - 2026-11-30
 
 ### Added
