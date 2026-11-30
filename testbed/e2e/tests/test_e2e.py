@@ -101,6 +101,8 @@ class Codex(unittest.TestCase):
                 self.assertEqual(command[command.index('--sandbox') + 1], 'workspace-write')
                 self.assertTrue(cwd.is_relative_to(Path(scratch)))
                 self.assertEqual(env['XDG_STATE_HOME'], str(cwd / '.state'))
+                self.assertEqual(env['HOME'], str(cwd / 'home'))
+                self.assertTrue((cwd / 'home').is_dir())
                 self.assertIn('--input', (cwd / 'README.md').read_text())
                 self.assertIn('--manifest', (cwd / 'pin-count.sh').read_text())
                 self.assertFalse((cwd / 'graders').exists())
