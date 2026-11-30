@@ -40,6 +40,12 @@ def parse_issue(uri):
     return parse(tracker), int(number)
 
 
+def issue_url(tracker, number):
+    if tracker.scheme == 'gh':
+        return f'https://github.com/{tracker.path}/issues/{number}'
+    return f'https://gitlab.com/{tracker.path}/-/issues/{number}'
+
+
 def from_remote(url):
     """The tracker of a git remote URL on github.com or gitlab.com."""
     found = re.match(r'^(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)[:/](.+?)(?:\.git)?/?$', url)

@@ -178,6 +178,45 @@ class CliTest(unittest.TestCase):
         self.assertEqual(out, {'public': {'issue': 'gh://o/r#40', 'url': PUBLIC_URL}})
         self.assertIn('rate limited', err)
 
+    def onboard(self, issue='gh://o/r#40'):
+        return self.task('onboard', '--repo', str(self.repo), issue, '--body-file', str(self.body))
+
+    def test_onboard_copies_title_and_links(self):
+        self.config = {'internal_issue_tracker': 'gh://me/notes'}
+        code, out, _ = self.onboard()
+        self.assertEqual(code, 0)
+        self.assertEqual(out, {'issue': 'gh://me/notes#12', 'url': INTERNAL_URL,
+                               'public': {'issue': 'gh://o/r#40', 'url': PUBLIC_URL}})
+        [call] = [call for call in self.hosts.calls() if 'body' in call]
+        self.assertIn('Login fails', call['args'])
+        self.assertEqual(call['body'], f'Public issue: {PUBLIC_URL}\n\nFull internal detail')
+
+    def test_onboard_private_source_exits_2(self):
+        self.config = {'internal_issue_tracker': 'gh://me/notes'}
+        code, _, err = self.onboard('gh://me/notes#3')
+        self.assertEqual(code, 2)
+        self.assertIn('internal tracker', err)
+        self.hosts.set({**json.loads(self.hosts.replies.read_text()), 'gh repo view o/r': {'stdout': 'PRIVATE\n'}})
+        code, _, err = self.onboard()
+        self.assertEqual(code, 2)
+        self.assertIn('private', err)
+        self.assertEqual(self.created_in(), [])
+
+    def test_onboard_bad_uri_exits_2(self):
+        self.config = {'internal_issue_tracker': 'gh://me/notes'}
+        code, _, err = self.onboard('gh://o/r')
+        self.assertEqual(code, 2)
+        self.assertIn('does not name an issue', err)
+
+    def test_onboard_no_internal_exits_1(self):
+        self.assertEqual(self.onboard()[0], 1)
+
+    def test_onboard_public_internal_tracker_exits_2(self):
+        self.config = {'internal_issue_tracker': 'gh://o/other'}
+        self.hosts.set({**json.loads(self.hosts.replies.read_text()), 'gh repo view o/other': {'stdout': 'PUBLIC\n'}})
+        self.assertEqual(self.onboard()[0], 2)
+        self.assertEqual(self.created_in(), [])
+
     def test_lint_warns(self):
         self.user('issue_tracker = "gh://o/r"\n')
         code, _, err = self.task('lint')

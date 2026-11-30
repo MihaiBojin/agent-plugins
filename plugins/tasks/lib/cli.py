@@ -43,6 +43,34 @@ def need(tracker, message):
     return tracker
 
 
+def internal_and_project(config, remote):
+    """The internal tracker, checked against the project tracker, and the project tracker or None."""
+    internal = need(trackers.internal_tracker(config),
+                    'internal_issue_tracker is not set; an internal task is never filed anywhere else')
+    try:
+        project = trackers.project_tracker(config, remote)
+    except ValueError:
+        if config.get('issue_tracker'):
+            raise
+        project = None  # an origin on another host has no tracker to compare with; the visibility check still runs
+    check_internal(internal, project)
+    return internal, project
+
+
+def onboard(args, config, remote):
+    public, number = trackers.parse_issue(args.issue)
+    internal, _ = internal_and_project(config, remote)
+    if public == internal:
+        raise Stop(2, f'{args.issue} is in the internal tracker; onboard takes a public issue')
+    seen = hosts.visibility(public)
+    if seen != 'public':
+        raise Stop(2, f'{public} is {seen}; onboard takes a public issue')
+    url = trackers.issue_url(public, number)
+    body = Path(args.body_file).read_text(encoding='utf-8')
+    issue, internal_url = hosts.create(internal, hosts.title(public, number), f'Public issue: {url}\n\n{body}')
+    return {'issue': issue, 'url': internal_url, 'public': {'issue': args.issue, 'url': url}}
+
+
 def create(args, config, user, remote):
     body = Path(args.body_file).read_text(encoding='utf-8')
     public_copy = args.public_title is not None or args.public_body_file is not None
@@ -53,15 +81,7 @@ def create(args, config, user, remote):
                        'no tracker: set issue_tracker or internal_issue_tracker, or add an origin remote')
         issue, url = hosts.create(tracker, args.title, body)
         return {'issue': issue, 'url': url}
-    internal = need(trackers.internal_tracker(config),
-                    'internal_issue_tracker is not set; an internal task is never filed anywhere else')
-    try:
-        project = trackers.project_tracker(config, remote)
-    except ValueError:
-        if config.get('issue_tracker'):
-            raise
-        project = None  # an origin on another host has no tracker to compare with; the visibility check still runs
-    check_internal(internal, project)
+    internal, project = internal_and_project(config, remote)
     if not public_copy:
         issue, url = hosts.create(internal, args.title, body)
         return {'issue': issue, 'url': url}
@@ -90,6 +110,10 @@ def parser():
     new.add_argument('--public-title')
     new.add_argument('--public-body-file')
     new.add_argument('--yes', action='store_true', help='the public copy is approved')
+    join = commands.add_parser('onboard', help='open an internal issue for an existing public one')
+    join.add_argument('--repo', required=True, help='the directory whose .toolfile and origin remote apply')
+    join.add_argument('issue', help='the public issue, such as gh://owner/repo#123')
+    join.add_argument('--body-file', required=True)
     commands.add_parser('lint', help='check ~/.toolfile')
     return top
 
@@ -103,7 +127,10 @@ def run(args):
     repo = Path(args.repo)
     if not repo.is_dir():
         raise Stop(2, f'--repo {repo} is not a directory')
-    return create(args, toolfile.load(str(repo)), user, origin(repo))
+    config, remote = toolfile.load(str(repo)), origin(repo)
+    if args.command == 'onboard':
+        return onboard(args, config, remote)
+    return create(args, config, user, remote)
 
 
 def main(argv):
