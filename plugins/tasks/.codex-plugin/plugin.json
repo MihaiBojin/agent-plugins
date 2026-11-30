@@ -1,0 +1,30 @@
+{
+  "name": "tasks",
+  "version": "0.1.0",
+  "description": "Files an issue in the tracker that .toolfile names, and keeps internal tasks out of public trackers",
+  "author": {
+    "name": "Mihai Bojin",
+    "url": "https://github.com/MihaiBojin"
+  },
+  "homepage": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks#readme",
+  "repository": "https://github.com/MihaiBojin/agent-plugins",
+  "license": "Apache-2.0",
+  "keywords": ["tasks", "issues", "github", "gitlab", "toolfile"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "tasks",
+    "shortDescription": "File an issue from a short description",
+    "longDescription": "The task skill files an issue in the repository's tracker, or with --internal in a private tracker that .toolfile names. An internal task can get a reduced public copy, shown for approval first. The task CLI refuses to file internal detail in a tracker that outsiders can read.",
+    "developerName": "Mihai Bojin",
+    "category": "Developer Tools",
+    "capabilities": [
+      "File an issue in the tracker that .toolfile names",
+      "File an internal issue with an approved public copy",
+      "Open an internal issue for an existing public one"
+    ],
+    "websiteURL": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks#readme",
+    "defaultPrompt": [
+      "File an internal task to fix the login timeout, with a public copy."
+    ]
+  }
+}
