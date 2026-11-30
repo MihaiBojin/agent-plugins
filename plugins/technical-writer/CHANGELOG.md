@@ -4,7 +4,7 @@
 
 ### Fixed
 
-A runbook marks an escalation contact, check, threshold or time limit that its source does not give as missing, and names no person to ask. A design doc names only the reviewers, owners, targets and fallbacks that its source gives, and puts a missing one in its open questions.
+`write-technical-prose` writes a fact that its source does not give as `[Missing: what is needed]`, and its self-edit traces every name, number, date, identifier, command and URL back to the source. Runbooks, design docs, postmortems, deprecation notices, incident updates and error messages take owners, contacts, dates, codes and links only from the source. Postmortems mark `OUTAGE BEGINS` and `OUTAGE ENDS`, keep names out of Causes, and record a person noticing before an alert as a monitoring gap. Incident updates and deprecation notices say who is not affected, and a trailing clause that claims a benefit, such as ", ensuring zero downtime", is cut.
 
 ## 0.6.0 - 2026-11-29
 

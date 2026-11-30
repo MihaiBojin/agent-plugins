@@ -8,10 +8,13 @@ done, and when they will hear more.
 
 An update has four parts, in under 100 words:
 
-1. Conditions: the current state and the impact.
-2. Actions: what is being done, and by whom.
+1. Conditions: the current state and the impact. Say who is not affected
+   when the source says so.
+2. Actions: what is being done, and by whom. Name a team or a person only
+   from the source.
 3. Needs: the decision, help or resources required, or "none".
-4. Next update by HH:MM UTC.
+4. Next update by HH:MM UTC, from the source. Without one, write
+   `[Missing: next update time]`.
 
 The first report on a major incident uses an engineering adaptation of
 M/ETHANE, a major-incident report from the emergency services. It is not the
@@ -31,6 +34,7 @@ official form. Its seven fields are:
 - The material change leads (`bluf`).
 - Use the present tense for the current state.
 - An external update does not speculate about the cause (`epistemic`).
+- Say what is unknown instead of a reassurance such as "we expect a fix soon".
 - Use the same incident name in every update (`terminology`).
 - Give the impact in numbers (`quantify`).
 

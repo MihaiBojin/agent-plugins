@@ -13,9 +13,12 @@ An error message has five parts:
 4. A link, when the explanation runs past three sentences.
 5. A stable error code or identifier.
 
+Give the link and the code only from the source. A missing one is
+`[Missing: what is needed]` (`epistemic`), never a made-up code.
+
 Example: "Cannot write to /var/lib/app/cache: the directory is read-only. Run
 the service as a user with write access, or set cache_dir to a writable path.
-Error APP-0042."
+Error <CODE>.", where `<CODE>` is the code that the source gives.
 
 ## Rules
 
