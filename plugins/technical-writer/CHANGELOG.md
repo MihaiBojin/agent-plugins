@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 - 2026-11-30
+
+### Fixed
+
+A runbook marks an escalation contact, check, threshold or time limit that its source does not give as missing, and names no person to ask. A design doc names only the reviewers, owners, targets and fallbacks that its source gives, and puts a missing one in its open questions.
+
 ## 0.6.0 - 2026-11-29
 
 ### Added
