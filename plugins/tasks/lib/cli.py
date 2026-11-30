@@ -49,9 +49,7 @@ def internal_and_project(config, remote):
                     'internal_issue_tracker is not set; an internal task is never filed anywhere else')
     try:
         project = trackers.project_tracker(config, remote)
-    except ValueError:
-        if config.get('issue_tracker'):
-            raise
+    except trackers.UnsupportedHost:
         project = None  # an origin on another host has no tracker to compare with; the visibility check still runs
     check_internal(internal, project)
     return internal, project

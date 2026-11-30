@@ -3,7 +3,11 @@
 from dataclasses import dataclass, field
 import re
 
-HOSTS = {'github.com': 'gh', 'gitlab.com': 'glab'}
+HOSTS = {'github.com': 'gh', 'ssh.github.com': 'gh', 'gitlab.com': 'glab'}
+
+
+class UnsupportedHost(ValueError):
+    """A remote on a host with no tracker scheme, as opposed to a remote URL that cannot be read."""
 
 
 @dataclass(frozen=True)
@@ -21,6 +25,8 @@ class Tracker:
 
 def parse(uri):
     """A tracker URI such as gh://owner/repo or glab://group/subgroup/project."""
+    if not isinstance(uri, str):
+        raise ValueError(f'a tracker must be a string such as gh://owner/repo, not {uri!r}')
     scheme, sep, path = uri.partition('://')
     if not sep:
         raise ValueError(f'{uri!r} is not a tracker URI such as gh://owner/repo')
@@ -48,12 +54,13 @@ def issue_url(tracker, number):
 
 def from_remote(url):
     """The tracker of a git remote URL on github.com or gitlab.com."""
-    found = re.match(r'^(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)[:/](.+?)(?:\.git)?/?$', url)
+    found = re.match(r'^(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)(?::\d+/|[:/])(.+?)(?:\.git)?/?$', url)
     if not found:
         raise ValueError(f'cannot read the remote URL {url!r}')
     host, path = found.groups()
+    host = host.lower()
     if host not in HOSTS:
-        raise ValueError(f'the origin remote is on {host}, which has no supported tracker')
+        raise UnsupportedHost(f'the origin remote is on {host}, which has no supported tracker')
     return parse(f'{HOSTS[host]}://{path}')
 
 

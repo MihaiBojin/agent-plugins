@@ -3,7 +3,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
-from trackers import default_tracker, from_remote, internal_tracker, parse, parse_issue, project_tracker  # noqa: E402
+from trackers import (  # noqa: E402
+    UnsupportedHost, default_tracker, from_remote, internal_tracker, parse, parse_issue, project_tracker)
 
 
 class TrackersTest(unittest.TestCase):
@@ -30,8 +31,25 @@ class TrackersTest(unittest.TestCase):
             self.assertEqual(from_remote(url), parse('gh://o/r'))
         self.assertEqual(from_remote('https://gitlab.com/g/sub/p.git'), parse('glab://g/sub/p'))
         self.assertEqual(from_remote('git@gitlab.com:g/sub/p.git'), parse('glab://g/sub/p'))
-        with self.assertRaisesRegex(ValueError, 'example.com'):
+        with self.assertRaisesRegex(UnsupportedHost, 'example.com'):
             from_remote('https://example.com/o/r.git')
+
+    def test_from_remote_ports_case_and_ssh_host(self):
+        for url in ('ssh://git@github.com:22/o/r.git', 'https://GitHub.com/o/r', 'ssh://git@ssh.github.com:443/o/r.git',
+                    'git@ssh.github.com:o/r.git'):
+            self.assertEqual(from_remote(url), parse('gh://o/r'), url)
+
+    def test_unreadable_remote_on_a_known_host_is_not_unsupported(self):
+        with self.assertRaises(ValueError) as caught:
+            from_remote('https://github.com/o')
+        self.assertNotIsInstance(caught.exception, UnsupportedHost)
+
+    def test_non_string_values_are_value_errors(self):
+        for value in (5, ['gh://o/r'], None):
+            with self.assertRaises(ValueError):
+                parse(value)
+        with self.assertRaises(ValueError):
+            internal_tracker({'internal_issue_tracker': 5})
 
     def test_order(self):
         cfg = {'internal_issue_tracker': 'gh://me/notes'}

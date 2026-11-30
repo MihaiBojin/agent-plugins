@@ -15,6 +15,8 @@ for flag in ('--body-file', '--description-file'):
 with open({log!r}, 'a', encoding='utf-8') as log:
     log.write(json.dumps(entry) + '\\n')
 repo = args[args.index('-R') + 1] if '-R' in args else (args[2] if len(args) > 2 else '')
+for host in ('https://gitlab.com/', 'github.com/'):
+    repo = repo.removeprefix(host)
 replies = json.loads(Path({replies!r}).read_text(encoding='utf-8'))
 base = ' '.join([prog, *args[:2]])
 reply = replies.get(base + ' ' + repo, replies.get(base, {{'code': 1, 'stderr': 'no fake reply for ' + base}}))

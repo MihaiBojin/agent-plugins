@@ -24,9 +24,17 @@ def run(args):
 def visibility(tracker):
     """public, private or internal, as the host reports it."""
     if tracker.scheme == 'gh':
-        return run(['gh', 'repo', 'view', tracker.path, '--json', 'visibility', '-q', '.visibility']).strip().lower()
-    project = json.loads(run(['glab', 'api', f'projects/{quote(tracker.path, safe="")}']))
-    return project['visibility'].lower()
+        return run(['gh', 'repo', 'view', repo(tracker), '--json', 'visibility', '-q', '.visibility']).strip().lower()
+    out = run(['glab', 'api', f'projects/{quote(tracker.path, safe="")}', '--hostname', 'gitlab.com'])
+    try:
+        return json.loads(out)['visibility'].lower()
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise HostError(f'glab api did not report the visibility of {tracker}') from error
+
+
+def repo(tracker):
+    """The repository with its host, so GH_HOST, GITLAB_HOST or the working directory cannot pick another instance."""
+    return f'github.com/{tracker.path}' if tracker.scheme == 'gh' else f'https://gitlab.com/{tracker.path}'
 
 
 def create(tracker, title, body):
@@ -35,10 +43,10 @@ def create(tracker, title, body):
         file.write(body)
         file.flush()
         if tracker.scheme == 'gh':
-            out = run(['gh', 'issue', 'create', '-R', tracker.path, '--title', title, '--body-file', file.name])
+            out = run(['gh', 'issue', 'create', '-R', repo(tracker), '--title', title, '--body-file', file.name])
         else:
             # glab 1.131: --description-file reads the body, --yes skips the confirmation prompt.
-            out = run(['glab', 'issue', 'create', '-R', tracker.path, '--title', title,
+            out = run(['glab', 'issue', 'create', '-R', repo(tracker), '--title', title,
                        '--description-file', file.name, '--yes'])
     urls = re.findall(r'(https://\S+/issues/(\d+))', out)
     if not urls:
@@ -49,5 +57,5 @@ def create(tracker, title, body):
 
 def title(tracker, number):
     if tracker.scheme == 'gh':
-        return run(['gh', 'issue', 'view', str(number), '-R', tracker.path, '--json', 'title', '-q', '.title']).strip()
-    return json.loads(run(['glab', 'issue', 'view', str(number), '-R', tracker.path, '--output', 'json']))['title']
+        return run(['gh', 'issue', 'view', str(number), '-R', repo(tracker), '--json', 'title', '-q', '.title']).strip()
+    return json.loads(run(['glab', 'issue', 'view', str(number), '-R', repo(tracker), '--output', 'json']))['title']

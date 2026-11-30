@@ -46,6 +46,27 @@ class HostsTest(unittest.TestCase):
         self.assertEqual(title(parse('gh://o/r'), 5), 'Fix it')
         self.assertEqual(title(parse('glab://g/p'), 5), 'Fix that')
 
+    def test_hosts_are_pinned(self):
+        self.hosts.set({'gh repo view o/r': {'stdout': 'PRIVATE\n'},
+                        'gh issue create o/r': created('https://github.com/o/r/issues/7'),
+                        'glab api projects/g%2Fp': {'stdout': '{"visibility": "private"}'},
+                        'glab issue create g/p': created('https://gitlab.com/g/p/-/issues/3')})
+        visibility(parse('gh://o/r'))
+        create(parse('gh://o/r'), 'T', 'B')
+        visibility(parse('glab://g/p'))
+        create(parse('glab://g/p'), 'T', 'B')
+        gh_view, gh_create, glab_api, glab_create = [call['args'] for call in self.hosts.calls()]
+        self.assertIn('github.com/o/r', gh_view)
+        self.assertEqual(gh_create[gh_create.index('-R') + 1], 'github.com/o/r')
+        self.assertEqual(glab_api[glab_api.index('--hostname') + 1], 'gitlab.com')
+        self.assertEqual(glab_create[glab_create.index('-R') + 1], 'https://gitlab.com/g/p')
+
+    def test_glab_visibility_without_the_field_is_a_host_error(self):
+        for reply in ('{"message": "403"}', '[]', 'not json'):
+            self.hosts.set({'glab api projects/g%2Fp': {'stdout': reply}})
+            with self.assertRaises(HostError):
+                visibility(parse('glab://g/p'))
+
     def test_failure_raises_host_error(self):
         self.hosts.set({'gh repo view o/r': {'code': 1, 'stderr': 'not logged in'}})
         with self.assertRaisesRegex(HostError, 'not logged in'):

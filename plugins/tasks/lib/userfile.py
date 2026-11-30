@@ -22,7 +22,10 @@ def warnings(user):
 
 def confirm_public_copy(user):
     """Read from the user file only: a committed repository file must not turn approval off."""
-    value = user.get('tasks', {}).get('confirm_public_copy', True)
+    table = user.get('tasks', {})
+    if not isinstance(table, dict):
+        raise ValueError('~/.toolfile: tasks must be a [tasks] table')
+    value = table.get('confirm_public_copy', True)
     if not isinstance(value, bool):
         raise ValueError('~/.toolfile: [tasks] confirm_public_copy must be true or false')
     return value

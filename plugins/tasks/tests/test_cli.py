@@ -62,7 +62,7 @@ class CliTest(unittest.TestCase):
                            '--public-body-file', str(self.public_body), *extra)
 
     def created_in(self):
-        return [call['args'][call['args'].index('-R') + 1] for call in self.hosts.calls()
+        return [call['args'][call['args'].index('-R') + 1].removeprefix('github.com/') for call in self.hosts.calls()
                 if call['args'][:2] == ['issue', 'create']]
 
     def test_plain_uses_issue_tracker(self):
@@ -118,6 +118,24 @@ class CliTest(unittest.TestCase):
         self.origin('git@git.example.com:o/r.git')
         self.config = {'internal_issue_tracker': 'gh://me/notes'}
         self.assertEqual(self.create('--internal')[0], 0)
+
+    def test_internal_refuses_the_project_repo_behind_an_ssh_port(self):
+        self.origin('ssh://git@github.com:22/me/notes.git')
+        self.config = {'internal_issue_tracker': 'gh://me/notes'}
+        self.assertEqual(self.create('--internal')[0], 2)
+        self.assertEqual(self.created_in(), [])
+
+    def test_internal_with_unreadable_origin_exits_2(self):
+        self.origin('https://github.com/me')
+        self.config = {'internal_issue_tracker': 'gh://me/notes'}
+        self.assertEqual(self.create('--internal')[0], 2)
+        self.assertEqual(self.created_in(), [])
+
+    def test_non_string_tracker_exits_2_without_traceback(self):
+        self.config = {'internal_issue_tracker': 5}
+        code, _, err = self.create('--internal')
+        self.assertEqual(code, 2)
+        self.assertNotIn('Traceback', err)
 
     def test_plain_with_unsupported_origin_names_the_host(self):
         self.origin('git@git.example.com:o/r.git')

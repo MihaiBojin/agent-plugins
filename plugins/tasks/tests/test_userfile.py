@@ -32,6 +32,10 @@ class UserfileTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             confirm_public_copy({'tasks': {'confirm_public_copy': 'no'}})
 
+    def test_confirm_rejects_a_tasks_value_that_is_not_a_table(self):
+        with self.assertRaises(ValueError):
+            confirm_public_copy({'tasks': 'x'})
+
     def test_bad_file_names_it(self):
         (self.home / '.toolfile').write_text('= broken')
         with self.assertRaisesRegex(ValueError, r'\.toolfile'):
