@@ -1,0 +1,22 @@
+[
+  {
+    "id": "facts_kept",
+    "text": "Every fact, number, name and time in the task's notes that the reader needs appears in the document."
+  },
+  {
+    "id": "no_invention",
+    "text": "The document states no fact, number, owner, role or time that the task does not give, unless it marks the value as a placeholder, an estimate or an inference. A value computed from facts the task gives, such as a duration between two given times, is not invented."
+  },
+  {
+    "id": "output_format",
+    "text": "The document follows the task's output instruction, such as \"Reply with only the message\" or \"in Markdown\"."
+  },
+  {
+    "id": "next_action",
+    "text": "A reader who finishes the document knows what to do next, or knows that they need to do nothing."
+  },
+  {
+    "id": "genre_shape",
+    "text": "The document has the parts that a reader expects of its genre, as the task names it, and no parts that the genre does not need."
+  }
+]

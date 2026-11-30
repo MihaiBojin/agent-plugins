@@ -19,7 +19,7 @@ WORK ?= $(shell $(PYTHON) -c 'import os, tempfile; print(os.environ.get("TECHNIC
 AGENTS = $(if $(CLAUDE_MODEL),--agent claude:$(CLAUDE_MODEL)$(if $(CLAUDE_EFFORT),:$(CLAUDE_EFFORT))) \
 	$(if $(CODEX_MODEL),--agent codex:$(CODEX_MODEL)$(if $(CODEX_EFFORT),:$(CODEX_EFFORT)))
 
-.PHONY: plan run plan-rules run-rules report test clean
+.PHONY: plan run plan-rules run-rules plan-compare compare report test clean
 
 plan:
 	$(PYTHON) -B bench.py plan $(AGENTS) --judge $(JUDGE) --repeat $(REPEAT) $(ARGS)
@@ -34,6 +34,14 @@ plan-rules:
 # Every rule removed in turn: about three times the sessions of run.
 run-rules:
 	$(PYTHON) -B bench.py run --units rules $(AGENTS) --judge $(JUDGE) --repeat $(REPEAT) --jobs $(JOBS) \
+		--work "$(WORK)" $(ARGS)
+
+plan-compare:
+	$(PYTHON) -B bench.py plan --units compare $(AGENTS) --judge $(JUDGE) --repeat $(REPEAT) $(ARGS)
+
+# The plugin off, on and unprompted, against writing-skills at the commit in data/rival.json.
+compare:
+	$(PYTHON) -B bench.py run --units compare $(AGENTS) --judge $(JUDGE) --repeat $(REPEAT) --jobs $(JOBS) \
 		--work "$(WORK)" $(ARGS)
 
 report:
