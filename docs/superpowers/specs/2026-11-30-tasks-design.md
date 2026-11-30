@@ -73,10 +73,12 @@ plugins/tasks/
 |---|---|---|
 | `issue_tracker` | a repository's `.toolfile` | The repository's tracker. |
 | `internal_issue_tracker` | `~/.toolfile`, or a nearer `.toolfile` for a team | Where internal tasks go. |
-| `[tasks] confirm_public_copy` | any `.toolfile` | `false` files a public copy without approval. Default `true`. |
+| `[tasks] confirm_public_copy` | `~/.toolfile` only | `false` files a public copy without approval. Default `true`. |
 
 The CLI reads the config with the toolfile Python SDK from PyPI, declared as an inline script dependency of `bin/task`.
 It needs `toolfile>=0.2.0`: 0.1.0 fails the read when `~/.toolfile` sets `issue_tracker`, and 0.2.0 ignores that key.
+The plugin is built and tested against a stand-in for the SDK, and it ships after 0.2.0 is on PyPI. No git pin and no
+stopgap reader.
 
 ## Which tracker a task goes to
 
@@ -115,6 +117,9 @@ sets the user's default. `task lint` runs only these checks and exits 0 with no 
 toolfile rule 17 makes the SDK drop `issue_tracker` from the user file, so the lint cannot see it through the SDK. The
 lint parses `~/.toolfile` with `tomllib`, as rule 17 says to.
 
+`confirm_public_copy` is read from that same parse and from nowhere else. A committed repository `.toolfile` can come
+from people outside the user's team, so it must not be able to turn off approval of a public copy.
+
 ## The CLI
 
 ```text
@@ -131,9 +136,14 @@ task lint
 - A public copy needs approval. Without `--yes`, and while `confirm_public_copy` is `true`, the CLI files nothing. It
   prints the public draft as JSON and exits 3. The caller shows the draft, gets approval, and runs the command again
   with `--yes`. dialogue gets the same exit code, so it cannot file a public copy unseen.
-- `ISSUE` is a tracker URI with a number, `gh://owner/repo#123`. It must be a public issue. `task onboard` opens an
-  internal issue whose body starts with a link to the public issue.
+- `ISSUE` is a tracker URI with a number, `gh://owner/repo#123`, in any repository. The host must report that
+  repository as public, and it must not be the internal tracker; otherwise the CLI exits 2. `task onboard` reads the
+  public issue's title with `gh issue view` or `glab issue view` and gives the internal issue the same title. The
+  internal body starts with a link to the public issue, followed by the body file.
 - The internal issue links to the public copy or the onboarded issue. The public issue never links to the internal one.
+- With a public copy, the CLI files the public issue first, then the internal issue with the link. When the internal
+  call fails, the CLI exits 2 and still prints JSON with `public`, so the caller does not file a second copy. The
+  caller finishes the task with `task onboard` on that public issue.
 
 On success the CLI prints one JSON object and exits 0:
 
@@ -148,7 +158,7 @@ On success the CLI prints one JSON object and exits 0:
 |---|---|
 | 0 | Filed. |
 | 1 | No tracker is set for this request. |
-| 2 | Refused or failed: a safety check, an unsupported scheme or host, a `gh` or `glab` error. |
+| 2 | Refused or failed: a safety check, an unsupported scheme or host, a `gh` or `glab` error. When a public issue was already filed, the JSON names it. |
 | 3 | A public copy waits for approval. Nothing was filed. |
 
 ## The skill
@@ -176,5 +186,6 @@ record, so this needs no change to how records are stored.
 - How `lib/` splits into modules.
 - The exact wording of errors and of the lint warning.
 - The GitLab visibility call, through `glab api`.
-- How tests stand in for `gh`, `glab` and the toolfile SDK. `npm test` runs `python3 -m unittest` with no `uv`
-  dependencies installed.
+- How tests stand in for `gh`, `glab` and the toolfile SDK. `npm run test:python` lists each plugin's test directory
+  and runs `python3 -m unittest` with no `uv` dependencies installed, so `plugins/tasks/tests` is added there.
+- The JSON shape printed with exit 3.
