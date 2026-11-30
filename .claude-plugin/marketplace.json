@@ -54,7 +54,7 @@
       "name": "dialogue",
       "source": "./plugins/dialogue",
       "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
-      "version": "0.19.1",
+      "version": "0.19.2",
       "author": {
         "name": "Mihai Bojin"
       },

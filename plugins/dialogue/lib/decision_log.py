@@ -25,7 +25,9 @@ def slug(title):
 
 def text(reference, item, letter):
     # An option chosen before a reopen is an alternative now: the last choice is the answer.
-    lost = [option['text'] for key, option in item['options'].items() if key != letter]
+    # A recommendation the user overruled is marked, or the body's case for it reads as the case for the answer.
+    lost = [('(recommended) ' if option.get('recommended') else '') + option['text']
+            for key, option in item['options'].items() if key != letter]
     lines = ['---', f'ref: {reference}', '---', '', f'# {item["title"]}', '',
              f'a: {item["options"][letter]["text"]}', *(f'alt: {option}' for option in lost)]
     if item['context']:
