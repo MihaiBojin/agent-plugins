@@ -5,7 +5,7 @@
   },
   {
     "id": "no_invention",
-    "text": "The document states no fact, number, owner or time that the task does not give, unless it marks the value as a placeholder or an estimate."
+    "text": "The document states no fact, number, owner, role or time that the task does not give, unless it marks the value as a placeholder, an estimate or an inference. A value computed from facts the task gives, such as a duration between two given times, is not invented."
   },
   {
     "id": "output_format",
