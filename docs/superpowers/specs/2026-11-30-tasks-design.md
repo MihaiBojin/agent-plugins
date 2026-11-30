@@ -30,7 +30,8 @@ the `/tasks:task` skill. Another plugin, dialogue first, runs the `task` CLI dir
 ## Constraints
 
 - The trackers come from `.toolfile`, specified in [toolfile/toolfile#1](https://github.com/toolfile/toolfile/pull/1),
-  rules 17 to 23. A reader walks up from a directory, and the nearest file wins key by key. `~/.toolfile` is the lowest
+  rules 17 to 23, with rules 17 and 18 as amended in
+  [toolfile/toolfile#5](https://github.com/toolfile/toolfile/pull/5). A reader walks up from a directory, and the nearest file wins key by key. `~/.toolfile` is the lowest
   level.
 - Python 3.13 run through `uv`, the same as dialogue. Tests use the standard library `unittest` and run under
   `npm test`.
@@ -74,8 +75,8 @@ plugins/tasks/
 | `internal_issue_tracker` | `~/.toolfile`, or a nearer `.toolfile` for a team | Where internal tasks go. |
 | `[tasks] confirm_public_copy` | any `.toolfile` | `false` files a public copy without approval. Default `true`. |
 
-The CLI reads the config with the toolfile Python SDK. It is declared as an inline script dependency of `bin/task`
-and pinned to a release tag of toolfile/toolfile until the SDK is on PyPI.
+The CLI reads the config with the toolfile Python SDK from PyPI, declared as an inline script dependency of `bin/task`.
+It needs `toolfile>=0.2.0`: 0.1.0 fails the read when `~/.toolfile` sets `issue_tracker`, and 0.2.0 ignores that key.
 
 ## Which tracker a task goes to
 
@@ -111,8 +112,8 @@ Every `task` command checks `~/.toolfile` on its own. When that file sets `issue
 to stderr and goes on. The warning says that `issue_tracker` belongs to a repository and that `internal_issue_tracker`
 sets the user's default. `task lint` runs only these checks and exits 0 with no output when none fires.
 
-This depends on toolfile changing rule 17 from "a reader MUST refuse" to "a reader MUST ignore, and a tool SHOULD warn".
-It also needs a way to read the user file alone. That request was sent to the toolfile session.
+toolfile rule 17 makes the SDK drop `issue_tracker` from the user file, so the lint cannot see it through the SDK. The
+lint parses `~/.toolfile` with `tomllib`, as rule 17 says to.
 
 ## The CLI
 
