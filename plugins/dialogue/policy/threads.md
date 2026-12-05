@@ -31,7 +31,7 @@ Interpret these markers and run the corresponding tool command before replying:
 - `15a/$`: `thread reject 15 a`
 - `3/$`: `thread close 3`
 - `5#`: `thread task 5`, which files the thread as an issue through the tasks plugin; the thread stays open
-- `5#a`: `thread task 5 a`, which files it with the choice, then chooses 5a
+- `5#a` or `5a#`: `thread task 5 a`, which files it with the choice, then chooses 5a
 - `=/`: audit for missed decisions, then `thread focus` the first open ID and show it
 - `=//`: audit, then `thread list --details`; print every open thread with live choices
 
