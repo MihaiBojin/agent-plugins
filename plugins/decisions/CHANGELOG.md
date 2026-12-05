@@ -2,7 +2,7 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
-## 0.4.1 - 2026-11-30
+## 0.5.0 - 2026-12-05
 
 The `decisions` skill reads the two lines that dialogue now writes: `why:`, the reason the user gave for the choice, and the `(recommended)` mark on an `alt:` line, for a recommendation the user did not take.
 
