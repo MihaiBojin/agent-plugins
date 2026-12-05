@@ -18,5 +18,11 @@
   ],
   "procedures": ["one_action", "imperatives", "conditions", "notes_not_steps"],
   "risk": ["warnings"],
-  "document": ["self_edit", "no_visual_only", "navigable", "inclusive_language"]
+  "document": [
+    "self_edit",
+    "human_voice",
+    "no_visual_only",
+    "navigable",
+    "inclusive_language"
+  ]
 }
