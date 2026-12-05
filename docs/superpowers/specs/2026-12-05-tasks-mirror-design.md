@@ -141,28 +141,30 @@ already has a `Mirrored-by` line in the `--to` tracker: the copy exists.
 `--title` defaults to the original's title. The skill decides what the body
 holds: all the detail, or a short summary.
 
-When the host reports the original's tracker as anything but `public` and
-reports `--to` as `public`, the copy needs approval. Without `--yes`, `task`
-exits 3 with `{"approval": {"tracker": ..., "title": ..., "body": ...}}`.
-`body` is the exact text that `task` will file.
-`[tasks] confirm_public_copy = false` in `~/.toolfile` skips this approval.
-A visibility lookup that fails counts as not public for the original and as
-public for `--to`.
-
 A link line that names an issue in a tracker that is not public is never
-written into an issue in a public tracker. `task mirror` therefore writes:
+written into an issue in a public tracker. A tracker whose visibility the
+host does not report gets the strict reading on both sides: it is not named
+in a public issue, and its issues name nothing that might not be public.
 
-| Original   | Copy       | `Mirrors:` in the copy | `Mirrored-by:` in the original                                         |
-| ---------- | ---------- | ---------------------- | ---------------------------------------------------------------------- |
-| public     | any        | yes                    | when the original's tracker is on the allowlist and the copy is public |
-| not public | not public | yes                    | when the original's tracker is on the allowlist                        |
-| not public | public     | no                     | yes; the original's tracker must be on the allowlist, else exit 2      |
+| Line                           | Written when                                                                                              |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `Mirrors:` in the copy         | the original's tracker is public, or the copy's tracker is private or internal                            |
+| `Mirrored-by:` in the original | the original's tracker is on the allowlist, and it is private or internal or the copy's tracker is public |
 
-`task` files the copy first and edits the original second. When the copy has
-a `Mirrors:` line, a failed edit leaves a correct pair: `task` warns on
-stderr, exits 0 and prints the copy with `"mirrored_by": false`. When the
-copy has no `Mirrors:` line, a failed edit exits 2, and the JSON names the
-copy and the line to add to the original by hand.
+When neither line can be written, `task` exits 2 before it files anything.
+
+A copy without a `Mirrors:` line is a public copy of an issue that is not
+public, and it needs approval. Without `--yes`, `task` exits 3 with
+`{"approval": {"tracker": ..., "title": ..., "body": ...}}`. `body` is the
+exact text that `task` will file. `[tasks] confirm_public_copy = false` in
+`~/.toolfile` skips this approval.
+
+`task` files the copy first, then reads the original again and edits it.
+When the copy has a `Mirrors:` line, a failed edit leaves a correct pair:
+`task` warns on stderr, exits 0 and prints the copy with
+`"mirrored_by": false`. When the copy has no `Mirrors:` line, a failed edit
+exits 2, and the JSON names the copy and the line to add to the original by
+hand.
 
 Without a `Mirrored-by:` line on the original, `task` cannot see an earlier
 copy, and a second `task mirror` files a second one.
@@ -201,12 +203,19 @@ each issue once in a run, so a loop of links ends where it began. An issue
 that `task` cannot read is listed under `skipped`.
 
 A pair is known from either side: the copy's `Mirrors:` line or the
-original's `Mirrored-by:` line. A `Mirrored-by:` line that the copy does not
-confirm counts only when the host reports the original's tracker as private
-or internal. Anybody can file a public issue that claims a copy, and such a
-claim must not close the issue it names. After the walk, `task` closes each open copy
-whose every original was read and is closed, and whose tracker is on the
-checkout's allowlist. It repeats this until nothing changes, so a
+original's `Mirrored-by:` line. Anybody can write a link line in a public
+tracker, so `task sync` acts on a line only in a form that `task mirror`
+writes:
+
+- The copy's tracker is on the checkout's allowlist. Other copies are
+  ignored.
+- A `Mirrors:` line counts unless it is in a public issue and names an issue
+  in a tracker that is not public.
+- A `Mirrored-by:` line that the copy does not confirm counts only when the
+  original's tracker is on the allowlist and the host reports it as private.
+
+After the walk, `task` closes each open copy whose every original was read
+and is closed. It repeats this until nothing changes, so a
 chain of copies closes in one run. `task sync` never reopens an issue.
 
 Before `task` changes the state of an issue it posts a comment on that issue:
@@ -222,11 +231,15 @@ stubbornness), picked by the issue number. The link is the signature: a
 comment that holds it is a record that `task` closed the issue.
 
 `task sync` reports a pair whose states do not match what it expects, and
-changes nothing on it:
+changes nothing more on it:
 
 - an open copy whose originals are all closed and that already has a signed
-  comment: somebody reopened it after `task` closed it;
-- a closed copy with an open original.
+  comment written by the logged-in user: somebody reopened it after `task`
+  closed it, or an earlier close failed after its comment;
+- a closed copy with an open original;
+- a copy that `task` could not comment on or close. The run goes on.
+
+A tracker that cannot be listed is named under `skipped`.
 
 It prints:
 

@@ -71,7 +71,8 @@ Mirrored-by: owner/repo#40
 
 A body can hold several of each line. On one host the value is `owner/repo#N`; across hosts it is the issue's URL.
 An issue in a public tracker never names an issue in a private one, so a private task with a public copy is linked
-by `Mirrored-by:` on the private side only. The copy of such a task needs your approval: `task` exits 3 with the
+by `Mirrored-by:` on the private side only. `task` refuses the mirror when the host does not report the visibility
+of either tracker. The copy of such a task needs your approval: `task` exits 3 with the
 tracker, the title and the body, and files it when run again with `--yes`.
 
 ## Sync
@@ -89,9 +90,12 @@ Without an issue, the walk starts at every issue with a link line among the most
 approved trackers: 1000 on GitHub, 100 on GitLab.
 
 `task sync` never reopens an issue. It lists under `mismatched`, and leaves alone, a copy that somebody reopened
-after `task` closed it, a closed copy whose original is open, and a copy in a tracker that is not approved. A
-`Mirrored-by:` line that the copy does not confirm counts only when the original's tracker is private, because
-anybody can file a public issue that claims a copy.
+after `task` closed it, a closed copy whose original is open, and a copy it could not close.
+
+Anybody can write a link line in a public tracker, so `task sync` acts only on lines in a form that `task mirror`
+writes. It ignores a copy in a tracker that is not approved, and a `Mirrors:` line in a public issue that names an
+issue in a tracker that is not public. A `Mirrored-by:` line that the copy does not confirm counts only when the
+original's tracker is approved and private.
 
 The skill starts a sync through the `tasks:sync` agent and does not wait for it, except before it changes or
 reports the state of an issue.

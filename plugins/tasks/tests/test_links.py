@@ -47,6 +47,10 @@ class LinksTest(unittest.TestCase):
         self.assertEqual(parse('Intro\nMirrors: a/b#1\n', GH), ([], []))
         self.assertEqual(parse('Mirrors: a/b#1\n\nMirrors: c/d#2\n', GH), ([(trackers.parse('gh://a/b'), 1)], []))
 
+    def test_only_a_line_feed_ends_a_line(self):
+        self.assertEqual(parse('Intro\x0cMirrors: a/b#1\n', GH), ([], []))
+        self.assertEqual(parse('Mirrors: a/b#1\u2028Mirrors: c/d#2\n', GH), ([], []))
+
     def test_add_starts_a_block(self):
         self.assertEqual(add('Text\r\nmore', 'Mirrors', 'a/b#1'), 'Mirrors: a/b#1\n\nText\r\nmore')
         self.assertEqual(add('', 'Mirrors', 'a/b#1'), 'Mirrors: a/b#1\n\n')

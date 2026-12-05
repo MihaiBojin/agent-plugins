@@ -45,14 +45,17 @@ class HostsTest(unittest.TestCase):
     def test_issue_reads_title_body_state_and_comments(self):
         self.hosts.set({
             'gh issue view o/r#5': {'stdout': json.dumps(
-                {'title': 'Fix it', 'body': 'a\r\nb', 'state': 'OPEN', 'comments': [{'body': 'first'}]})},
+                {'title': 'Fix it', 'body': 'a\r\nb', 'state': 'OPEN',
+                 'comments': [{'body': 'first', 'viewerDidAuthor': False}]})},
             'glab issue view g/p#6': {'stdout': json.dumps(
                 {'title': 'Fix that', 'description': None, 'state': 'closed'})},
             'glab api projects/g%2Fp/issues/6/notes?per_page=100': {'stdout': json.dumps([{'body': 'note'}])}})
         self.assertEqual(hosts.issue(parse('gh://o/r'), 5),
-                         {'title': 'Fix it', 'body': 'a\r\nb', 'state': 'open', 'comments': ['first']})
+                         {'title': 'Fix it', 'body': 'a\r\nb', 'state': 'open',
+                          'comments': [{'body': 'first', 'mine': False}]})
         self.assertEqual(hosts.issue(parse('glab://g/p'), 6),
-                         {'title': 'Fix that', 'body': '', 'state': 'closed', 'comments': ['note']})
+                         {'title': 'Fix that', 'body': '', 'state': 'closed',
+                          'comments': [{'body': 'note', 'mine': True}]})
         self.assertEqual(self.hosts.calls()[-1]['args'][-2:], ['--hostname', 'gitlab.com'])
 
     def test_issue_with_a_bad_reply_is_a_host_error(self):

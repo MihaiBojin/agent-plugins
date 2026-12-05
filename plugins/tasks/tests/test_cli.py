@@ -17,9 +17,10 @@ NOTES_URL = 'https://github.com/me/notes/issues/12'
 SIGNATURE = 'by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks)'
 
 
-def issue(body='', state='OPEN', title='Login fails', comments=()):
+def issue(body='', state='OPEN', title='Login fails', comments=(), mine=True):
     return {'stdout': json.dumps({'title': title, 'body': body, 'state': state,
-                                  'comments': [{'body': text} for text in comments]})}
+                                  'comments': [{'body': text, 'viewerDidAuthor': mine}
+                                               for text in comments]})}
 
 
 class CliCase(unittest.TestCase):
@@ -99,8 +100,10 @@ class CreateTest(CliCase):
         self.config = {'issue_tracker': 'gh://x/unknown'}
         self.assertEqual(self.proposal(), ('gh://x/unknown', None))
 
-    def test_proposal_with_an_origin_on_another_host_is_null(self):
+    def test_proposal_with_an_origin_on_another_host_or_a_path_is_null(self):
         subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@example.com:o/r.git'], check=True)
+        self.assertEqual(self.proposal(), (None, None))
+        subprocess.run(['git', '-C', str(self.repo), 'remote', 'set-url', 'origin', '/srv/git/x.git'], check=True)
         self.assertEqual(self.proposal(), (None, None))
 
     def test_entry_decides_whatever_toolfile_says(self):
@@ -238,12 +241,35 @@ class MirrorTest(CliCase):
         self.reply(**{'gh issue view me/notes#12': issue('Secret detail')})
         self.assertEqual(self.mirror('gh://me/notes#12', 'gh://o/r')[0], 0)
 
-    def test_unknown_visibility_counts_as_private_original_and_public_target(self):
+    def test_unknown_visibility_on_both_sides_exits_2_before_filing(self):
         self.allow('gh://x/a', 'gh://x/b')
         self.reply(**{'gh issue view x/a#1': issue('Detail')})
-        code, out, _ = self.mirror('gh://x/a#1', 'gh://x/b')
+        code, _, err = self.mirror('gh://x/a#1', 'gh://x/b', '--yes')
+        self.assertEqual(code, 2)
+        self.assertIn('visibility', err)
+        self.assertEqual(self.calls('issue', 'create'), [])
+
+    def test_unknown_original_with_a_public_target_waits_for_approval(self):
+        self.allow('gh://x/a', 'gh://o/r')
+        self.reply(**{'gh issue view x/a#1': issue('Detail')})
+        code, out, _ = self.mirror('gh://x/a#1', 'gh://o/r')
         self.assertEqual(code, 3)
         self.assertIn('approval', out)
+
+    def test_unknown_target_is_never_named_in_a_public_original(self):
+        self.allow('gh://o/site', 'gh://x/b')
+        self.reply(**{'gh issue view o/site#5': issue('Site text'),
+                      'gh issue create x/b': created('https://github.com/x/b/issues/2')})
+        code, out, _ = self.mirror('gh://o/site#5', 'gh://x/b')
+        self.assertEqual((code, out['mirrored_by']), (0, False))
+        self.assertEqual(self.calls('issue', 'edit'), [])
+
+    def test_write_back_reads_the_original_again_before_it_edits(self):
+        self.allow('gh://o/site', 'gh://o/r')
+        self.reply(**{'gh issue view o/site#5': issue('Site text')})
+        self.mirror('gh://o/site#5', 'gh://o/r')
+        kinds = [call['args'][1] for call in self.hosts.calls() if call['args'][0] == 'issue']
+        self.assertEqual(kinds, ['view', 'create', 'view', 'edit'])
 
     def test_private_original_off_the_allowlist_exits_2_before_filing(self):
         self.allow('gh://o/r')
@@ -301,15 +327,15 @@ class SyncTest(CliCase):
         return out
 
     def test_closed_original_closes_its_copy_with_a_signed_comment_first(self):
-        self.reply(**{'gh issue view o/r#40': issue('Mirrors: me/notes#12\n\nx'),
-                      'gh issue view me/notes#12': issue('detail', 'CLOSED')})
-        out = self.sync('gh://o/r#40')
-        self.assertEqual(out, {'checked': 2, 'closed': ['gh://o/r#40'], 'skipped': [], 'mismatched': []})
+        self.reply(**{'gh issue view me/notes#12': issue('Mirrors: o/r#40\n\nx'),
+                      'gh issue view o/r#40': issue('public text', 'CLOSED')})
+        out = self.sync('gh://me/notes#12')
+        self.assertEqual(out, {'checked': 2, 'closed': ['gh://me/notes#12'], 'skipped': [], 'mismatched': []})
         changes = [call['args'][1] for call in self.hosts.calls() if call['args'][1] in ('comment', 'close')]
         self.assertEqual(changes, ['comment', 'close'])
         [(repo, number, text)] = self.calls('issue', 'comment')
-        self.assertEqual((repo, number), ('o/r', 40))
-        self.assertEqual(text.splitlines()[0], 'Closing because me/notes#12 is closed.')
+        self.assertEqual((repo, number), ('me/notes', 12))
+        self.assertEqual(text.splitlines()[0], 'Closing because o/r#40 is closed.')
         self.assertIn(SIGNATURE, text)
         self.assertRegex(text, r'Processed with [a-z ]+ by \[tasks\]')
 
@@ -327,6 +353,39 @@ class SyncTest(CliCase):
         out = self.sync('gh://o/r#66')
         self.assertEqual((out['closed'], out['mismatched']), ([], []))
         self.assertEqual(self.calls('issue', 'close'), [])
+
+    def test_a_public_issue_that_names_a_private_original_is_not_followed(self):
+        self.reply(**{'gh issue view o/r#66': issue('Mirrors: me/notes#12\n\nspam'),
+                      'gh issue view me/notes#12': issue('detail', 'CLOSED')})
+        out = self.sync('gh://o/r#66')
+        self.assertEqual((out['closed'], out['mismatched']), ([], []))
+        self.assertEqual(self.calls('issue', 'comment') + self.calls('issue', 'close'), [])
+
+    def test_claim_from_a_private_tracker_off_the_allowlist_closes_nothing(self):
+        self.reply(**{'gh repo view evil/priv': {'stdout': 'PRIVATE\n'},
+                      'gh issue view evil/priv#1': issue('Mirrored-by: o/site#5\n', 'CLOSED'),
+                      'gh issue view o/site#5': issue('victim')})
+        out = self.sync('gh://evil/priv#1')
+        self.assertEqual((out['closed'], out['mismatched']), ([], []))
+
+    def test_claim_from_an_internal_tracker_closes_nothing(self):
+        self.reply(**{'gh repo view me/notes': {'stdout': 'INTERNAL\n'},
+                      'gh issue view me/notes#12': issue('Mirrored-by: o/r#40\n', 'CLOSED'),
+                      'gh issue view o/r#40': issue('victim')})
+        self.assertEqual(self.sync('gh://me/notes#12')['closed'], [])
+
+    def test_signature_in_a_comment_by_somebody_else_does_not_block_the_close(self):
+        self.reply(**{'gh issue view me/notes#12': issue('Mirrors: o/r#40\n', comments=[f'x {SIGNATURE}.'], mine=False),
+                      'gh issue view o/r#40': issue('', 'CLOSED')})
+        self.assertEqual(self.sync('gh://me/notes#12')['closed'], ['gh://me/notes#12'])
+
+    def test_tracker_that_cannot_be_listed_is_skipped(self):
+        self.reply(**{'gh issue list me/notes': {'stdout': json.dumps([{'number': 12, 'body': 'Mirrors: o/r#40\n'}])},
+                      'gh issue list o/r': {'code': 1, 'stderr': 'down'}, 'gh issue list o/site': {'stdout': '[]'},
+                      'gh issue view me/notes#12': issue('Mirrors: o/r#40\n'),
+                      'gh issue view o/r#40': issue('', 'CLOSED')})
+        out = self.sync()
+        self.assertEqual((out['closed'], out['skipped']), (['gh://me/notes#12'], ['gh://o/r']))
 
     def test_chain_closes_in_one_run(self):
         self.reply(**{'gh issue view me/notes#1': issue('', 'CLOSED'),
@@ -354,37 +413,38 @@ class SyncTest(CliCase):
         out = self.sync('gh://o/r#2')
         self.assertEqual((out['closed'], out['skipped']), ([], ['gh://x/gone#1']))
 
-    def test_copy_off_the_allowlist_stays_open(self):
-        self.reply(**{'gh issue view x/other#2': issue('Mirrors: me/notes#1\n'),
-                      'gh issue view me/notes#1': issue('', 'CLOSED')})
+    def test_copy_off_the_allowlist_stays_open_and_unreported(self):
+        self.reply(**{'gh repo view x/other': {'stdout': 'PRIVATE\n'},
+                      'gh issue view x/other#2': issue('Mirrors: o/r#40\n'),
+                      'gh issue view o/r#40': issue('', 'CLOSED')})
         out = self.sync('gh://x/other#2')
-        self.assertEqual(out['closed'], [])
-        self.assertEqual(out['mismatched'], [{'issue': 'gh://x/other#2',
-                                              'problem': 'open while its original is closed; '
-                                                         'gh://x/other is not on the allowlist'}])
+        self.assertEqual((out['closed'], out['mismatched']), ([], []))
         self.assertEqual(self.calls('issue', 'close'), [])
 
     def test_reopened_copy_is_reported_and_not_closed_again(self):
-        self.reply(**{'gh issue view o/r#40': issue('Mirrors: me/notes#12\n', comments=['hello', f'x\n\n{SIGNATURE}.']),
-                      'gh issue view me/notes#12': issue('', 'CLOSED')})
-        out = self.sync('gh://o/r#40')
+        self.reply(**{'gh issue view me/notes#12': issue('Mirrors: o/r#40\n', comments=['hello', f'x\n\n{SIGNATURE}.']),
+                      'gh issue view o/r#40': issue('', 'CLOSED')})
+        out = self.sync('gh://me/notes#12')
         self.assertEqual(out['closed'], [])
-        self.assertEqual(out['mismatched'], [{'issue': 'gh://o/r#40', 'problem': 'reopened after task closed it'}])
+        self.assertEqual([found['issue'] for found in out['mismatched']], ['gh://me/notes#12'])
+        self.assertIn('reopened after task closed it', out['mismatched'][0]['problem'])
         self.assertEqual(self.calls('issue', 'comment') + self.calls('issue', 'close'), [])
 
     def test_closed_copy_with_an_open_original_is_reported(self):
-        self.reply(**{'gh issue view o/r#40': issue('Mirrors: me/notes#12\n', 'CLOSED'),
-                      'gh issue view me/notes#12': issue('')})
-        self.assertEqual(self.sync('gh://o/r#40')['mismatched'],
-                         [{'issue': 'gh://o/r#40', 'problem': 'closed while gh://me/notes#12 is open'}])
+        self.reply(**{'gh issue view me/notes#12': issue('Mirrors: o/r#40\n', 'CLOSED'),
+                      'gh issue view o/r#40': issue('')})
+        self.assertEqual(self.sync('gh://me/notes#12')['mismatched'],
+                         [{'issue': 'gh://me/notes#12', 'problem': 'closed while gh://o/r#40 is open'}])
 
-    def test_failed_close_exits_2(self):
-        self.reply(**{'gh issue view o/r#40': issue('Mirrors: me/notes#12\n'),
-                      'gh issue view me/notes#12': issue('', 'CLOSED'),
-                      'gh issue close': {'code': 1, 'stderr': 'no rights'}})
-        code, _, err = self.task('sync', '--repo', str(self.repo), 'gh://o/r#40')
-        self.assertEqual(code, 2)
-        self.assertIn('no rights', err)
+    def test_failed_close_is_reported_and_the_run_goes_on(self):
+        self.reply(**{'gh issue view me/notes#12': issue('Mirrors: o/r#40\n'),
+                      'gh issue view o/site#3': issue('Mirrors: o/r#40\n'),
+                      'gh issue view o/r#40': issue('Mirrored-by: me/notes#12\nMirrored-by: o/site#3\n', 'CLOSED'),
+                      'gh issue close me/notes': {'code': 1, 'stderr': 'no rights'}})
+        out = self.sync('gh://o/r#40')
+        self.assertEqual(out['closed'], ['gh://o/site#3'])
+        self.assertEqual([found['issue'] for found in out['mismatched']], ['gh://me/notes#12'])
+        self.assertIn('no rights', out['mismatched'][0]['problem'])
 
     def test_without_an_issue_the_walk_starts_from_every_allowed_tracker(self):
         self.reply(**{'gh issue list me/notes': {'stdout': json.dumps(

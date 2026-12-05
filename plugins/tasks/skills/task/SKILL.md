@@ -103,9 +103,9 @@ task sync --repo PATH gh://OWNER/REPO#NUMBER
 ```
 
 Show the user every entry under `mismatched` in the JSON. `task` changed
-nothing on those issues: a copy that somebody reopened after `task` closed
-it, a closed copy whose original is open, or a copy in a tracker that is not
-approved. The user decides what happens to each.
+nothing more on those issues: a copy that somebody reopened after `task`
+closed it, a closed copy whose original is open, or a copy that `task` could
+not close. The user decides what happens to each.
 
 ## Report
 

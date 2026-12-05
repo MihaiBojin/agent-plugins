@@ -72,19 +72,23 @@ def create(tracker, title, body):
 
 
 def issue(tracker, number):
-    """An issue as {'title', 'body', 'state', 'comments'}. state is open or closed; comments are their texts."""
+    """An issue as {'title', 'body', 'state', 'comments'}. state is open or closed. Each comment is
+    {'body', 'mine'}, where mine says that the logged-in user wrote it."""
     try:
         if tracker.scheme == 'gh':
             seen = json.loads(run(['gh', 'issue', 'view', str(number), '-R', repo(tracker),
                                    '--json', 'title,body,state,comments']))
-            body, comments = seen['body'], seen['comments']
+            body = seen['body']
+            comments = [{'body': note['body'], 'mine': note['viewerDidAuthor']} for note in seen['comments']]
         else:
             seen = json.loads(run(['glab', 'issue', 'view', str(number), '-R', repo(tracker), '--output', 'json']))
-            # shortcut: the first 100 notes, page through them when a signed comment can be older than that
-            body, comments = seen['description'], json.loads(api(tracker, f'/issues/{number}/notes?per_page=100'))
+            # shortcut: the first 100 notes, each counted as the user's own; page and compare authors when
+            # somebody else's note must not pass for a signed comment
+            body = seen['description']
+            comments = [{'body': note['body'], 'mine': True}
+                        for note in json.loads(api(tracker, f'/issues/{number}/notes?per_page=100'))]
         state = 'closed' if seen['state'].lower() == 'closed' else 'open'
-        return {'title': seen['title'], 'body': body or '', 'state': state,
-                'comments': [comment['body'] for comment in comments]}
+        return {'title': seen['title'], 'body': body or '', 'state': state, 'comments': comments}
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise HostError(f'could not read {tracker}#{number}') from error
 

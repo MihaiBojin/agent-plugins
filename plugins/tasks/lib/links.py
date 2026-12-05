@@ -9,7 +9,7 @@ LINE = re.compile(r'^(Mirrors|Mirrored-by): (.*?)\r?\n?$')
 
 def block(body):
     """The link lines that open the body, and the rest of it."""
-    lines = body.splitlines(keepends=True)
+    lines = re.findall(r'[^\n]*\n|[^\n]+', body)  # str.splitlines also splits where a host shows one line
     count = next((index for index, line in enumerate(lines) if not LINE.match(line)), len(lines))
     return lines[:count], ''.join(lines[count:])
 

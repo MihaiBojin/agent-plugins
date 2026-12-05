@@ -17,6 +17,7 @@ import userfile
 
 SIGNATURE = 'by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks)'
 WORDS = ('love', 'care', 'caffeine', 'mild stubbornness')
+CLOSED_TO_OUTSIDERS = ('private', 'internal')
 
 
 class Stop(Exception):
@@ -36,16 +37,30 @@ def body(path):
         return file.read()
 
 
-def visibility(tracker):
-    """What the host reports, or None when it does not answer."""
-    try:
-        return hosts.visibility(tracker)
-    except hosts.HostError:
-        return None
+def visibility(tracker, known={}):
+    """What the host reports, or None when it does not answer. One lookup for each tracker in a run."""
+    if tracker not in known:
+        try:
+            known[tracker] = hosts.visibility(tracker)
+        except hosts.HostError:
+            known[tracker] = None
+    return known[tracker]
 
 
 def uri(node):
     return f'{node[0]}#{node[1]}'
+
+
+def proposal(repo):
+    """The tracker to propose for a checkout: issue_tracker, else internal_issue_tracker, else the origin's."""
+    found = trackers.default_tracker(toolfile.load(str(repo)), None)
+    remote = origin(repo)
+    if found or not remote:
+        return found
+    try:
+        return trackers.from_remote(remote)
+    except ValueError:
+        return None  # a remote with no tracker to propose; the user names one
 
 
 def entry(repo):
@@ -54,13 +69,10 @@ def entry(repo):
     found = allowlist.read(key, allowlist.files(Path.home()))
     if found:
         return key, found
-    try:
-        proposal = trackers.default_tracker(toolfile.load(str(repo)), origin(repo))
-    except trackers.UnsupportedHost:
-        proposal = None
+    proposed = proposal(repo)
     raise Stop(3, f'no tracker is approved for {key}; add an entry to tasks.toml once the user approves one',
-               {'allow': {'path': key, 'tracker': proposal and str(proposal),
-                          'visibility': proposal and visibility(proposal)}})
+               {'allow': {'path': key, 'tracker': proposed and str(proposed),
+                          'visibility': proposed and visibility(proposed)}})
 
 
 def create(args, allowed):
@@ -80,31 +92,31 @@ def mirror(args, key, allowed):
     for copy in links.parse(source['body'], original)[1]:
         if copy[0] == to:
             raise Stop(2, f'{args.issue} is already mirrored by {uri(copy)}')
-    original_public = visibility(original) == 'public'
-    to_public = visibility(to) not in ('private', 'internal')
-    hidden = to_public and not original_public  # the copy must not name the original
-    writable = original in allowed.allowed()
-    if hidden and not writable:
-        raise Stop(2, f'{original} is not approved for {key}, so {args.issue} cannot name its public copy; '
-                      'add it to mirrors in tasks.toml once the user approves it')
+    # A public issue never names one that is not public. A visibility the host did not report allows neither line.
+    names_original = visibility(original) == 'public' or visibility(to) in CLOSED_TO_OUTSIDERS
+    names_copy = original in allowed.allowed() and (
+        visibility(original) in CLOSED_TO_OUTSIDERS or visibility(to) == 'public')
+    if not names_original and not names_copy:
+        raise Stop(2, f'cannot link {args.issue} and its copy in {to}: the copy must not name the original, and '
+                      f'the original cannot name the copy. Check the visibility of both trackers, and that '
+                      f'{original} is approved for {key}')
     title = args.title or source['title']
     text = body(args.body_file)
-    if hidden:
-        if userfile.confirm_public_copy(userfile.read(Path.home())) and not args.yes:
-            raise Stop(3, 'the public copy waits for approval; run again with --yes once it is approved',
-                       {'approval': {'tracker': str(to), 'title': title, 'body': text}})
-    else:
+    if names_original:
         text = links.add(text, 'Mirrors', trackers.ref(original, number, to))
+    elif userfile.confirm_public_copy(userfile.read(Path.home())) and not args.yes:
+        raise Stop(3, 'the public copy waits for approval; run again with --yes once it is approved',
+                   {'approval': {'tracker': str(to), 'title': title, 'body': text}})
     issue, url = hosts.create(to, title, text)
     out = {'issue': issue, 'url': url, 'mirrored_by': False}
-    # A public original never names a copy that is not public.
-    if writable and (to_public or not original_public):
+    if names_copy:
         line = trackers.ref(to, trackers.parse_issue(issue)[1], original)
         try:
-            hosts.edit_body(original, number, links.add(source['body'], 'Mirrored-by', line))
+            fresh = hosts.issue(original, number)['body']  # the body may have changed since the first read
+            hosts.edit_body(original, number, links.add(fresh, 'Mirrored-by', line))
             out['mirrored_by'] = True
         except (hosts.HostError, OSError) as error:
-            if hidden:
+            if not names_original:
                 raise Stop(2, f'{error}; the copy is filed, add the line to {args.issue} by hand',
                            {'issue': issue, 'url': url, 'add': f'Mirrored-by: {line}'}) from error
             print(f'task: warning: {args.issue} does not name its copy: {error}', file=sys.stderr)
@@ -112,8 +124,9 @@ def mirror(args, key, allowed):
 
 
 def walk(start):
-    """Read every issue reachable over link lines, once each. Returns the issues and each copy's originals."""
-    seen, originals, queue = {}, {}, list(start)
+    """Read every issue reachable over link lines, once each. Returns the issues and the claims: for each copy
+    and original, who names the pair ('copy', 'original' or both)."""
+    seen, claims, queue = {}, {}, list(start)
     while queue:
         node = queue.pop(0)
         if node in seen:
@@ -125,11 +138,29 @@ def walk(start):
             continue
         mirrors, mirrored_by = links.parse(seen[node]['body'], node[0])
         for target in mirrors:
-            originals.setdefault(node, {})[target] = True  # named in the copy's own body
+            claims.setdefault(node, {}).setdefault(target, set()).add('copy')
         for copy in mirrored_by:
-            originals.setdefault(copy, {}).setdefault(node, False)
+            claims.setdefault(copy, {}).setdefault(node, set()).add('original')
         queue += mirrors + mirrored_by
-    return seen, originals
+    return seen, claims
+
+
+def pairs(claims, allowed):
+    """The claims that task acts on, as {copy: {original: named in the copy}}. Anybody can write a link line in a
+    public tracker, so a claim counts only in a form that task mirror writes."""
+    kept = {}
+    for copy, targets in claims.items():
+        if copy[0] not in allowed:
+            continue
+        for original, sources in targets.items():
+            # The copy names the original, and is not a public issue naming one that is not public.
+            by_copy = 'copy' in sources and (
+                visibility(copy[0]) in CLOSED_TO_OUTSIDERS or visibility(original[0]) == 'public')
+            # The original names the copy, from an approved tracker that only the user's side can write to.
+            by_original = 'original' in sources and original[0] in allowed and visibility(original[0]) == 'private'
+            if by_copy or by_original:
+                kept.setdefault(copy, {})[original] = by_copy
+    return kept
 
 
 def close(copy, named):
@@ -141,21 +172,16 @@ def close(copy, named):
 
 
 def sync(args, allowed):
+    start, skipped = [], []
     if args.issue:
         start = [trackers.parse_issue(args.issue)]
-    else:
-        start = [(tracker, number) for tracker in allowed.allowed() for number in hosts.linked(tracker)]
+    for tracker in () if args.issue else allowed.allowed():
+        try:
+            start += [(tracker, number) for number in hosts.linked(tracker)]
+        except hosts.HostError:
+            skipped.append(str(tracker))
     seen, claims = walk(start)
-    private = {}
-
-    def trusted(original):
-        """Anybody can file a public issue that claims a copy, so only a claim from a private tracker counts."""
-        if original[0] not in private:
-            private[original[0]] = visibility(original[0]) in ('private', 'internal')
-        return private[original[0]]
-
-    originals = {copy: kept for copy, targets in claims.items()
-                 if (kept := {target: named for target, named in targets.items() if named or trusted(target)})}
+    originals = pairs(claims, allowed.allowed())
     state = {node: found['state'] for node, found in seen.items() if found}
     closed, mismatched = [], {}
     changed = True
@@ -166,20 +192,24 @@ def sync(args, allowed):
                 continue
             if any(state.get(target) != 'closed' for target in targets):
                 continue
-            if copy[0] not in allowed.allowed():
-                mismatched[copy] = f'open while its original is closed; {copy[0]} is not on the allowlist'
-            elif any(SIGNATURE in text for text in seen[copy]['comments']):
-                mismatched[copy] = 'reopened after task closed it'
-            else:
+            if any(note['mine'] and SIGNATURE in note['body'] for note in seen[copy]['comments']):
+                mismatched[copy] = ('open with a closing comment from task: reopened after task closed it, '
+                                    'or an earlier close failed')
+                continue
+            try:
                 close(copy, [target for target, named in targets.items() if named])
-                state[copy] = 'closed'
-                closed.append(uri(copy))
-                changed = True
+            except hosts.HostError as error:
+                mismatched[copy] = f'could not close: {error}'
+                continue
+            state[copy] = 'closed'
+            closed.append(uri(copy))
+            changed = True
     for copy, targets in originals.items():
         still_open = [uri(target) for target in targets if state.get(target) == 'open']
         if state.get(copy) == 'closed' and uri(copy) not in closed and still_open:
             mismatched[copy] = f'closed while {", ".join(still_open)} is open'
-    return {'checked': len(state), 'closed': closed, 'skipped': [uri(node) for node in seen if not seen[node]],
+    return {'checked': len(state), 'closed': closed,
+            'skipped': skipped + [uri(node) for node in seen if not seen[node]],
             'mismatched': [{'issue': uri(copy), 'problem': problem} for copy, problem in mismatched.items()]}
 
 

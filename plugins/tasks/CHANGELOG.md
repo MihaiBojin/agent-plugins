@@ -16,7 +16,7 @@ Link lines name an issue the way its host does, `owner/repo#N`, because the `gh:
 
 `task sync` keeps no state of its own. The signed comment it posts before it closes a copy is the record, so a copy that is open again with that comment was reopened by a person, and `task` reports it instead of closing it twice.
 
-A `Mirrored-by:` line that the copy does not confirm counts only from a private tracker. Otherwise anybody could close an issue in an approved tracker by filing a public issue that claims it as a copy.
+`task sync` acts on a link line only in a form that `task mirror` writes. A `Mirrored-by:` line that the copy does not confirm counts only from an approved private tracker, and a `Mirrors:` line in a public issue that names a private one is ignored. Otherwise a stranger's public issue could close an issue in an approved tracker, or learn the state of a private one.
 
 `gh` and `glab` run with no stdin and a 60 second limit, and body text passes through with its line endings unchanged.
 
