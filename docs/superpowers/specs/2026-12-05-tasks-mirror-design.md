@@ -185,8 +185,10 @@ and `glab://` schemes mean something only to the agent:
 ### task sync
 
 With `ISSUE`, the walk starts at that issue. Without it, the walk starts at
-every open issue that carries a link line, in the checkout's `tracker` and
-`mirrors`.
+every issue that carries a link line, open or closed, among the most recently
+updated issues of the checkout's `tracker` and `mirrors`: 1000 on GitHub and
+100 on GitLab. A closed original counts as a start, because a public copy of
+a private original carries no line of its own.
 
 The walk follows both kinds of link line from each issue it reads. It reads
 each issue once in a run, so a loop of links ends where it began. An issue
@@ -234,7 +236,7 @@ pair is named only on the private side. `task sync` ignores the
 
 - `hosts.issue(tracker, number) -> {"title", "body", "state"}` is the only
   function that reads an issue. `mirror` and `sync` call it. `state` is `open`
-  or `closed`.
+  or `closed`. It also returns the texts of the issue's comments.
 - `hosts.run` passes no stdin and stops a `gh` or `glab` call after 60
   seconds with a `HostError`.
 - `cli.body(path)` is the only function that reads a body file. It keeps the
@@ -292,6 +294,4 @@ Two pull requests: tasks 0.2.0 first, then dialogue 0.19.0, which needs
 
 - The `gh` and `glab` calls for reading, editing, closing, commenting and
   listing issues, each pinned to `github.com` or `gitlab.com`.
-- How `task sync` finds open issues with a link line: a host search, or a
-  listing filtered in code.
 - The wording of messages and of the skill.
