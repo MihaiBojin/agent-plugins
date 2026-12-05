@@ -28,7 +28,7 @@ The dialogue plugin files a thread as a task with the marker `5#`.
 ## Non-goals
 
 - Syncing titles, bodies or comments.
-- Reopening a copy.
+- Reopening a copy. `task sync` reports a mismatch and leaves it to the user.
 - A scheduled sync. `task sync` runs when asked.
 - A private variant of the dialogue marker.
 
@@ -165,13 +165,21 @@ copy, and a second `task mirror` files a second one.
 
 The link lines are the first lines of an issue body, up to the first blank
 line. Each is `Mirrors: URI` or `Mirrored-by: URI`. A body can hold several of
-each. A URI has the form `gh://owner/repo#N` or `glab://group/project#N`,
-which neither host turns into a link.
+each. The value names an issue the way its host does, because the `gh://`
+and `glab://` schemes mean something only to the agent:
+
+- `owner/repo#N` when both issues are on the same host;
+- the issue's `https://` URL when they are on different hosts.
+
+`task` reads all three forms: the short one, the URL, and a `gh://` or
+`glab://` URI.
 
 `lib/links.py` holds the two functions that touch them:
 
-- `parse(body) -> (mirrors, mirrored_by)`, two lists of URIs.
-- `add(body, name, uri) -> body`, which leaves a body that already has the
+- `parse(body, holder) -> (mirrors, mirrored_by)`, two lists of issues. `holder`
+  is the tracker of the issue that has the body, which gives a short value
+  its host.
+- `add(body, name, value) -> body`, which leaves a body that already has the
   line unchanged.
 
 ### task sync
@@ -188,11 +196,35 @@ A pair is known from either side: the copy's `Mirrors:` line or the
 original's `Mirrored-by:` line. After the walk, `task` closes each open copy
 whose every original was read and is closed, and whose tracker is on the
 checkout's allowlist. It repeats this until nothing changes, so a
-chain of copies closes in one run. Each closed copy gets the comment
-`Closed because gh://owner/repo#12 is closed.` `task sync` never reopens an
-issue.
+chain of copies closes in one run. `task sync` never reopens an issue.
 
-It prints `{"checked": 7, "closed": ["gh://..."], "skipped": ["gh://..."]}`.
+Before `task` changes the state of an issue it posts a comment on that issue:
+
+```markdown
+Closing because owner/repo#12 is closed.
+
+Processed with love by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks).
+```
+
+The word after "with" comes from a short list (love, care, caffeine, mild
+stubbornness), picked by the issue number. The link is the signature: a
+comment that holds it is a record that `task` closed the issue.
+
+`task sync` reports a pair whose states do not match what it expects, and
+changes nothing on it:
+
+- an open copy whose originals are all closed and that already has a signed
+  comment: somebody reopened it after `task` closed it;
+- a closed copy with an open original.
+
+It prints:
+
+```json
+{"checked": 7, "closed": ["gh://..."], "skipped": ["gh://..."],
+ "mismatched": [{"issue": "gh://...", "problem": "reopened after task closed it"}]}
+```
+
+The skill shows every `mismatched` entry to the user.
 
 A walk that starts at a public issue with no link line finds nothing: its
 pair is named only on the private side. `task sync` ignores the
