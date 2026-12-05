@@ -35,6 +35,7 @@
 **Files:** modify `plugins/tasks/lib/trackers.py`; create `plugins/tasks/lib/links.py`, `plugins/tasks/tests/test_links.py`; modify `plugins/tasks/tests/test_trackers.py`.
 
 **Interfaces:**
+
 - Produces: `trackers.ref(tracker, number, holder) -> str` (`owner/repo#N` when `tracker.scheme == holder.scheme`, else `issue_url`).
 - Produces: `trackers.parse_ref(text, holder) -> (Tracker, int)`; accepts `owner/repo#N`, a github.com or gitlab.com issue URL, and a `gh://` or `glab://` URI; raises `ValueError`.
 - Produces: `links.parse(body, holder) -> (list, list)` of `(Tracker, int)`; a value that cannot be read is skipped.
@@ -48,6 +49,7 @@
 **Files:** create `plugins/tasks/lib/allowlist.py`, `plugins/tasks/tests/test_allowlist.py`.
 
 **Interfaces:**
+
 - Produces: `allowlist.key(repo: Path) -> str`, the main checkout root from `git rev-parse --path-format=absolute --git-common-dir`, else the resolved directory.
 - Produces: `allowlist.files(home: Path) -> list[Path]`.
 - Produces: `allowlist.read(key, files) -> Entry | None`; `Entry.tracker: Tracker`, `Entry.mirrors: list[Tracker]`, `Entry.allowed() -> list[Tracker]`; raises `ValueError` naming the file.
@@ -60,6 +62,7 @@
 **Files:** modify `plugins/tasks/lib/hosts.py`, `plugins/tasks/tests/test_hosts.py`, `plugins/tasks/tests/fakes.py`.
 
 **Interfaces:**
+
 - Produces: `hosts.issue(tracker, number) -> {'title', 'body', 'state'}`, `state` is `open` or `closed`. It replaces `hosts.title`.
 - Produces: `hosts.edit_body(tracker, number, body)`, `hosts.comment(tracker, number, text)`, `hosts.close(tracker, number)`.
 - Produces: `hosts.comments(tracker, number) -> list[str]`, `hosts.linked(tracker) -> list[int]` (open issues whose body has a link line).
@@ -73,6 +76,7 @@
 **Files:** modify `plugins/tasks/lib/cli.py`, `plugins/tasks/tests/test_cli.py`.
 
 **Interfaces:**
+
 - Consumes: Tasks 2 and 3.
 - Produces: `cli.body(path) -> str`; `cli.entry(repo, config, remote) -> Entry`, which raises `Stop(3, ..., {'allow': {'path', 'tracker', 'visibility'}})`.
 - Removes: `--internal`, `--public-title`, `--public-body-file`, `onboard`, `check_internal`, `internal_and_project`, `need`.

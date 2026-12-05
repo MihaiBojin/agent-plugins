@@ -39,15 +39,15 @@ The dialogue plugin files a thread as a task with the marker `5#`.
 
 ## Approaches
 
-| Approach | Trade-off | Chosen |
-| --- | --- | --- |
-| Allowlist file in the harness directory, read-only to `task` | The harness already asks before an edit there, so the edit is the approval | Yes (14a) |
-| Plugin `userConfig` | An executable in `bin/` cannot read it | No |
-| `task allow` command | An agent that can run `task create` can run it too | No |
-| First approval records the destination | Covers a private destination for a repository whose `.toolfile` names a public tracker | Yes (15a) |
-| Destination always from `.toolfile` | No private task for such a repository | No |
-| Sync covers the open or closed state | Code cannot rewrite a summary, and comments would carry private text | Yes (16a) |
-| `task sync` on demand, no local state | Runs from any machine; nothing to install | Yes (17a) |
+| Approach                                                     | Trade-off                                                                              | Chosen    |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------- | --------- |
+| Allowlist file in the harness directory, read-only to `task` | The harness already asks before an edit there, so the edit is the approval             | Yes (14a) |
+| Plugin `userConfig`                                          | An executable in `bin/` cannot read it                                                 | No        |
+| `task allow` command                                         | An agent that can run `task create` can run it too                                     | No        |
+| First approval records the destination                       | Covers a private destination for a repository whose `.toolfile` names a public tracker | Yes (15a) |
+| Destination always from `.toolfile`                          | No private task for such a repository                                                  | No        |
+| Sync covers the open or closed state                         | Code cannot rewrite a summary, and comments would carry private text                   | Yes (16a) |
+| `task sync` on demand, no local state                        | Runs from any machine; nothing to install                                              | Yes (17a) |
 
 ## The allowlist
 
@@ -86,22 +86,22 @@ for `create`, `mirror` and `sync`.
 
 ## Commands
 
-| Command | Does |
-| --- | --- |
-| `task create --repo PATH --title T --body-file F` | Files one issue in the checkout's `tracker`. |
+| Command                                                                        | Does                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `task create --repo PATH --title T --body-file F`                              | Files one issue in the checkout's `tracker`.            |
 | `task mirror --repo PATH ISSUE --to TRACKER --body-file F [--title T] [--yes]` | Files a copy of `ISSUE` in `TRACKER` and links the two. |
-| `task sync --repo PATH [ISSUE]` | Closes open copies whose originals are closed. |
-| `task lint` | Warns when `~/.toolfile` sets `issue_tracker`. |
+| `task sync --repo PATH [ISSUE]`                                                | Closes open copies whose originals are closed.          |
+| `task lint`                                                                    | Warns when `~/.toolfile` sets `issue_tracker`.          |
 
 `--internal`, `--public-title`, `--public-body-file` and `task onboard` do not
 exist. `internal_issue_tracker` stays a toolfile key: it is one source of the
 tracker that `task` proposes.
 
-| Exit | Meaning |
-| --- | --- |
-| 0 | Done. JSON on stdout. |
-| 2 | Refused or failed. The reason is on stderr. |
-| 3 | Something waits for the user's approval, and nothing was written. JSON on stdout says what. |
+| Exit | Meaning                                                                                     |
+| ---- | ------------------------------------------------------------------------------------------- |
+| 0    | Done. JSON on stdout.                                                                       |
+| 2    | Refused or failed. The reason is on stderr.                                                 |
+| 3    | Something waits for the user's approval, and nothing was written. JSON on stdout says what. |
 
 ### task create
 
@@ -111,7 +111,13 @@ prints `{"issue": "gh://o/r#12", "url": "https://..."}`.
 Without one it files nothing, exits 3 and prints:
 
 ```json
-{"allow": {"path": "/Users/me/git/owner/repo", "tracker": "gh://owner/repo", "visibility": "public"}}
+{
+  "allow": {
+    "path": "/Users/me/git/owner/repo",
+    "tracker": "gh://owner/repo",
+    "visibility": "public"
+  }
+}
 ```
 
 `tracker` is the proposal: the closest `issue_tracker`, else
@@ -146,11 +152,11 @@ public for `--to`.
 A link line that names an issue in a tracker that is not public is never
 written into an issue in a public tracker. `task mirror` therefore writes:
 
-| Original | Copy | `Mirrors:` in the copy | `Mirrored-by:` in the original |
-| --- | --- | --- | --- |
-| public | any | yes | when the original's tracker is on the allowlist and the copy is public |
-| not public | not public | yes | when the original's tracker is on the allowlist |
-| not public | public | no | yes; the original's tracker must be on the allowlist, else exit 2 |
+| Original   | Copy       | `Mirrors:` in the copy | `Mirrored-by:` in the original                                         |
+| ---------- | ---------- | ---------------------- | ---------------------------------------------------------------------- |
+| public     | any        | yes                    | when the original's tracker is on the allowlist and the copy is public |
+| not public | not public | yes                    | when the original's tracker is on the allowlist                        |
+| not public | public     | no                     | yes; the original's tracker must be on the allowlist, else exit 2      |
 
 `task` files the copy first and edits the original second. When the copy has
 a `Mirrors:` line, a failed edit leaves a correct pair: `task` warns on
@@ -225,8 +231,14 @@ changes nothing on it:
 It prints:
 
 ```json
-{"checked": 7, "closed": ["gh://..."], "skipped": ["gh://..."],
- "mismatched": [{"issue": "gh://...", "problem": "reopened after task closed it"}]}
+{
+  "checked": 7,
+  "closed": ["gh://..."],
+  "skipped": ["gh://..."],
+  "mismatched": [
+    { "issue": "gh://...", "problem": "reopened after task closed it" }
+  ]
+}
 ```
 
 The skill shows every `mismatched` entry to the user.
@@ -290,7 +302,7 @@ technical-writer skills do.
 
 ## Delivery
 
-Two pull requests: tasks 0.2.0 first, then dialogue 0.19.0, which needs
+Two pull requests: tasks 0.2.0 first, then the next dialogue release, which needs
 `task` 0.2.0 on `PATH`.
 
 ## Left to the builder
