@@ -3,6 +3,9 @@
 import re
 
 
+ISSUE = re.compile(r'(?:gh|glab)://[^\s#]+#[1-9][0-9]*')
+
+
 def order(identifier):
     return tuple(int(part) for part in identifier.split('.'))
 
@@ -20,6 +23,8 @@ def validate_threads(data):
         for field in ('title', 'body', 'context'):
             if not isinstance(item.get(field), str):
                 raise ValueError(f'invalid thread {field}')
+        if 'issue' in item and not (isinstance(item['issue'], str) and ISSUE.fullmatch(item['issue'])):
+            raise ValueError('invalid thread issue')
         related = item.get('related', '')
         if not isinstance(related, str) or (related and (related not in records or order(related) >= order(identifier))):
             raise ValueError('invalid related thread')
@@ -121,6 +126,8 @@ def reopen(data, identifier):
 def show(data, identifier, details=True):
     item = record(data, identifier)
     lines = ['---', '', f'### {identifier}/ {item["title"]}']
+    if item.get('issue'):
+        lines.extend(['', 'Issue: ' + item['issue']])
     if item.get('related'):
         lines.extend(['', f'Related: {item["related"]}/'])
     if item['status'] == 'closed':
@@ -137,6 +144,34 @@ def show(data, identifier, details=True):
         if item['body']:
             lines.extend(['', item['body']])
     return '\n'.join(lines)
+
+
+def task_text(data, identifier, letter, session):
+    """The title and body of the issue for an open thread that has none yet, with the chosen option when given."""
+    item = record(data, identifier)
+    if item['status'] != 'open':
+        raise ValueError('thread must be open')
+    if item.get('issue'):
+        raise ValueError(f'thread {identifier} is already filed as {item["issue"]}')
+    live = {key: value for key, value in item['options'].items() if value['status'] == 'live'}
+    if letter and letter not in live:
+        raise ValueError('option is not live')
+    parts = [item['body']] if item['body'] else []
+    if item['context']:
+        parts.append('Context: ' + item['context'])
+    if live:
+        parts.append('Options:\n\n' + '\n'.join(
+            f'- {key}/ ' + ('(recommended) ' if value.get('recommended') else '') + value['text']
+            for key, value in live.items()))
+    if letter:
+        parts.append(f'Chosen: {letter}/ {live[letter]["text"]}')
+    parts.append(f'From dialogue session {session}, thread {identifier}.')
+    return item['title'], '\n\n'.join(parts) + '\n'
+
+
+def filed(data, identifier, issue):
+    record(data, identifier)['issue'] = issue
+    return show(data, identifier)
 
 
 def outcome(item, identifier):
@@ -220,7 +255,8 @@ def mutate(data, args):
     if not option or option['status'] != 'live':
         raise ValueError('option is not live')
     if op == 'choose':
-        why = (args.why or '').strip()
+        # thread task ID LETTER reaches here without --why: no reason.
+        why = (getattr(args, 'why', '') or '').strip()
         if '\n' in why:
             raise ValueError('why must be a single line')
         # The reason belongs to this choice: a second choice after a reopen replaces the first one's.

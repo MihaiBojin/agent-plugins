@@ -4,7 +4,10 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 from state import Store, state_root
@@ -92,6 +95,27 @@ def record(store, data, args):
     return f'Recorded: {decision_log.write(directory, store.session, args.id, data["threads"][args.id], args.letter)}'
 
 
+def file_task(title, text):
+    """File one issue through the tasks plugin's CLI, in the tracker approved for this checkout. Returns its URI."""
+    task = shutil.which('task')
+    if not task:
+        raise ValueError('task is not on PATH; install the tasks plugin: claude plugin install tasks@mihaibojin')
+    with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='', suffix='.md') as file:
+        file.write(text)
+        file.flush()
+        done = subprocess.run([task, 'create', '--repo', os.getcwd(), '--title', title, '--body-file', file.name],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if done.returncode == 3:
+        raise ValueError(f'no tracker is approved for this checkout: {done.stdout.strip()}\n'
+                         'Approve one through /tasks:task, then repeat the marker. Nothing was filed.')
+    if done.returncode:
+        raise ValueError(f'task create failed: {done.stderr.strip() or done.stdout.strip()}')
+    try:
+        return json.loads(done.stdout)['issue']
+    except (ValueError, KeyError, TypeError) as error:
+        raise ValueError(f'task create did not print an issue: {done.stdout.strip()}') from error
+
+
 def parser():
     result = argparse.ArgumentParser(description='Keep one client session\'s threads and print the policy that .dialogue.toml configures.')
     result.add_argument('--client', choices=('codex', 'claude'), required=True)
@@ -122,6 +146,9 @@ def parser():
         if name == 'choose':
             op.add_argument('--why', action='store_true',
                             help="Read the reason from stdin: the text after the user's why:, as typed. Never a reason the user did not give.")
+    task = commands.add_parser('task', help='File an open thread as an issue; with a letter, also choose that option.')
+    task.add_argument('id')
+    task.add_argument('letter', nargs='?')
     listing = commands.add_parser('list')
     listing.add_argument('--details', action='store_true')
     commands.add_parser('export')
@@ -155,6 +182,13 @@ def main(args):
         args.why = sys.stdin.read().strip()
         if not args.why:
             raise ValueError('--why read no reason from stdin')
+    if args.operation == 'task':
+        issue = file_task(*threads.task_text(store.read(), args.id, args.letter, store.session))
+        store.change(lambda data: threads.filed(data, args.id, issue))
+        print(f'Filed: {issue}')
+        if not args.letter:
+            return
+        args.operation = 'choose'
     if args.operation in ('open', 'close', 'reopen', 'focus', 'update', 'option', 'choose', 'reject'):
         data, output = store.change(lambda data: threads.mutate(data, args))
         print(output)

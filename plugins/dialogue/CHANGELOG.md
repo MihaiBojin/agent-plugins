@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.20.0 - 2026-11-30
+## 0.21.0 - 2026-12-05
 
 ### Added
 
@@ -12,7 +12,7 @@ The reason is the text the user wrote after `why:`, as written, and nothing else
 
 A second choice after a reopen replaces the reason; it never keeps the reason for the earlier choice. The settled list in the SessionStart hook does not carry the reason, so that 10 long reasons cannot push the threads part past Claude Code's 10,000-character limit. An answer in words, such as `6/ use JSON because nothing else reads it`, stays with the existing rule for prose answers; only a choice marker with a `why:` gets a reason.
 
-## 0.19.2 - 2026-11-30
+## 0.20.1 - 2026-12-05
 
 ### Fixed
 
@@ -21,6 +21,16 @@ A decision record marks an option that the agent recommended and the user did no
 ### Choices
 
 The mark uses the form that the thread display already prints, `(recommended) TEXT`, so one string means one thing in both places. A chosen option is never an `alt:` line, so a record whose recommendation won has no mark and stays as it was. The record does not add a reason line for the choice: `thread choose` takes no reason today, and adding one is a separate change.
+
+## 0.20.0 - 2026-12-05
+
+### Added
+
+`thread task ID` files an open thread as an issue through the `task` CLI of the tasks plugin, in the tracker approved for the checkout. The issue holds the thread's body, context and live options. `thread task ID LETTER` adds the chosen option and then chooses it. The markers are `5#`, and `5#a` or `5a#` for the choice.
+
+A filed thread shows `Issue: gh://owner/repo#N` under its title, and its decision record carries `issue-key`.
+
+When `task` is missing, fails, or reports that no tracker is approved for the checkout, dialogue saves nothing and records no choice.
 
 ## 0.19.1 - 2026-11-30
 

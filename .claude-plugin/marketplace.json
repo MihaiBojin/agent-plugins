@@ -54,7 +54,7 @@
       "name": "dialogue",
       "source": "./plugins/dialogue",
       "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "author": {
         "name": "Mihai Bojin"
       },
@@ -100,8 +100,8 @@
     {
       "name": "tasks",
       "source": "./plugins/tasks",
-      "description": "Files an issue in the tracker that .toolfile names, and keeps internal tasks out of public trackers",
-      "version": "0.1.0",
+      "description": "Files an issue in the tracker you approved for the checkout, mirrors it into another tracker, and syncs the two",
+      "version": "0.2.0",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"
