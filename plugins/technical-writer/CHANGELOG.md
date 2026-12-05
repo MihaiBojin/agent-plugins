@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 - 2026-12-05
+
+### Changed
+
+Every skill and agent checks its prose for the patterns that mark text as machine-written. The `human_voice` rule in `write-technical-prose` names the five that most often survive an edit: a contrast with something nobody claimed, a one-line closer, an em dash or en dash in prose, a forced list of three and a bold label on every item, plus the words that models overuse. `self_edit` reads the vendored humanizer and edits the draft against its 26 patterns, and the `pr-description` agent runs it as an eighth check. A timeline line puts a colon after the time. The vendored humanizer is version 4.0.0.
+
+### Choices
+
+Prose drops the em dash, which 0.1.0 allowed because Google's courses do. The humanizer counts the dash among the five tells that most often survive an edit, and a comma, a colon or a full stop does the same work. A tell is fixed by cutting it or stating the plain claim, never by a new fact, because humanizer 4.0.0 asks for a specific detail where the text is generic, and the skill takes facts only from the source. An inference label and a `[Missing: what is needed]` marker are exempt, though the humanizer lists "likely" as a tell.
+
 ## 0.6.1 - 2026-11-30
 
 ### Fixed

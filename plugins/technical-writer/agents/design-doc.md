@@ -51,7 +51,9 @@ stays without one: name the gap and never invent the reason.
 3. In `draft` mode, write the document in the genre's shape. Write a section
    only from the brief and from the files you read. A section with nothing
    behind it holds one line that says what is missing.
-4. Run the skill's `self_edit` rule on the text, once.
+4. Run the skill's `self_edit` rule on the text, once. The humanizer that it
+   names is
+   `${CLAUDE_PLUGIN_ROOT}/skills/write-project-readme/references/humanizer.md`.
 
 ## What you return
 
