@@ -195,7 +195,10 @@ each issue once in a run, so a loop of links ends where it began. An issue
 that `task` cannot read is listed under `skipped`.
 
 A pair is known from either side: the copy's `Mirrors:` line or the
-original's `Mirrored-by:` line. After the walk, `task` closes each open copy
+original's `Mirrored-by:` line. A `Mirrored-by:` line that the copy does not
+confirm counts only when the host reports the original's tracker as private
+or internal. Anybody can file a public issue that claims a copy, and such a
+claim must not close the issue it names. After the walk, `task` closes each open copy
 whose every original was read and is closed, and whose tracker is on the
 checkout's allowlist. It repeats this until nothing changes, so a
 chain of copies closes in one run. `task sync` never reopens an issue.
