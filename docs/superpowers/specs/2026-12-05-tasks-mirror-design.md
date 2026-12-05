@@ -1,0 +1,265 @@
+# tasks 0.2.0: one destination, mirrors and sync
+
+`task create` files one issue in one tracker that the user approved for the
+checkout. `task mirror` files a linked copy of an existing issue in another
+approved tracker, and `task sync` closes copies whose originals are closed.
+The dialogue plugin files a thread as a task with the marker `5#`.
+
+## Why
+
+- One call files one issue. A call that files two can fail between them and
+  leave a public copy that nothing reports.
+- A committed `.toolfile`, or text an agent was tricked into following, must
+  not be able to send issues to a tracker the user never approved.
+- A task in one tracker often needs a second issue elsewhere: a short public
+  issue for the world to watch, or a copy of somebody's public issue in the
+  user's own tracker. Either side may be public or private.
+
+## Goals
+
+- `task create` has one destination for each checkout.
+- Every tracker that `task` writes to is on a per-machine allowlist that only
+  the user can extend.
+- Mirrored issues name each other in their bodies, and `task sync` follows
+  those names.
+- One function reads an issue, one reads a body file, and one module reads
+  and writes the link lines.
+
+## Non-goals
+
+- Syncing titles, bodies or comments.
+- Reopening a copy.
+- A scheduled sync. `task sync` runs when asked.
+- A private variant of the dialogue marker.
+
+## Anti-goals
+
+- `task` writing the allowlist, by any command or flag.
+- A prompt on every filing. The user approves a tracker once for a checkout.
+
+## Approaches
+
+| Approach | Trade-off | Chosen |
+| --- | --- | --- |
+| Allowlist file in the harness directory, read-only to `task` | The harness already asks before an edit there, so the edit is the approval | Yes (14a) |
+| Plugin `userConfig` | An executable in `bin/` cannot read it | No |
+| `task allow` command | An agent that can run `task create` can run it too | No |
+| First approval records the destination | Covers a private destination for a repository whose `.toolfile` names a public tracker | Yes (15a) |
+| Destination always from `.toolfile` | No private task for such a repository | No |
+| Sync covers the open or closed state | Code cannot rewrite a summary, and comments would carry private text | Yes (16a) |
+| `task sync` on demand, no local state | Runs from any machine; nothing to install | Yes (17a) |
+
+## The allowlist
+
+`task` reads `~/.claude/tasks.toml` and `$CODEX_HOME/tasks.toml` (`~/.codex`
+when `CODEX_HOME` is unset). It never writes either file. A missing file is
+empty.
+
+```toml
+["/Users/me/git/owner/repo"]
+tracker = "gh://owner/private-tasks"
+mirrors = ["gh://owner/repo"]
+```
+
+- The table name is the checkout key: the root of the main checkout around
+  `--repo`, so linked worktrees share one entry. Outside a repository the key
+  is the resolved `--repo` directory.
+- `tracker` is where `task create` files.
+- `mirrors` lists the other trackers that `task mirror` and `task sync` may
+  write to. It is optional.
+- An entry in either file counts. `mirrors` from both files are joined. Two
+  different `tracker` values for one key exit 2 and name both files.
+- A value that is not a tracker URI exits 2 and names the file.
+
+The agent adds an entry with its Edit tool, in the file of the harness it
+runs in, after the user approves. Claude Code asks the user before an Edit or
+a Write under `~/.claude` in its default and acceptEdits modes, an allow rule
+cannot pre-approve it, and its sandbox blocks a Bash write there.
+
+Known limits: `bypassPermissions` mode does not ask, a Bash write without the
+sandbox passes through the ordinary Bash permission, and nobody has confirmed
+that Codex guards `$CODEX_HOME` the same way.
+
+A command that finds no entry for the checkout files nothing, exits 3 and
+prints the `allow` proposal that `task create` describes below. This holds
+for `create`, `mirror` and `sync`.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `task create --repo PATH --title T --body-file F` | Files one issue in the checkout's `tracker`. |
+| `task mirror --repo PATH ISSUE --to TRACKER --body-file F [--title T] [--yes]` | Files a copy of `ISSUE` in `TRACKER` and links the two. |
+| `task sync --repo PATH [ISSUE]` | Closes open copies whose originals are closed. |
+| `task lint` | Warns when `~/.toolfile` sets `issue_tracker`. |
+
+`--internal`, `--public-title`, `--public-body-file` and `task onboard` do not
+exist. `internal_issue_tracker` stays a toolfile key: it is one source of the
+tracker that `task` proposes.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Done. JSON on stdout. |
+| 2 | Refused or failed. The reason is on stderr. |
+| 3 | Something waits for the user's approval, and nothing was written. JSON on stdout says what. |
+
+### task create
+
+With an entry for the checkout, `task create` files in its `tracker` and
+prints `{"issue": "gh://o/r#12", "url": "https://..."}`.
+
+Without one it files nothing, exits 3 and prints:
+
+```json
+{"allow": {"path": "/Users/me/git/owner/repo", "tracker": "gh://owner/repo", "visibility": "public"}}
+```
+
+`tracker` is the proposal: the closest `issue_tracker`, else
+`internal_issue_tracker`, else the tracker of the `origin` remote, else
+`null`. A `null` proposal still exits 3, and the user names a tracker. `visibility` is what the host reports for it, or `null` when the host
+does not answer. The skill shows both to the user, who approves the proposal
+or names another tracker. A later change to `.toolfile` does not move the
+destination.
+
+`task` runs no privacy check of its own on the destination. The visibility in
+the proposal is what the user approves.
+
+### task mirror
+
+`ISSUE` is the original, such as `gh://owner/repo#12`. `--to` must be the
+checkout's `tracker` or one of its `mirrors`. When it is neither, `task`
+exits 3 with `{"allow": {"path": ..., "mirror": "gh://...", "visibility": ...}}`.
+`--to` equal to the original's tracker exits 2. So does an original that
+already has a `Mirrored-by` line in the `--to` tracker: the copy exists.
+
+`--title` defaults to the original's title. The skill decides what the body
+holds: all the detail, or a short summary.
+
+When the host reports the original's tracker as anything but `public` and
+reports `--to` as `public`, the copy needs approval. Without `--yes`, `task`
+exits 3 with `{"approval": {"tracker": ..., "title": ..., "body": ...}}`.
+`body` is the exact text that `task` will file.
+`[tasks] confirm_public_copy = false` in `~/.toolfile` skips this approval.
+A visibility lookup that fails counts as not public for the original and as
+public for `--to`.
+
+A link line that names an issue in a tracker that is not public is never
+written into an issue in a public tracker. `task mirror` therefore writes:
+
+| Original | Copy | `Mirrors:` in the copy | `Mirrored-by:` in the original |
+| --- | --- | --- | --- |
+| public | any | yes | when the original's tracker is on the allowlist and the copy is public |
+| not public | not public | yes | when the original's tracker is on the allowlist |
+| not public | public | no | yes; the original's tracker must be on the allowlist, else exit 2 |
+
+`task` files the copy first and edits the original second. When the copy has
+a `Mirrors:` line, a failed edit leaves a correct pair: `task` warns on
+stderr, exits 0 and prints the copy with `"mirrored_by": false`. When the
+copy has no `Mirrors:` line, a failed edit exits 2, and the JSON names the
+copy and the line to add to the original by hand.
+
+Without a `Mirrored-by:` line on the original, `task` cannot see an earlier
+copy, and a second `task mirror` files a second one.
+
+### Link lines
+
+The link lines are the first lines of an issue body, up to the first blank
+line. Each is `Mirrors: URI` or `Mirrored-by: URI`. A body can hold several of
+each. A URI has the form `gh://owner/repo#N` or `glab://group/project#N`,
+which neither host turns into a link.
+
+`lib/links.py` holds the two functions that touch them:
+
+- `parse(body) -> (mirrors, mirrored_by)`, two lists of URIs.
+- `add(body, name, uri) -> body`, which leaves a body that already has the
+  line unchanged.
+
+### task sync
+
+With `ISSUE`, the walk starts at that issue. Without it, the walk starts at
+every open issue that carries a link line, in the checkout's `tracker` and
+`mirrors`.
+
+The walk follows both kinds of link line from each issue it reads. It reads
+each issue once in a run, so a loop of links ends where it began. An issue
+that `task` cannot read is listed under `skipped`.
+
+A pair is known from either side: the copy's `Mirrors:` line or the
+original's `Mirrored-by:` line. After the walk, `task` closes each open copy
+whose every original was read and is closed, and whose tracker is on the
+checkout's allowlist. It repeats this until nothing changes, so a
+chain of copies closes in one run. Each closed copy gets the comment
+`Closed because gh://owner/repo#12 is closed.` `task sync` never reopens an
+issue.
+
+It prints `{"checked": 7, "closed": ["gh://..."], "skipped": ["gh://..."]}`.
+
+A walk that starts at a public issue with no link line finds nothing: its
+pair is named only on the private side. `task sync` ignores the
+`Public issue:` line that 0.1.0 wrote.
+
+## Shared code
+
+- `hosts.issue(tracker, number) -> {"title", "body", "state"}` is the only
+  function that reads an issue. `mirror` and `sync` call it. `state` is `open`
+  or `closed`.
+- `hosts.run` passes no stdin and stops a `gh` or `glab` call after 60
+  seconds with a `HostError`.
+- `cli.body(path)` is the only function that reads a body file. It keeps the
+  bytes: no line-ending translation. `hosts.create` and the body edit write
+  the temporary file the same way.
+- `lib/allowlist.py` reads the two files and answers for one checkout key.
+
+## The skill and the sync agent
+
+The `/tasks:task` skill:
+
+- shows the `allow` proposal with its visibility, and adds the entry with the
+  Edit tool once the user answers;
+- shows the `approval` draft together with its target tracker;
+- for a public copy of a private task, writes a short title and two or three
+  sentences with no internal detail;
+- starts `task sync --repo PATH` through the `tasks:sync` agent and does not
+  wait for it;
+- before it closes or reopens an issue, or reports an issue's state as fact,
+  waits for a running sync, and after it closes an issue runs
+  `task sync --repo PATH ISSUE` and waits for the result.
+
+`agents/sync.md` defines the `tasks:sync` agent. It runs `task sync` and
+reports the closed and skipped issues. In Codex the skill calls `spawn_agent`
+and tells the new agent to take the role in that file, as the
+technical-writer skills do.
+
+## dialogue
+
+- `5#` runs `thread task 5`. `5#a` runs `thread task 5 a`.
+- `thread task ID [LETTER]` takes an open thread that has no issue yet. It
+  writes the thread's title, body, context, live options, the session ID and
+  the thread ID to a temporary file. With `LETTER` it adds the chosen option. It then runs
+  `task create --repo CWD --title TITLE --body-file FILE`.
+- Exit 0: dialogue saves the `issue` on the thread. With `LETTER` it then
+  records the choice exactly as `thread choose` does.
+- Exit 3: dialogue prints the JSON and says to approve the destination
+  through `/tasks:task`, then to repeat the marker. It saves nothing and
+  records no choice.
+- Any other exit, or no `task` on `PATH`: dialogue prints the reason and
+  saves nothing.
+- A thread with an issue shows its key under the title in `thread show`,
+  `thread list --details` and `thread export`. A filed thread without a
+  choice stays open.
+- `decision_log.write` adds `issue-key: gh://owner/repo#12` to the front
+  matter of a decision whose thread has an issue. It replaces an `issue-key`
+  line that is already there.
+
+## Delivery
+
+Two pull requests: tasks 0.2.0 first, then dialogue 0.19.0, which needs
+`task` 0.2.0 on `PATH`.
+
+## Left to the builder
+
+- The `gh` and `glab` calls for reading, editing, closing, commenting and
+  listing issues, each pinned to `github.com` or `gitlab.com`.
+- How `task sync` finds open issues with a link line: a host search, or a
+  listing filtered in code.
+- The wording of messages and of the skill.
