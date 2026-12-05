@@ -190,6 +190,98 @@ class DialogueTest(unittest.TestCase):
         self.assertIn('Not recorded: cannot read', self.run_cli('thread', 'choose', '2', 'a', cwd=repo).stdout)
         self.assertEqual(self.state()['threads']['2']['status'], 'closed')
 
+    def fake_task(self, code=0, stdout='{"issue": "gh://o/r#7", "url": "https://github.com/o/r/issues/7"}', stderr=''):
+        """Put a fake task on PATH. It logs its arguments and the body file, then answers as told."""
+        bin_dir = Path(self.tmp.name) / 'bin'
+        bin_dir.mkdir(exist_ok=True)
+        self.task_log = Path(self.tmp.name) / 'task.jsonl'
+        script = bin_dir / 'task'
+        script.write_text(
+            f'#!{sys.executable}\nimport json, sys\nfrom pathlib import Path\nargs = sys.argv[1:]\n'
+            f'body = Path(args[args.index("--body-file") + 1]).read_text()\n'
+            f'open({str(self.task_log)!r}, "a").write(json.dumps({{"args": args, "body": body}}) + "\\n")\n'
+            f'sys.stdout.write({stdout!r})\nsys.stderr.write({stderr!r})\nsys.exit({code})\n')
+        script.chmod(0o755)
+        self.env['PATH'] = f'{bin_dir}{os.pathsep}{os.environ["PATH"]}'
+
+    def task_calls(self):
+        return [json.loads(line) for line in self.task_log.read_text().splitlines()] if self.task_log.exists() else []
+
+    def test_a_thread_is_filed_as_a_task_and_stays_open(self):
+        self.fake_task()
+        self.run_cli('thread', 'open', 'Storage: JSON or SQLite?', '--body', 'SQLite needs a migration.',
+                     '--context', 'lib/store.py')
+        self.run_cli('thread', 'option', '1', 'Use JSON', '--recommended')
+        self.run_cli('thread', 'option', '1', 'Use SQLite')
+        self.run_cli('thread', 'option', '1', 'Use TOML')
+        self.run_cli('thread', 'reject', '1', 'c')
+        self.assertEqual(self.run_cli('thread', 'task', '1').stdout, 'Filed: gh://o/r#7\n')
+        [call] = self.task_calls()
+        self.assertEqual(call['args'][:5], ['create', '--repo', str(self.work.resolve()), '--title',
+                                            'Storage: JSON or SQLite?'])
+        self.assertEqual(call['body'], (
+            'SQLite needs a migration.\n\nContext: lib/store.py\n\nOptions:\n\n'
+            '- a/ (recommended) Use JSON\n- b/ Use SQLite\n\nFrom dialogue session a, thread 1.\n'))
+        self.assertEqual((self.state()['threads']['1']['status'], self.state()['threads']['1']['issue']),
+                         ('open', 'gh://o/r#7'))
+        for args in (('thread', 'show', '1'), ('thread', 'list'), ('thread', 'export')):
+            self.assertIn('### 1/ Storage: JSON or SQLite?\n\nIssue: gh://o/r#7', self.run_cli(*args).stdout)
+        again = self.run_cli('thread', 'task', '1', ok=False)
+        self.assertIn('already filed as gh://o/r#7', again.stderr)
+        self.assertEqual(len(self.task_calls()), 1)
+
+    def test_a_thread_filed_with_a_letter_records_the_choice_and_the_issue_key(self):
+        self.fake_task()
+        repo = self.work / 'repo'
+        repo.mkdir()
+        subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+        self.configure(enabled=True, decisions=True)
+        self.run_cli('thread', 'open', 'Storage')
+        self.run_cli('thread', 'option', '1', 'Use JSON')
+        self.run_cli('thread', 'option', '1', 'Use SQLite')
+        output = self.run_cli('thread', 'task', '1', 'b', cwd=repo).stdout
+        self.assertTrue(output.startswith('Filed: gh://o/r#7\nClosed: 1/'), output)
+        self.assertIn('Chosen: b/ Use SQLite\n\nFrom dialogue session a, thread 1.\n', self.task_calls()[0]['body'])
+        thread = self.state()['threads']['1']
+        self.assertEqual((thread['status'], thread['options']['b']['status']), ('closed', 'chosen'))
+        [path] = (repo / '.decisions').glob('*/a/001-storage.md')
+        self.assertTrue(path.read_text().startswith(f'---\nref: {path.parts[-3]}/a/001\nissue-key: gh://o/r#7\n---\n'))
+        path.write_text(path.read_text().replace('issue-key: gh://o/r#7', 'issue-key: old\nowner: me'))
+        self.run_cli('thread', 'reopen', '1')
+        self.run_cli('thread', 'option', '1', 'Use TOML')
+        self.run_cli('thread', 'choose', '1', 'c', cwd=repo)
+        self.assertTrue(path.read_text().startswith(
+            f'---\nref: {path.parts[-3]}/a/001\nissue-key: gh://o/r#7\nowner: me\n---\n'))
+
+    def test_a_task_that_is_not_filed_saves_nothing_and_records_no_choice(self):
+        self.run_cli('thread', 'open', 'Storage')
+        self.run_cli('thread', 'option', '1', 'Use JSON')
+        before = self.session_path().read_bytes()
+        self.fake_task(code=3, stdout='{"allow": {"path": "/x", "tracker": null, "visibility": null}}')
+        waiting = self.run_cli('thread', 'task', '1', 'a', ok=False)
+        self.assertIn('{"allow": {"path": "/x"', waiting.stderr)
+        self.assertIn('/tasks:task', waiting.stderr)
+        self.fake_task(code=2, stderr='task: gh is not installed or not on PATH\n')
+        self.assertIn('gh is not installed', self.run_cli('thread', 'task', '1', ok=False).stderr)
+        self.fake_task(code=0, stdout='not json')
+        self.assertIn('did not print an issue', self.run_cli('thread', 'task', '1', ok=False).stderr)
+        self.assertEqual(len(self.task_calls()), 3)
+        self.assertIn('option is not live', self.run_cli('thread', 'task', '1', 'z', ok=False).stderr)
+        self.env['PATH'] = str(Path(self.tmp.name) / 'empty')
+        self.assertIn('tasks@mihaibojin', self.run_cli('thread', 'task', '1', ok=False).stderr)
+        self.assertEqual(len(self.task_calls()), 3)
+        self.assertEqual(self.session_path().read_bytes(), before)
+        self.env['PATH'] = os.environ['PATH']
+        self.run_cli('thread', 'close', '1')
+        self.assertIn('thread must be open', self.run_cli('thread', 'task', '1', ok=False).stderr)
+
+    def test_a_saved_issue_that_is_not_an_issue_uri_is_corruption(self):
+        self.run_cli('thread', 'open', 'Storage')
+        state = self.state()
+        state['threads']['1']['issue'] = 'https://example.com/1'
+        self.session_path().write_text(json.dumps(state))
+        self.assertIn('invalid thread issue', self.run_cli('thread', 'list', ok=False).stderr)
+
     def test_a_resumed_session_sees_the_last_settled_decisions(self):
         self.run_cli('thread', 'open', 'Duplicates')
         self.run_cli('thread', 'open', 'Blank rows')

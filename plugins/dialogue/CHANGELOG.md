@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0 - 2026-12-05
+
+### Added
+
+`thread task ID` files an open thread as an issue through the `task` CLI of the tasks plugin, in the tracker approved for the checkout. The issue holds the thread's body, context and live options. `thread task ID LETTER` adds the chosen option and then chooses it. The markers are `5#`, and `5#a` or `5a#` for the choice.
+
+A filed thread shows `Issue: gh://owner/repo#N` under its title, and its decision record carries `issue-key`.
+
+When `task` is missing, fails, or reports that no tracker is approved for the checkout, dialogue saves nothing and records no choice.
+
 ## 0.19.1 - 2026-11-30
 
 ### Added

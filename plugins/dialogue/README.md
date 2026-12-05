@@ -111,6 +111,8 @@ You answer with markers at the start of a line:
 | `6/ text`    | Answer 6/ in words                                 |
 | `6/`         | Reopen 6/ and show its saved context               |
 | `6/$`        | Close 6/                                           |
+| `6#`         | File 6/ as an issue; the thread stays open         |
+| `6#a`, `6a#` | File 6/ with the choice, then choose option a      |
 | `=/`         | Go through the open threads one at a time          |
 | `=//`        | Show every open thread with its options            |
 
