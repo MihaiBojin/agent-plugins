@@ -16,7 +16,7 @@ import trackers
 import userfile
 
 SIGNATURE = 'by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks)'
-WORDS = ('love', 'care', 'caffeine', 'mild stubbornness')
+WORDS = ('care', 'patience', 'caffeine', 'mild stubbornness')
 CLOSED_TO_OUTSIDERS = ('private', 'internal')
 
 
@@ -167,7 +167,7 @@ def close(copy, named):
     """Say why on the issue, signed, then close it."""
     reason = ', '.join(trackers.ref(*original, copy[0]) for original in named) or 'the issue this one mirrors'
     word = WORDS[copy[1] % len(WORDS)]
-    hosts.comment(*copy, f'Closing because {reason} is closed.\n\nProcessed with {word} {SIGNATURE}.')
+    hosts.comment(*copy, f'Closing because {reason} is closed.\n\n<sub>Processed with {word} {SIGNATURE}.</sub>')
     hosts.close(*copy)
 
 

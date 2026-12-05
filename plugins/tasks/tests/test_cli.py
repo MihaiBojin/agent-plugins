@@ -337,7 +337,7 @@ class SyncTest(CliCase):
         self.assertEqual((repo, number), ('me/notes', 12))
         self.assertEqual(text.splitlines()[0], 'Closing because o/r#40 is closed.')
         self.assertIn(SIGNATURE, text)
-        self.assertRegex(text, r'Processed with [a-z ]+ by \[tasks\]')
+        self.assertRegex(text, r'<sub>Processed with (care|patience|caffeine|mild stubbornness) by \[tasks\]\(\S+\)\.</sub>$')
 
     def test_pair_known_only_from_mirrored_by_closes_without_naming_the_private_issue(self):
         self.reply(**{'gh issue view me/notes#12': issue('Mirrored-by: o/r#40\n\ndetail', 'CLOSED'),

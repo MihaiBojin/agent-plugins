@@ -83,7 +83,7 @@ copy whose originals are all closed, after it posts a comment that says why:
 ```markdown
 Closing because owner/private-tasks#12 is closed.
 
-Processed with love by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks).
+<sub>Processed with care by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks).</sub>
 ```
 
 Without an issue, the walk starts at every issue with a link line among the most recently updated issues of the

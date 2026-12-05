@@ -223,11 +223,12 @@ Before `task` changes the state of an issue it posts a comment on that issue:
 ```markdown
 Closing because owner/repo#12 is closed.
 
-Processed with love by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks).
+<sub>Processed with care by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks).</sub>
 ```
 
-The word after "with" comes from a short list (love, care, caffeine, mild
-stubbornness), picked by the issue number. The link is the signature: a
+The word after "with" comes from a short list (care, patience, caffeine, mild
+stubbornness), picked by the issue number. `<sub>` renders the line as small
+text on GitHub and GitLab. The link is the signature: a
 comment that holds it is a record that `task` closed the issue.
 
 `task sync` reports a pair whose states do not match what it expects, and
