@@ -41,10 +41,12 @@ def write(directory, session, identifier, item, letter):
     """Write or rewrite the record of one thread, and return its path relative to the repository."""
     nnn = number(identifier)
     earlier = sorted(directory.glob(f'*/{session}/{nnn}-*.md'))
-    # A line someone added, such as issue-key, survives a second choice on the same thread.
+    # A line someone added survives a second choice on the same thread. The thread's issue sets issue-key.
     kept = [line for old in earlier[:1]
             for line in old.read_text(encoding='utf-8').split('\n---\n', 1)[0].splitlines()[1:]
-            if not line.startswith('ref:')]
+            if not line.startswith('ref:') and not (item.get('issue') and line.startswith('issue-key:'))]
+    if item.get('issue'):
+        kept.insert(0, 'issue-key: ' + item['issue'])
     day = earlier[0].parts[-3] if earlier else date.today().isoformat()
     path = directory / day / session / f'{nnn}-{slug(item["title"])}.md'
     path.parent.mkdir(parents=True, exist_ok=True)
