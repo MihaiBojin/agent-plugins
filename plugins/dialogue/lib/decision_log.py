@@ -29,7 +29,8 @@ def text(reference, item, letter):
     lost = [('(recommended) ' if option.get('recommended') else '') + option['text']
             for key, option in item['options'].items() if key != letter]
     lines = ['---', f'ref: {reference}', '---', '', f'# {item["title"]}', '',
-             f'a: {item["options"][letter]["text"]}', *(f'alt: {option}' for option in lost)]
+             f'a: {item["options"][letter]["text"]}', *([f'why: {item["why"]}'] if item.get('why') else []),
+             *(f'alt: {option}' for option in lost)]
     if item['context']:
         lines.extend(['', 'Context: ' + item['context']])
     if item['body']:

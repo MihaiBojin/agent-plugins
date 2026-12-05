@@ -119,6 +119,9 @@ def parser():
             op.add_argument('--recommended', action='store_true')
         if name in ('choose', 'reject'):
             op.add_argument('letter')
+        if name == 'choose':
+            op.add_argument('--why', action='store_true',
+                            help="Read the reason from stdin: the text after the user's why:, as typed. Never a reason the user did not give.")
     listing = commands.add_parser('list')
     listing.add_argument('--details', action='store_true')
     commands.add_parser('export')
@@ -147,6 +150,11 @@ def main(args):
     if args.command == 'render':
         print(render(store) or f'Dialogue is off here: no {config.NAME} with enabled = true from this directory upward.')
         return
+    if args.operation == 'choose' and args.why:
+        # stdin, not an argument: a shell would expand $VAR, quotes and backticks in the user's words.
+        args.why = sys.stdin.read().strip()
+        if not args.why:
+            raise ValueError('--why read no reason from stdin')
     if args.operation in ('open', 'close', 'reopen', 'focus', 'update', 'option', 'choose', 'reject'):
         data, output = store.change(lambda data: threads.mutate(data, args))
         print(output)
