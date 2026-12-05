@@ -1,5 +1,5 @@
-"""task: file an issue in the tracker that .toolfile names. Exit 0 filed, 1 no tracker set, 2 refused or failed,
-3 a public copy waits for approval."""
+"""task: file an issue in the tracker approved for this checkout, mirror an issue into another approved tracker,
+and close mirrors whose originals are closed. Exit 0 done, 2 refused or failed, 3 something waits for approval."""
 
 import argparse
 import json
@@ -9,9 +9,15 @@ import sys
 
 import toolfile
 
+import allowlist
 import hosts
+import links
 import trackers
 import userfile
+
+SIGNATURE = 'by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks)'
+WORDS = ('care', 'patience', 'caffeine', 'mild stubbornness')
+CLOSED_TO_OUTSIDERS = ('private', 'internal')
 
 
 class Stop(Exception):
@@ -25,110 +31,222 @@ def origin(repo):
     return None if found.returncode else found.stdout.strip()
 
 
-def check_internal(internal, project):
-    """Refuse an internal tracker that outsiders could read."""
-    if internal == project:
-        raise Stop(2, f'internal_issue_tracker {internal} is the project tracker; refusing to file internal detail there')
+def body(path):
+    """The text of a body file, with its line endings as they are."""
+    with open(path, encoding='utf-8', newline='') as file:
+        return file.read()
+
+
+def visibility(tracker, known={}):
+    """What the host reports, or None when it does not answer. One lookup for each tracker in a run."""
+    if tracker not in known:
+        try:
+            known[tracker] = hosts.visibility(tracker)
+        except hosts.HostError:
+            known[tracker] = None
+    return known[tracker]
+
+
+def uri(node):
+    return f'{node[0]}#{node[1]}'
+
+
+def proposal(repo):
+    """The tracker to propose for a checkout: issue_tracker, else internal_issue_tracker, else the origin's."""
+    found = trackers.default_tracker(toolfile.load(str(repo)), None)
+    remote = origin(repo)
+    if found or not remote:
+        return found
     try:
-        seen = hosts.visibility(internal)
-    except hosts.HostError as error:
-        raise Stop(2, f'cannot confirm that {internal} is private: {error}') from error
-    if seen not in ('private', 'internal'):
-        raise Stop(2, f'{internal} is {seen}; internal_issue_tracker must be private')
+        return trackers.from_remote(remote)
+    except ValueError:
+        return None  # a remote with no tracker to propose; the user names one
 
 
-def need(tracker, message):
-    if tracker is None:
-        raise Stop(1, message)
-    return tracker
+def entry(repo):
+    """The allowlist entry for the checkout. Without one, stop with the tracker to propose to the user."""
+    key = allowlist.key(repo)
+    found = allowlist.read(key, allowlist.files(Path.home()))
+    if found:
+        return key, found
+    proposed = proposal(repo)
+    raise Stop(3, f'no tracker is approved for {key}; add an entry to tasks.toml once the user approves one',
+               {'allow': {'path': key, 'tracker': proposed and str(proposed),
+                          'visibility': proposed and visibility(proposed)}})
 
 
-def internal_and_project(config, remote):
-    """The internal tracker, checked against the project tracker, and the project tracker or None."""
-    internal = need(trackers.internal_tracker(config),
-                    'internal_issue_tracker is not set; an internal task is never filed anywhere else')
-    try:
-        project = trackers.project_tracker(config, remote)
-    except trackers.UnsupportedHost:
-        project = None  # an origin on another host has no tracker to compare with; the visibility check still runs
-    check_internal(internal, project)
-    return internal, project
+def create(args, allowed):
+    issue, url = hosts.create(allowed.tracker, args.title, body(args.body_file))
+    return {'issue': issue, 'url': url}
 
 
-def onboard(args, config, remote):
-    public, number = trackers.parse_issue(args.issue)
-    internal, _ = internal_and_project(config, remote)
-    if public == internal:
-        raise Stop(2, f'{args.issue} is in the internal tracker; onboard takes a public issue')
-    seen = hosts.visibility(public)
-    if seen != 'public':
-        raise Stop(2, f'{public} is {seen}; onboard takes a public issue')
-    url = trackers.issue_url(public, number)
-    body = Path(args.body_file).read_text(encoding='utf-8')
-    issue, internal_url = hosts.create(internal, hosts.title(public, number), f'Public issue: {url}\n\n{body}')
-    return {'issue': issue, 'url': internal_url, 'public': {'issue': args.issue, 'url': url}}
-
-
-def create(args, config, user, remote):
-    body = Path(args.body_file).read_text(encoding='utf-8')
-    public_copy = args.public_title is not None or args.public_body_file is not None
-    if public_copy and not (args.internal and args.public_title and args.public_body_file):
-        raise Stop(2, '--public-title and --public-body-file go together, and only with --internal')
-    if not args.internal:
-        tracker = need(trackers.default_tracker(config, remote),
-                       'no tracker: set issue_tracker or internal_issue_tracker, or add an origin remote')
-        issue, url = hosts.create(tracker, args.title, body)
-        return {'issue': issue, 'url': url}
-    internal, project = internal_and_project(config, remote)
-    if not public_copy:
-        issue, url = hosts.create(internal, args.title, body)
-        return {'issue': issue, 'url': url}
-    project = need(project, 'a public copy needs issue_tracker or an origin remote')
-    public_body = Path(args.public_body_file).read_text(encoding='utf-8')
-    if userfile.confirm_public_copy(user) and not args.yes:
+def mirror(args, key, allowed):
+    original, number = trackers.parse_issue(args.issue)
+    to = trackers.parse(args.to)
+    if to == original:
+        raise Stop(2, f'{args.issue} is already in {to}')
+    if to not in allowed.allowed():
+        raise Stop(3, f'{to} is not approved for {key}; add it to mirrors in tasks.toml once the user approves it',
+                   {'allow': {'path': key, 'mirror': str(to), 'visibility': visibility(to)}})
+    source = hosts.issue(original, number)
+    for copy in links.parse(source['body'], original)[1]:
+        if copy[0] == to:
+            raise Stop(2, f'{args.issue} is already mirrored by {uri(copy)}')
+    # A public issue never names one that is not public. A visibility the host did not report allows neither line.
+    names_original = visibility(original) == 'public' or visibility(to) in CLOSED_TO_OUTSIDERS
+    names_copy = original in allowed.allowed() and (
+        visibility(original) in CLOSED_TO_OUTSIDERS or visibility(to) == 'public')
+    if not names_original and not names_copy:
+        raise Stop(2, f'cannot link {args.issue} and its copy in {to}: the copy must not name the original, and '
+                      f'the original cannot name the copy. Check the visibility of both trackers, and that '
+                      f'{original} is approved for {key}')
+    title = args.title or source['title']
+    text = body(args.body_file)
+    if names_original:
+        text = links.add(text, 'Mirrors', trackers.ref(original, number, to))
+    elif userfile.confirm_public_copy(userfile.read(Path.home())) and not args.yes:
         raise Stop(3, 'the public copy waits for approval; run again with --yes once it is approved',
-                   {'approval': {'tracker': str(project), 'title': args.public_title, 'body': public_body}})
-    public_issue, public_url = hosts.create(project, args.public_title, public_body)
-    public = {'issue': public_issue, 'url': public_url}
-    try:
-        issue, url = hosts.create(internal, args.title, f'Public issue: {public_url}\n\n{body}')
-    except hosts.HostError as error:
-        raise Stop(2, f'{error}; finish with: task onboard {public_issue}', {'public': public}) from error
-    return {'issue': issue, 'url': url, 'public': public}
+                   {'approval': {'tracker': str(to), 'title': title, 'body': text}})
+    issue, url = hosts.create(to, title, text)
+    out = {'issue': issue, 'url': url, 'mirrored_by': False}
+    if names_copy:
+        line = trackers.ref(to, trackers.parse_issue(issue)[1], original)
+        try:
+            fresh = hosts.issue(original, number)['body']  # the body may have changed since the first read
+            hosts.edit_body(original, number, links.add(fresh, 'Mirrored-by', line))
+            out['mirrored_by'] = True
+        except (hosts.HostError, OSError) as error:
+            if not names_original:
+                raise Stop(2, f'{error}; the copy is filed, add the line to {args.issue} by hand',
+                           {'issue': issue, 'url': url, 'add': f'Mirrored-by: {line}'}) from error
+            print(f'task: warning: {args.issue} does not name its copy: {error}', file=sys.stderr)
+    return out
+
+
+def walk(start):
+    """Read every issue reachable over link lines, once each. Returns the issues and the claims: for each copy
+    and original, who names the pair ('copy', 'original' or both)."""
+    seen, claims, queue = {}, {}, list(start)
+    while queue:
+        node = queue.pop(0)
+        if node in seen:
+            continue
+        try:
+            seen[node] = hosts.issue(*node)
+        except hosts.HostError:
+            seen[node] = None
+            continue
+        mirrors, mirrored_by = links.parse(seen[node]['body'], node[0])
+        for target in mirrors:
+            claims.setdefault(node, {}).setdefault(target, set()).add('copy')
+        for copy in mirrored_by:
+            claims.setdefault(copy, {}).setdefault(node, set()).add('original')
+        queue += mirrors + mirrored_by
+    return seen, claims
+
+
+def pairs(claims, allowed):
+    """The claims that task acts on, as {copy: {original: named in the copy}}. Anybody can write a link line in a
+    public tracker, so a claim counts only in a form that task mirror writes."""
+    kept = {}
+    for copy, targets in claims.items():
+        if copy[0] not in allowed:
+            continue
+        for original, sources in targets.items():
+            # The copy names the original, and is not a public issue naming one that is not public.
+            by_copy = 'copy' in sources and (
+                visibility(copy[0]) in CLOSED_TO_OUTSIDERS or visibility(original[0]) == 'public')
+            # The original names the copy, from an approved tracker that only the user's side can write to.
+            by_original = 'original' in sources and original[0] in allowed and visibility(original[0]) == 'private'
+            if by_copy or by_original:
+                kept.setdefault(copy, {})[original] = by_copy
+    return kept
+
+
+def close(copy, named):
+    """Say why on the issue, signed, then close it."""
+    reason = ', '.join(trackers.ref(*original, copy[0]) for original in named) or 'the issue this one mirrors'
+    word = WORDS[copy[1] % len(WORDS)]
+    hosts.comment(*copy, f'Closing because {reason} is closed.\n\n<sub>Processed with {word} {SIGNATURE}.</sub>')
+    hosts.close(*copy)
+
+
+def sync(args, allowed):
+    start, skipped = [], []
+    if args.issue:
+        start = [trackers.parse_issue(args.issue)]
+    for tracker in () if args.issue else allowed.allowed():
+        try:
+            start += [(tracker, number) for number in hosts.linked(tracker)]
+        except hosts.HostError:
+            skipped.append(str(tracker))
+    seen, claims = walk(start)
+    originals = pairs(claims, allowed.allowed())
+    state = {node: found['state'] for node, found in seen.items() if found}
+    closed, mismatched = [], {}
+    changed = True
+    while changed:
+        changed = False
+        for copy, targets in originals.items():
+            if state.get(copy) != 'open' or copy in mismatched:
+                continue
+            if any(state.get(target) != 'closed' for target in targets):
+                continue
+            if any(note['mine'] and SIGNATURE in note['body'] for note in seen[copy]['comments']):
+                mismatched[copy] = ('open with a closing comment from task: reopened after task closed it, '
+                                    'or an earlier close failed')
+                continue
+            try:
+                close(copy, [target for target, named in targets.items() if named])
+            except hosts.HostError as error:
+                mismatched[copy] = f'could not close: {error}'
+                continue
+            state[copy] = 'closed'
+            closed.append(uri(copy))
+            changed = True
+    for copy, targets in originals.items():
+        still_open = [uri(target) for target in targets if state.get(target) == 'open']
+        if state.get(copy) == 'closed' and uri(copy) not in closed and still_open:
+            mismatched[copy] = f'closed while {", ".join(still_open)} is open'
+    return {'checked': len(state), 'closed': closed,
+            'skipped': skipped + [uri(node) for node in seen if not seen[node]],
+            'mismatched': [{'issue': uri(copy), 'problem': problem} for copy, problem in mismatched.items()]}
 
 
 def parser():
     top = argparse.ArgumentParser(prog='task', description=__doc__)
     commands = top.add_subparsers(dest='command', required=True)
-    new = commands.add_parser('create', help='file an issue')
-    new.add_argument('--repo', required=True, help='the directory whose .toolfile and origin remote apply')
+    repo = argparse.ArgumentParser(add_help=False)
+    repo.add_argument('--repo', required=True, help='a directory in the checkout whose approved trackers apply')
+    new = commands.add_parser('create', parents=[repo], help='file an issue')
     new.add_argument('--title', required=True)
     new.add_argument('--body-file', required=True)
-    new.add_argument('--internal', action='store_true', help='file in internal_issue_tracker')
-    new.add_argument('--public-title')
-    new.add_argument('--public-body-file')
-    new.add_argument('--yes', action='store_true', help='the public copy is approved')
-    join = commands.add_parser('onboard', help='open an internal issue for an existing public one')
-    join.add_argument('--repo', required=True, help='the directory whose .toolfile and origin remote apply')
-    join.add_argument('issue', help='the public issue, such as gh://owner/repo#123')
-    join.add_argument('--body-file', required=True)
+    copy = commands.add_parser('mirror', parents=[repo], help='file a linked copy of an issue in another tracker')
+    copy.add_argument('issue', help='the original, such as gh://owner/repo#123')
+    copy.add_argument('--to', required=True, help='the tracker for the copy, such as gh://owner/repo')
+    copy.add_argument('--title', help='defaults to the title of the original')
+    copy.add_argument('--body-file', required=True)
+    copy.add_argument('--yes', action='store_true', help='the public copy of a private issue is approved')
+    follow = commands.add_parser('sync', parents=[repo], help='close mirrors whose originals are closed')
+    follow.add_argument('issue', nargs='?', help='start here; without it, start at every linked issue')
     commands.add_parser('lint', help='check ~/.toolfile')
     return top
 
 
 def run(args):
-    user = userfile.read(Path.home())
-    for warning in userfile.warnings(user):
+    for warning in userfile.warnings(userfile.read(Path.home())):
         print(f'warning: {warning}', file=sys.stderr)
     if args.command == 'lint':
         return None
     repo = Path(args.repo)
     if not repo.is_dir():
         raise Stop(2, f'--repo {repo} is not a directory')
-    config, remote = toolfile.load(str(repo)), origin(repo)
-    if args.command == 'onboard':
-        return onboard(args, config, remote)
-    return create(args, config, user, remote)
+    key, allowed = entry(repo)
+    if args.command == 'create':
+        return create(args, allowed)
+    if args.command == 'mirror':
+        return mirror(args, key, allowed)
+    return sync(args, allowed)
 
 
 def main(argv):

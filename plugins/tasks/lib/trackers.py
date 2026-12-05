@@ -52,6 +52,22 @@ def issue_url(tracker, number):
     return f'https://gitlab.com/{tracker.path}/-/issues/{number}'
 
 
+def ref(tracker, number, holder):
+    """How an issue in the holder tracker names another issue: the host's short form, or a URL across hosts."""
+    if tracker.scheme == holder.scheme:
+        return f'{tracker.path}#{number}'
+    return issue_url(tracker, number)
+
+
+def parse_ref(text, holder):
+    """The issue that a link value names: owner/repo#N on the holder's host, an issue URL, or a tracker URI."""
+    url = re.match(r'^https://(?:github\.com/(.+?)/issues|gitlab\.com/(.+?)/-/issues)/(\d+)$', text)
+    if url:
+        github, gitlab, number = url.groups()
+        return parse(f'gh://{github}' if github else f'glab://{gitlab}'), int(number)
+    return parse_issue(text if '://' in text else f'{holder.scheme}://{text}')
+
+
 def from_remote(url):
     """The tracker of a git remote URL on github.com or gitlab.com."""
     found = re.match(r'^(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)(?::\d+/|[:/])(.+?)(?:\.git)?/?$', url)
