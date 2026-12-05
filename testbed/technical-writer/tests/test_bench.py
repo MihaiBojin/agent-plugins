@@ -134,7 +134,17 @@ class MeasureTest(unittest.TestCase):
     def test_marks(self):
         values = measure.measure("# Title\n\n- It's done — mostly.\n1. The file was deleted.\n")
         self.assertEqual((values['headings'], values['bullets'], values['numbered_items']), (1, 1, 1))
-        self.assertEqual((values['em_dashes'], values['contractions'], values['passive']), (1, 1, 1))
+        self.assertEqual((values['dashes'], values['contractions'], values['passive']), (1, 1, 1))
+
+    def test_tells(self):
+        text = ('- **Speed:** It is not just fast, it is robust, ensuring uptime.\n'
+                '- 09:12 — Dana merged the change.\n\nRun `a -- b` once.\n')
+        values = measure.measure(text)
+        self.assertEqual({name: values[name] for name in measure.TELLS},
+                         {'dashes': 1, 'contrasts': 1, 'ai_words': 1, 'bold_labels': 1, 'staged_openers': 0,
+                          'ing_riders': 1})
+        self.assertEqual(values['timeline_dashes'], 1)
+        self.assertEqual(measure.tells_per_1000(values), 1000 * 4 / values['words'])
 
 
 class GradeTest(unittest.TestCase):

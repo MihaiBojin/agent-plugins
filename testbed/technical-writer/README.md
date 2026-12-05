@@ -87,14 +87,16 @@ rules can still color its answers.
 | Words per sentence, long sentences        | sentence length, and sentences over 25 words                     |
 | Characters per word, long words %         | word length, and the share of words with three syllables or more |
 | Grade                                     | the Flesch-Kincaid grade level, from sentence and word length    |
-| Passive, em-dashes, contractions          | marks the shared rules forbid                                    |
+| Passive, dashes, contractions             | marks the shared rules forbid                                    |
+| Tells per 1,000 words                     | the humanizer's patterns that a regular expression finds         |
 | Headings, bullets, numbered items, tables | the document's structure                                         |
 
 The judge gets the task, the document and the full text of every rule, whatever the configuration removed. It
 answers pass, fail with a reason of up to 20 words, or na for a rule that cannot apply. A rule's pass rate where it
-was removed says what the writer does when nobody told it the rule. In the same call, the judge answers the five
+was removed says what the writer does when nobody told it the rule. In the same call, the judge answers the six
 neutral checks in [data/neutral.json](data/neutral.json): facts kept, nothing invented, the output instruction
-followed, the next action clear, and the genre's parts present. `grades.json` keeps those under `neutral`.
+followed, the next action clear, the genre's parts present, and no habit of machine-written text. `grades.json`
+keeps those under `neutral`.
 
 ## The report
 

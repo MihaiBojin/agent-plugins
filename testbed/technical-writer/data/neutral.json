@@ -18,5 +18,9 @@
   {
     "id": "genre_shape",
     "text": "The document has the parts that a reader expects of its genre, as the task names it, and no parts that the genre does not need."
+  },
+  {
+    "id": "no_ai_tells",
+    "text": "The document has none of these habits of machine-written text: a contrast with something nobody claimed, such as \"not X but Y\" or \"not just X\"; a one-line sentence or paragraph that repeats the point before it; an em dash or en dash that joins two clauses; a list of three where the content has two or four items; a bold label on every list item; inflated significance, sales language, or a stock AI word such as crucial, pivotal, robust or delve. A dash between a time and its event, an inference label, a placeholder and a scope statement are not habits. When it fails, name the habit and quote the passage."
   }
 ]

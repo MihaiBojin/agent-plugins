@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import ablation
+import measure
 import rival
 import skill
 
@@ -74,7 +75,9 @@ def write(run_dir, rules):
              f'rules or a section; `{rival.CONFIG}` runs {rival.NAME} instead, and `{rival.NAMED}` names its skill for '
              'the task. Words, sentence length, word length, '
              'the share of words of three syllables or more, and the Flesch-Kincaid grade measure how simple a '
-             'document reads; lower is simpler. Rules passed is the share of write-technical-prose rules the judge '
+             'document reads; lower is simpler. Tells counts the humanizer\'s patterns that a regular expression '
+             'finds: dashes other than a timeline\'s, not-X-but-Y contrasts, stock AI words, bold labels, staged '
+             'openers and -ing riders. Rules passed is the share of write-technical-prose rules the judge '
              'found followed, of those that apply, so it favors technical-writer over a rival. Neutral passed is '
              'the same share for the checks in data/neutral.json, which hold for any writing skill. A unit has an '
              'effect '
@@ -85,12 +88,13 @@ def write(run_dir, rules):
         mine = [(record, values) for record, values in found if record['agent']['label'] == agent]
         configs = sorted({record['config'] for record, _ in mine}, key=order)
         lines += [f'## {agent}', '', '| Configuration | Sessions | Skill loaded | Words | Words per sentence | '
-                  'Characters per word | Long words % | Grade | Rules passed % | Neutral passed % | '
+                  'Characters per word | Long words % | Grade | Tells per 1,000 words | Rules passed % | Neutral passed % | '
                   'Skill characters |',
-                  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+                  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
         for config in configs:
             rows = [(record, values) for record, values in mine if record['config'] == config]
             shown = [f'{mean([values[name] for _, values in rows]):.1f}' for name in SHOWN]
+            shown.append(f'{mean([measure.tells_per_1000(values) for _, values in rows]):.1f}')
             chars = rows[0][0]['skill_chars']
             lines.append(f'| `{config}` | {len(rows)} | {mean([v["skill_fired"] for _, v in rows]):.0%} | '
                          f'{" | ".join(shown)} | {passed(rows, "rule: ")} | {passed(rows, "neutral: ")} | '
