@@ -318,16 +318,54 @@ Before you hand a document over, edit it as its reader would read it:
 1. Read it as the named reader, not as the person who wrote the code.
 2. Trace every name, number, date, identifier, command and URL to the source.
    Mark the ones you cannot trace as `[Missing: what is needed]`, or cut them.
-3. Read the first sentence alone. If it could open any document, replace it.
-4. Delete the last paragraph and read the document again. If nothing was lost,
+3. Read the [humanizer](../write-project-readme/references/humanizer.md) and
+   edit the draft as its embedded mode says, under `human_voice`. Then search
+   the draft again for the five tells that `human_voice` names.
+4. Read the first sentence alone. If it could open any document, replace it.
+5. Delete the last paragraph and read the document again. If nothing was lost,
    leave the paragraph out.
-5. Read it aloud. Awkward phrasing and long sentences are audible before they
+6. Read it aloud. Awkward phrasing and long sentences are audible before they
    are visible.
-6. For a published page, also read it zoomed in, with the keyboard only, and
+7. For a published page, also read it zoomed in, with the keyboard only, and
    with a screen reader.
 
 Sources: TW2 Self-editing; Tech Writing for Accessibility, Edit for
-accessibility; practice.
+accessibility; blader/humanizer 4.0.0; practice.
+
+### `human_voice`
+
+Write as one person writing for one reader. A language model leaves habits in
+a draft that a careful writer would not choose. These five most often survive
+an edit:
+
+- A contrast with something that nobody claimed: "not X but Y", "X rather
+  than Y", "This does not mean X. It means Y." or a tail such as ", no
+  guessing". Keep a contrast that corrects a belief the reader holds.
+- A one-line closer that repeats the paragraph before it, or a sentence after
+  an example that names what the example showed.
+- An em dash or an en dash in prose. Use a comma, a colon, a semicolon, a full
+  stop or parentheses, and a colon after the time in a timeline line. A dash
+  in code, a command, a path or a URL stays.
+- A list of three where the meaning has two or four items, including three
+  parallel examples.
+- A bold label at the start of every list item, and bold as decoration.
+
+Do not use the words that models overuse: additionally, align with, crucial,
+delve, enhance, garner, intricate, meticulous, pivotal, showcase, testament,
+valuable and vibrant; highlight and underscore as verbs; key as an adjective;
+landscape for anything but land; robust and gate outside their technical
+senses. Write is, are and has, not "serves as", "stands as", "boasts" or
+"features".
+
+Fix a tell by cutting it or by stating the plain claim. Never add a fact to
+replace it (`epistemic`). An inference label such as "probably", a
+`[Missing: what is needed]` marker and a scope statement are not tells.
+
+The [humanizer](../write-project-readme/references/humanizer.md) describes 26
+patterns, these five among them. Where it and a rule in this skill disagree,
+the rule in this skill wins.
+
+Sources: blader/humanizer 4.0.0, from Wikipedia's "Signs of AI writing".
 
 ### `no_visual_only`
 

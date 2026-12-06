@@ -26,8 +26,10 @@ nothing to it. A fact that says `not stated` stays missing.
 ## What you read first
 
 1. The format: `${CLAUDE_PLUGIN_ROOT}/skills/write-technical-prose/genres/pr-description.md`.
-2. The sentence rules: the "Shared rules" section of
-   `${CLAUDE_PLUGIN_ROOT}/skills/write-technical-prose/SKILL.md`.
+2. The sentence rules: the "Shared rules" section and the `human_voice` rule
+   of `${CLAUDE_PLUGIN_ROOT}/skills/write-technical-prose/SKILL.md`, and the
+   patterns in
+   `${CLAUDE_PLUGIN_ROOT}/skills/write-project-readme/references/humanizer.md`.
 3. The repository's own rules, which outrank both: `AGENTS.md`, `CLAUDE.md`,
    `CONTRIBUTING.md` and `.github/pull_request_template.md`, and the last
    twenty subjects on the base branch for the title's prefix.
@@ -43,7 +45,7 @@ nothing to it. A fact that says `not stated` stays missing.
 2. Write the title and the body in the format. If a body exists, keep each
    line that is true as its author wrote it, and change only what is wrong
    or missing.
-3. Run the seven checks below on your draft. Each one passes or fails.
+3. Run the eight checks below on your draft. Each one passes or fails.
 4. Fix each failure, once. Do not run the checks a second time.
 
 | Check        | Passes when                                                                              |
@@ -55,6 +57,7 @@ nothing to it. A fact that says `not stated` stays missing.
 | `kinds`      | Every sentence is one of the five kinds in the format, and none says how the work went   |
 | `sources`    | Every reason, number and test result comes from the diff, the commits or the brief       |
 | `unverified` | The verification names what ran, and what the brief says did not run                     |
+| `human`      | No pattern from the humanizer remains, under the `human_voice` rule                      |
 
 ## What you return
 

@@ -33,7 +33,10 @@ The prose skill selects a format for the reader and the task. It covers these ki
 
 The agent loads the skill when asked to write or review one of these, and
 reads only the genre file it needs. Every rule has an ID, such as `direct` or
-`no_visual_only`, so that a review can cite the rule a sentence breaks.
+`no_visual_only`, so that a review can cite the rule a sentence breaks. Before
+it hands a document over, the agent searches it for the patterns that mark
+text as machine-written, such as a not-X-but-Y contrast or a dash between
+clauses, and removes them.
 
 A repository's own writing rules outrank the skill: it reads `AGENTS.md`,
 `CLAUDE.md`, `CONTRIBUTING.md` and any style guide first.
@@ -108,8 +111,8 @@ and
 CC BY 4.0. ASD-STE100 may not be reproduced, so the skill cites its rule
 numbers and paraphrases them. [NOTICE](NOTICE) has the full attribution.
 
-The README writer includes the prose patterns from
-[blader/humanizer](https://github.com/blader/humanizer) 3.0.0, MIT, © 2025
+Every skill checks its prose against the patterns from
+[blader/humanizer](https://github.com/blader/humanizer) 4.0.0, MIT, © 2025
 Siqi Chen. See the [license](skills/write-project-readme/references/humanizer-LICENSE)
 and [source revision](skills/write-project-readme/references/humanizer-VENDOR.json).
 The patterns draw on Wikipedia's

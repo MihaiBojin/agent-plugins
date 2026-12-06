@@ -38,9 +38,6 @@ incoming links and prose references as part of the edit.
 
 ## Verify the draft
 
-Read the [humanizer patterns](references/humanizer.md) when editing your own
-prose. Check for staged contrasts, one-line closers, forced groups of three,
-overused dashes and decorative bold. Keep this skill's workflow.
 Run [audit-project-readme](../audit-project-readme/SKILL.md) against the
 finished file, including the quickstart and examples added during the rewrite.
 Fix issues the new draft introduced and rerun the affected checks. Report
