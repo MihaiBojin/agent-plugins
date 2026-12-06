@@ -95,7 +95,7 @@ slugs() {
 anchor_known() {
   local list="$1" anchor bare
   anchor="$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')"
-  if printf '%s\n' "$list" | grep -qxF "$anchor"; then
+  if grep -qxF -- "$anchor" <<< "$list"; then
     return 0
   fi
   # GitHub numbers a heading it has already seen: install, install-1.
@@ -103,7 +103,7 @@ anchor_known() {
   if [ "$bare" = "$anchor" ]; then
     return 1
   fi
-  printf '%s\n' "$list" | grep -qxF "$bare"
+  grep -qxF -- "$bare" <<< "$list"
 }
 
 # Every link target in the prose: inline, autolink, and reference definition.
@@ -380,13 +380,13 @@ check_commands() {
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     count=$((count + 1))
-    printf '%s\n' "$documented" | grep -qxF "$name" ||
+    grep -qxF -- "$name" <<< "$documented" ||
       finding "commands: $shown $name is in --help and not in $readme"
   done < <(printf '%s\n' "$listed")
 
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    printf '%s\n' "$listed" | grep -qxF "$name" ||
+    grep -qxF -- "$name" <<< "$listed" ||
       finding "commands: $readme names $shown $name, and --help does not"
   done < <(printf '%s\n' "$documented")
 

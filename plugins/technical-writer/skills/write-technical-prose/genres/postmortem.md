@@ -16,13 +16,14 @@ A postmortem has nine sections:
 3. Timeline: one event per line, in UTC and the past tense, each line linked
    to its evidence. A line holds the time, the actor, and what the actor did
    or saw. Whether a guess was right, and what an event meant, go under
-   Causes. Mark the lines where the outage begins and ends with
-   `OUTAGE BEGINS` and `OUTAGE ENDS`, so the duration in Impact can be checked.
+   Causes. Mark outage boundaries only when the source identifies them. If a
+   boundary is unknown, report the observed interval using the names and
+   times of its two events. Check the subtraction.
 4. Causes: the trigger and the contributing conditions, described as systems
    and decisions.
-5. Detection: how the incident was noticed, and how long that took. If a
-   person noticed before an alert did, say so. It is a monitoring gap, and
-   without an action item in the source it goes under Open questions.
+5. Detection: how the incident was noticed, and how long that took. Name the first
+   recorded signal. Claims about who noticed first, monitoring gaps, or how
+   an investigator found a cause need evidence from the source.
 6. Response and recovery: what was done, and how long mitigation took.
 7. What went well, what went badly, and where the team was lucky.
 8. Action items: an owner, a due date, whether each item prevents, detects or
