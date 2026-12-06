@@ -145,7 +145,7 @@ alt: Use SQLite
 SQLite needs a migration.
 ```
 
-`a:` is the option chosen and each `alt:` is an option that was not. Outside the repository, cite a record with the repository in front, as in `MihaiBojin/agent-plugins:2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007`. A thread chosen again after a reopen rewrites the same file and keeps any line added to its front matter, such as `issue-key: owner/repo#123`. `thread close` closes a thread without a choice and writes nothing.
+`a:` is the option chosen and each `alt:` is an option that was not. An `alt:` line starts with `(recommended)` when the agent recommended that option and the user chose another, so the body's case for it does not read as the case for the answer. Outside the repository, cite a record with the repository in front, as in `MihaiBojin/agent-plugins:2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007`. A thread chosen again after a reopen rewrites the same file and keeps any line added to its front matter, such as `issue-key: owner/repo#123`. `thread close` closes a thread without a choice and writes nothing.
 
 Outside a git repository, `thread choose` writes nothing and says so.
 

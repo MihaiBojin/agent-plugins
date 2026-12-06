@@ -175,7 +175,7 @@ class DialogueTest(unittest.TestCase):
         self.assertIn(f'Recorded: .decisions/{path.parts[-3]}/a/001-storage-json-or-sqlite.md', output)
         self.assertEqual(path.read_text(), (
             f'---\nref: {path.parts[-3]}/a/001\n---\n\n# Storage: JSON or SQLite?\n\n'
-            'a: Use YAML\nalt: Use JSON\nalt: Use SQLite\nalt: Use TOML\n\nSQLite needs a migration.\n'))
+            'a: Use YAML\nalt: (recommended) Use JSON\nalt: Use SQLite\nalt: Use TOML\n\nSQLite needs a migration.\n'))
         path.write_text(path.read_text().replace('---\n\n', 'issue-key: o/r#1\n---\n\n', 1))
         self.run_cli('thread', 'reopen', '1')
         self.run_cli('thread', 'update', '1', '--title', 'Storage')
