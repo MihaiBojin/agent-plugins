@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.21.0 - 2026-12-05
+
+### Added
+
+A choice can carry the user's reason. The user writes it with an explicit `why:`, after the marker as in `6a why: Nothing else reads the file.` or at the start of the next line, and the agent passes the text as typed to `thread choose 6 a --why`, which reads it from stdin. The decision record writes it as `why:` under `a:`, and `thread show` and `thread export` print `Why:` under the outcome. A choice with no `why:` writes no `why:` line.
+
+### Choices
+
+The reason is the text the user wrote after `why:`, as written, and nothing else. Other text on a marker line, such as `6a, then run the tests` or `6a 7b`, is not taken as a reason: an explicit `why:` keeps instructions and a second marker out of the record. The reason arrives on stdin because the agent runs the tool through a shell, and a shell changes `$HOME`, quotes and backticks in an argument. A reason the agent writes is a guess at the user's reason, and a record that cannot tell the two apart is worse than a record with no reason. For the same reason, the body keeps the case for the recommendation and `why:` holds only the case for the answer.
+
+A second choice after a reopen replaces the reason; it never keeps the reason for the earlier choice. The settled list in the SessionStart hook does not carry the reason, so that 10 long reasons cannot push the threads part past Claude Code's 10,000-character limit. An answer in words, such as `6/ use JSON because nothing else reads it`, stays with the existing rule for prose answers; only a choice marker with a `why:` gets a reason.
+
 ## 0.20.1 - 2026-12-05
 
 ### Fixed

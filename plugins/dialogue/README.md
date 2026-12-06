@@ -107,6 +107,7 @@ You answer with markers at the start of a line:
 | `+ subject`  | Open a thread                                      |
 | `5+ subject` | Open a thread related to 5/, listed right after it |
 | `6a`         | Choose option a of 6/                              |
+| `6a why: …`  | Choose option a of 6/ and record the reason        |
 | `6a/$`       | Reject option a of 6/                              |
 | `6/ text`    | Answer 6/ in words                                 |
 | `6/`         | Reopen 6/ and show its saved context               |
@@ -140,12 +141,13 @@ ref: 2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007
 # Which storage engine?
 
 a: Use JSON
+why: Nothing else reads the file.
 alt: Use SQLite
 
 SQLite needs a migration.
 ```
 
-`a:` is the option chosen and each `alt:` is an option that was not. An `alt:` line starts with `(recommended)` when the agent recommended that option and the user chose another, so the body's case for it does not read as the case for the answer. Outside the repository, cite a record with the repository in front, as in `MihaiBojin/agent-plugins:2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007`. A thread chosen again after a reopen rewrites the same file and keeps any line added to its front matter, such as `issue-key: owner/repo#123`. `thread close` closes a thread without a choice and writes nothing.
+`a:` is the option chosen and each `alt:` is an option that was not. `why:` is the reason the user gave with an explicit `why:`, on the marker's line as in `7a why: Nothing else reads the file.` or at the start of the next line. Other text on the marker's line is not a reason, and the record has no `why:` line when the user wrote none. An `alt:` line starts with `(recommended)` when the agent recommended that option and the user chose another, so the body's case for it does not read as the case for the answer. Outside the repository, cite a record with the repository in front, as in `MihaiBojin/agent-plugins:2026-11-29/35c07da2-02ab-49dd-8e85-6648e5ca494b/007`. A thread chosen again after a reopen rewrites the same file and keeps any line added to its front matter, such as `issue-key: owner/repo#123`. `thread close` closes a thread without a choice and writes nothing.
 
 Outside a git repository, `thread choose` writes nothing and says so.
 
@@ -164,8 +166,10 @@ From the installed plugin directory:
 ```sh
 bin/dialogue --client codex --session YOUR_SESSION_ID thread open 'Which storage engine?' --body 'Decide between SQLite and JSON.'
 bin/dialogue --client codex --session YOUR_SESSION_ID thread option 1 'Use JSON' --recommended
-bin/dialogue --client codex --session YOUR_SESSION_ID thread choose 1 a
+bin/dialogue --client codex --session YOUR_SESSION_ID thread choose 1 a --why <<'WHY'
+Nothing else reads the file.
+WHY
 bin/dialogue --client codex --session YOUR_SESSION_ID thread show 1
 ```
 
-`thread choose` closes the thread, and `thread show 1` then prints `Outcome: chose 1a/ Use JSON` under it. `thread export` prints every thread as one Markdown document, the settled ones first with their outcomes, so that another agent or a design document can start from the decisions without the conversation. `--session` defaults to `CODEX_THREAD_ID` for Codex and `CLAUDE_SESSION_ID` for Claude Code, and the tool refuses a missing or unsafe ID instead of guessing one. `thread --help` lists the thread operations, `render` prints the policy that applies in the current directory, and `help` lists the configuration keys.
+`--why` reads the reason from stdin, so a shell does not change `$HOME`, quotes or backticks in it. `thread choose` closes the thread, and `thread show 1` then prints `Outcome: chose 1a/ Use JSON` under it, with `Why: Nothing else reads the file.` on the next line. `thread export` prints every thread as one Markdown document, the settled ones first with their outcomes, so that another agent or a design document can start from the decisions without the conversation. `--session` defaults to `CODEX_THREAD_ID` for Codex and `CLAUDE_SESSION_ID` for Claude Code, and the tool refuses a missing or unsafe ID instead of guessing one. `thread --help` lists the thread operations, `render` prints the policy that applies in the current directory, and `help` lists the configuration keys.

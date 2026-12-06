@@ -31,9 +31,9 @@ class DialogueTest(unittest.TestCase):
         path.write_text(text if text is not None else '\n'.join(lines) + '\n')
         return path
 
-    def run_cli(self, *args, session='a', client='codex', payload=None, ok=True, cwd=None):
+    def run_cli(self, *args, session='a', client='codex', payload=None, ok=True, cwd=None, stdin=None):
         cmd = [sys.executable, str(CLI), '--client', client, '--session', session, *args]
-        result = subprocess.run(cmd, env=self.env, input=json.dumps(payload) if payload else None,
+        result = subprocess.run(cmd, env=self.env, input=stdin if stdin is not None else json.dumps(payload) if payload else None,
                                 capture_output=True, text=True, cwd=cwd or self.work)
         if ok:
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -281,6 +281,42 @@ class DialogueTest(unittest.TestCase):
         state['threads']['1']['issue'] = 'https://example.com/1'
         self.session_path().write_text(json.dumps(state))
         self.assertIn('invalid thread issue', self.run_cli('thread', 'list', ok=False).stderr)
+
+    def test_a_reason_given_with_the_choice_is_recorded_and_replaced_on_a_second_choice(self):
+        repo = self.work / 'repo'
+        repo.mkdir()
+        subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+        self.configure(enabled=True, decisions=True)
+        self.run_cli('thread', 'open', 'Which storage engine?', '--body', 'JSON is the smaller change.')
+        self.run_cli('thread', 'option', '1', 'Use JSON', '--recommended')
+        self.run_cli('thread', 'option', '1', 'Use SQLite')
+        self.run_cli('thread', 'choose', '1', 'b', '--why', cwd=repo, stdin=' Two processes write at once. \n')
+        [path] = (repo / '.decisions').glob('*/a/001-*.md')
+        self.assertEqual(path.read_text(), (
+            f'---\nref: {path.parts[-3]}/a/001\n---\n\n# Which storage engine?\n\n'
+            'a: Use SQLite\nwhy: Two processes write at once.\nalt: (recommended) Use JSON\n\nJSON is the smaller change.\n'))
+        self.assertIn('Outcome: chose 1b/ Use SQLite\nWhy: Two processes write at once.\n', self.run_cli('thread', 'show', '1').stdout)
+        self.assertIn('Why: Two processes write at once.', self.run_cli('thread', 'export').stdout)
+        context = self.hook_context({'session_id': 'a', 'source': 'resume'})
+        self.assertIn('- 1/ Which storage engine?: chose 1b/ Use SQLite', context)
+        self.assertNotIn('Two processes', context)
+        self.run_cli('thread', 'reopen', '1')
+        self.run_cli('thread', 'option', '1', 'Use TOML')
+        self.assertIn('dialogue: why must be a single line',
+                      self.run_cli('thread', 'choose', '1', 'c', '--why', cwd=repo, ok=False, stdin='one\ntwo').stderr)
+        self.assertIn('dialogue: --why read no reason from stdin',
+                      self.run_cli('thread', 'choose', '1', 'c', '--why', cwd=repo, ok=False, stdin=' \n').stderr)
+        self.assertEqual(self.state()['threads']['1']['status'], 'open')
+        self.run_cli('thread', 'choose', '1', 'c', cwd=repo)
+        self.assertNotIn('why:', path.read_text())
+        self.assertNotIn('Why:', self.run_cli('thread', 'show', '1').stdout)
+
+    def test_a_reason_on_stdin_reaches_the_record_as_typed(self):
+        # In an argument, a shell would turn $HOME into a path and break on the quote.
+        self.run_cli('thread', 'open', 'Paths')
+        self.run_cli('thread', 'option', '1', 'Relative')
+        self.run_cli('thread', 'choose', '1', 'a', '--why', stdin="don't use $HOME or `pwd` 7b\n")
+        self.assertIn("Why: don't use $HOME or `pwd` 7b", self.run_cli('thread', 'show', '1').stdout)
 
     def test_a_resumed_session_sees_the_last_settled_decisions(self):
         self.run_cli('thread', 'open', 'Duplicates')

@@ -28,6 +28,8 @@ def validate_threads(data):
         related = item.get('related', '')
         if not isinstance(related, str) or (related and (related not in records or order(related) >= order(identifier))):
             raise ValueError('invalid related thread')
+        if not isinstance(item.get('why', ''), str):
+            raise ValueError('invalid thread why')
         if not isinstance(item.get('options'), dict):
             raise ValueError('invalid thread options')
         if list(item['options']) != [label(index) for index in range(1, len(item['options']) + 1)]:
@@ -130,6 +132,8 @@ def show(data, identifier, details=True):
         lines.extend(['', f'Related: {item["related"]}/'])
     if item['status'] == 'closed':
         lines.extend(['', 'Outcome: ' + outcome(item, identifier)])
+        if item.get('why'):
+            lines.append('Why: ' + item['why'])
     if details:
         if item['context']:
             lines.extend(['', 'Context: ' + item['context']])
@@ -250,5 +254,12 @@ def mutate(data, args):
     option = item['options'].get(args.letter)
     if not option or option['status'] != 'live':
         raise ValueError('option is not live')
+    if op == 'choose':
+        # thread task ID LETTER reaches here without --why: no reason.
+        why = (getattr(args, 'why', '') or '').strip()
+        if '\n' in why:
+            raise ValueError('why must be a single line')
+        # The reason belongs to this choice: a second choice after a reopen replaces the first one's.
+        item['why'] = why
     option['status'] = 'chosen' if op == 'choose' else 'rejected'
     return close(data, args.id) if op == 'choose' else show(data, args.id)

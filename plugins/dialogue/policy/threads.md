@@ -27,7 +27,7 @@ Interpret these markers and run the corresponding tool command before replying:
 - `5+` or `5+/` with a subject: `thread open --related 5`
 - `3/` alone: `thread reopen 3`, then show its saved context
 - `3/` with an answer: apply the answer and update the record; close only if settled
-- `15a` or `15a/`: `thread choose 15 a`
+- `15a` or `15a/`: `thread choose 15 a`. A `why:` after the marker on the same line, or at the start of the next line, is the user's reason for that choice
 - `15a/$`: `thread reject 15 a`
 - `3/$`: `thread close 3`
 - `5#`: `thread task 5`, which files the thread as an issue through the tasks plugin; the thread stays open
@@ -59,4 +59,6 @@ Do not open a thread for a question that the code, the docs or research already 
 When research rules out what the user asked for, open a thread for it: the request as an option, the approach you build chosen, the source in the body.
 A default you applied without asking is not the user's choice. Say so in the body of the thread that holds it.
 When `.dialogue.toml` sets `decisions = true`, `thread choose` writes the thread to `.decisions/` and prints a Recorded line. `thread close` writes nothing.
+A choice has a reason only when the user wrote `why:`. Other text on a marker line is not a reason. A `why:` line belongs to the nearest choice above it.
+Pass the text after `why:` as typed on stdin, in a quoted heredoc: `thread choose 15 a --why <<'WHY'`, the text, then `WHY`. Never pass `--why` with a reason of your own.
 If state cannot be read or saved, report the error. Do not claim to have recorded a decision or invent replacement IDs.

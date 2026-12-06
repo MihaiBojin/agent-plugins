@@ -2,6 +2,14 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.0 - 2026-12-05
+
+The `decisions` skill reads the two lines that dialogue now writes: `why:`, the reason the user gave for the choice, and the `(recommended)` mark on an `alt:` line, for a recommendation the user did not take.
+
+### Choices
+
+When a record has no `why:` line, the skill still says that no reason was recorded. A body that argues for a `(recommended)` alternative is the case for the option that lost, and the skill does not give it as the reason for the answer.
+
 ## 0.4.0 - 2026-11-29
 
 Breaking: the dialogue plugin writes the decision log, and this plugin only reads it. The `decisions` skill answers what was decided and why from `.decisions/`, in both the record shape that dialogue writes and the older topic files. The Stop hook, the `/decisions:enable` and `/decisions:disable` commands, `bin/decisions` and the `decision-interview` skill are gone. Turn the log on with `decisions = true` in dialogue's `.dialogue.toml`.
