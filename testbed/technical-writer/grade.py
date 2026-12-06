@@ -1,17 +1,26 @@
 """Grade a document against every rule of the skill, with a judge model that sees the rules, the task and the document.
 
 The judge always gets the full skill's rules, whatever the configuration removed, so a rule's pass rate in a
-configuration without it says what the writer does when nobody told it the rule.
+configuration without it says what the writer does when nobody told it the rule. It also gets the neutral checks in
+data/neutral.json, which no plugin under test wrote.
 """
 
 import json
+from pathlib import Path
 import re
+
+HERE = Path(__file__).resolve().parent
 
 SYSTEM = ('You grade a technical document against writing rules. For each rule, answer "pass" when the document '
           'follows it, "na" when the rule cannot apply to this document, and "fail: " followed by the reason, at '
           'most 20 words that quote the passage, when any part of the document breaks it. Judge only what the '
           'document shows. Reply with only a JSON object that maps each rule ID to its answer.')
 VERDICTS = {'pass': 1.0, 'fail': 0.0}
+
+
+def neutral():
+    """Checks that hold for any writing skill, so a plugin with other rules can be compared: an ID and a text each."""
+    return json.loads((HERE / 'data' / 'neutral.json').read_text(encoding='utf-8'))
 
 
 def prompt(task, rules, document):

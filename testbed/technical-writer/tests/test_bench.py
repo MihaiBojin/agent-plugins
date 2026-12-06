@@ -82,7 +82,19 @@ class SkillTest(unittest.TestCase):
                 ('Grep', {'pattern': prose}, False, False)]:
             with self.subTest(name=name, arguments=arguments, error=error):
                 item = {'type': 'tool', 'name': name, 'input': arguments, 'is_error': error}
-                self.assertEqual(bench.fired([item]), expected)
+                self.assertEqual(bool(bench.fired([item], bench.PLUGIN_NAME, [skill.NAME])), expected)
+
+    def test_detects_which_rival_skill_loaded(self):
+        root = '/cache/writing-skills/0.7.0/skills'
+        names = ['asd-ste100', 'de-ai', 'yoda']
+        items = [{'type': 'tool', 'name': 'Skill', 'input': {'skill': 'writing-skills:asd-ste100'}},
+                 {'type': 'tool', 'name': 'Skill', 'input': {'skill': 'technical-writer:write-technical-prose'}},
+                 {'type': 'tool', 'name': 'shell', 'input': f'cat {root}/de-ai/SKILL.md'},
+                 {'type': 'tool', 'name': 'Read', 'input': {'file_path': f'{root}/asd-ste100/SKILL.md'}},
+                 {'type': 'tool', 'name': 'Read', 'input': {'file_path': f'{root}/yoda/SKILL.md'}, 'is_error': True}]
+        self.assertEqual(bench.fired(items, 'writing-skills', names), ['asd-ste100', 'de-ai'])
+        self.assertEqual(bench.fired(items, bench.PLUGIN_NAME, [skill.NAME]), [skill.NAME])
+        self.assertEqual(bench.fired(items[2:], bench.PLUGIN_NAME, [skill.NAME]), [])
 
     def test_cases_cover_each_configuration_task_and_repeat(self):
         agents = [bench.matrix.parse_agent('claude:haiku')]
@@ -94,6 +106,14 @@ class SkillTest(unittest.TestCase):
         self.assertFalse(prompts['unprompted'].startswith(bench.INVOKE))
         self.assertEqual(prompts['unprompted'], prompts['off'])
         self.assertEqual(len(selected), 2 * len(configs))
+
+    def test_compare_adds_the_rival_on_the_task_as_written(self):
+        agents = [bench.matrix.parse_agent('claude:haiku')]
+        selected = bench.cases(PLUGIN, agents, 'compare', 1, task_ids=['runbook'])
+        prompts = {case['config']: bench.prompt_for(case) for case in selected}
+        self.assertEqual(set(prompts), {'off', 'full', 'unprompted', *bench.rival.CONFIGS})
+        self.assertEqual(prompts[bench.rival.CONFIG], prompts['off'])
+        self.assertEqual(prompts[bench.rival.NAMED], 'Use the asd-ste100 skill.\n\n' + prompts['off'])
 
 
 class MeasureTest(unittest.TestCase):
@@ -114,7 +134,17 @@ class MeasureTest(unittest.TestCase):
     def test_marks(self):
         values = measure.measure("# Title\n\n- It's done — mostly.\n1. The file was deleted.\n")
         self.assertEqual((values['headings'], values['bullets'], values['numbered_items']), (1, 1, 1))
-        self.assertEqual((values['em_dashes'], values['contractions'], values['passive']), (1, 1, 1))
+        self.assertEqual((values['dashes'], values['contractions'], values['passive']), (1, 1, 1))
+
+    def test_tells(self):
+        text = ('- **Speed:** It is not just fast, it is robust, ensuring uptime.\n'
+                '- 09:12 — Dana merged the change.\n\nRun `a -- b` once.\n')
+        values = measure.measure(text)
+        self.assertEqual({name: values[name] for name in measure.TELLS},
+                         {'dashes': 1, 'contrasts': 1, 'ai_words': 1, 'bold_labels': 1, 'staged_openers': 0,
+                          'ing_riders': 1})
+        self.assertEqual(values['timeline_dashes'], 1)
+        self.assertEqual(measure.tells_per_1000(values), 1000 * 4 / values['words'])
 
 
 class GradeTest(unittest.TestCase):
@@ -134,7 +164,7 @@ class GradeTest(unittest.TestCase):
 
 
 class ResultsTest(unittest.TestCase):
-    def write_case(self, root, config, repeat, values, verdicts):
+    def write_case(self, root, config, repeat, values, verdicts, neutral=None):
         case_dir = Path(root) / 'cases' / 'claude-haiku' / 'runbook' / config / f'r{repeat}'
         case_dir.mkdir(parents=True)
         record = {'agent': {'label': 'claude-haiku'}, 'task': 'runbook', 'config': config, 'repeat': repeat,
@@ -142,7 +172,8 @@ class ResultsTest(unittest.TestCase):
                   'cost_usd': 0.0}
         (case_dir / 'case.json').write_text(json.dumps(record), encoding='utf-8')
         (case_dir / 'metrics.json').write_text(json.dumps(values), encoding='utf-8')
-        (case_dir / 'grades.json').write_text(json.dumps({'verdicts': verdicts}), encoding='utf-8')
+        (case_dir / 'grades.json').write_text(json.dumps({'verdicts': verdicts, 'neutral': neutral}),
+                                              encoding='utf-8')
 
     def test_report_finds_the_unit_whose_own_rule_breaks(self):
         rng = random.Random(3)
@@ -159,6 +190,30 @@ class ResultsTest(unittest.TestCase):
         risk_row = next(line for line in report.splitlines() if line.startswith('| `*risk` | 0.'))
         self.assertTrue(risk_row.endswith('| yes |'), risk_row)
         self.assertIn('| `warnings` | 100% of 6 | 100% of 6 |', report)
+
+    def test_the_rival_gets_neutral_checks_and_stays_out_of_the_null(self):
+        rng = random.Random(5)
+        rules = [rule for rule in skill.rules(PLUGIN) if rule['id'] == 'warnings']
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as alone:
+            for target, configs in ((root, ['full', '*risk', '*quiet', 'rival-named']),
+                                    (alone, ['full', '*risk', '*quiet'])):
+                rng.seed(5)
+                for config in configs:
+                    for repeat in range(1, 7):
+                        # The rival breaks the rule every time; it must not make *risk look better.
+                        self.write_case(target, config, repeat, {name: rng.gauss(30, 3) for name in results.SHOWN},
+                                        {'warnings': float(config in ('full', '*quiet') or
+                                                           (config == '*risk' and repeat == 1))},
+                                        {'facts_kept': float(config != 'rival-named')})
+                results.write(target, rules)
+            report = (Path(root) / 'bench.md').read_text(encoding='utf-8')
+            unit_rows = [line for line in (Path(alone) / 'bench.md').read_text(encoding='utf-8').splitlines()
+                         if line.startswith('| `*')]
+        self.assertIn('| `facts_kept` | 100% of 6 | 0% of 6 |', report)
+        self.assertIn('| `warnings` | - | 100% of 6 | 17% of 6 | `*risk` | 0% of 6 |', report)
+        self.assertFalse(any(line.startswith('| `rival-named` | 0.') for line in report.splitlines()))
+        self.assertEqual([line for line in report.splitlines() if line.startswith('| `*') and '| 0.' in line],
+                         [line for line in unit_rows if '| 0.' in line])
 
 
 if __name__ == '__main__':
