@@ -27,13 +27,14 @@ codex plugin add <name>@mihaibojin
 
 ## What is published
 
-| Plugin                                                                       | What it does                                                                                               |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [dialogue](./plugins/dialogue#readme)                                        | Reply style, a persistent thread backlog and the `.decisions/` log, configured by `.dialogue.toml`         |
-| [docket](./plugins/docket#readme)                                            | Numbered document collections, argued through review, frozen into an immutable archive                     |
-| [decisions](./plugins/decisions#readme)                                      | Answers what was decided and why, from the `.decisions/` log that dialogue writes                          |
-| [technical-writer](./plugins/technical-writer#readme)                        | Write software prose, PR descriptions and project READMEs, and audit a README against its repository       |
-| [worktrees](https://github.com/MihaiBojin/worktrees/tree/main/plugin#readme) | Read CI, rebase onto the head branch, describe, ship and merge pull requests, and prune finished worktrees |
+| Plugin                                                                       | What it does                                                                                                 |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [dialogue](./plugins/dialogue#readme)                                        | Reply style, a persistent thread backlog and the `.decisions/` log, configured by `.dialogue.toml`           |
+| [docket](./plugins/docket#readme)                                            | Numbered document collections, argued through review, frozen into an immutable archive                       |
+| [decisions](./plugins/decisions#readme)                                      | Answers what was decided and why, from the `.decisions/` log that dialogue writes                            |
+| [technical-writer](./plugins/technical-writer#readme)                        | Write software prose, PR descriptions and project READMEs, and audit a README against its repository         |
+| [tasks](./plugins/tasks#readme)                                              | File an issue in the tracker you approved for the checkout, mirror it into another tracker, and sync the two |
+| [worktrees](https://github.com/MihaiBojin/worktrees/tree/main/plugin#readme) | Read CI, rebase onto the head branch, describe, ship and merge pull requests, and prune finished worktrees   |
 
 A change to a plugin in `plugins/<name>/` ships through a pull request.
 After a version bump merges to `main` and `validate.yml` passes on that
