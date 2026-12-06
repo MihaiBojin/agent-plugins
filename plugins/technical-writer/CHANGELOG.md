@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.1 - 2026-12-06
+
+### Fixed
+
+Postmortems report the interval between observed events when the incident record leaves an outage boundary unknown. They identify the first recorded signal and require evidence for claims about who noticed the incident, monitoring gaps, and how responders found the cause.
+
+The README checker recognizes matching anchors and command names in long lists even when the shell enables pipefail.
+
+### Choices
+
+We kept the edit in the postmortem template. Across four Claude writers, 11 of 12 postmortems passed the no-invention check with this edit, up from 4 of 12. A broader source check left Haiku's full-suite neutral score unchanged. Source review still found unsupported statements in passing documents. [Benchmark results](https://github.com/MihaiBojin/agent-plugins/pull/142#issuecomment-7451772875)
+
 ## 0.7.0 - 2026-12-05
 
 ### Changed
