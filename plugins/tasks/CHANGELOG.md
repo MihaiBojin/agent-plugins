@@ -2,6 +2,46 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.3.0 - 2026-12-09
+
+`task checkpoint --repo PATH` prints a read-only JSON snapshot of the selected worktree, branch and open
+reviews, plus the approved tracker and its visibility. Repeatable `--branch NAME` adds branch and review
+metadata; `--all` explicitly selects the repository's branches and worktrees. The versioned contract and JSON
+Schema record that scope and describe counts, stack ordering and failures. Regression tests cover branches,
+dirty worktrees, review stacks, scope isolation and the read-only boundary. The command performs no offload or
+pickup.
+
+### Choices
+
+Checkpoint reuses the existing tracker approval and visibility resolution. A checkout without approval still
+returns the existing proposal at exit 3; checkpoint never writes an approval or starts task sync.
+
+The default follows the worktree named by `--repo`. Enumerating every worktree and branch could disclose
+unrelated private work when a checkpoint is reused in an issue. Additional branches require explicit selection
+and do not select other worktrees' dirty files; stack membership never expands the scope. `--all` opts into a
+repository inventory without granting publication or push authority. The schema records the selected branches
+even when they are synchronized and absent from the unpublished-branch list. Public sharing requires a
+separate reviewed summary.
+
+The pinned `git-worktrees` library supplies the worktree inventory directly. Calling its library avoids the
+CLI's audit log and sync behavior while reusing its handling of linked, detached and locked worktrees.
+
+Branch counts use captured local refs. Fetching would change the state being inspected, so checkpoint does not
+fetch and refuses shallow or incomplete history instead of guessing. A branch without an upstream counts all
+reachable commits; a configured upstream missing locally has an unknown count.
+
+Inherited local Git overrides are rejected before approval lookup, keeping `--repo` authoritative. The existing
+worktrees version guard rejects affected older Git releases in partial clones. Status inspection refuses
+active external clean/process filters on tracked paths, including initialized submodules: optional locks alone
+do not prevent Git from executing those commands. Unused or explicitly disabled filters remain permitted.
+
+Reviews are read from the checkout's configured code remotes, independently of its issue tracker. Source
+repository identity prevents another fork's same-named branch from matching. Native GitHub stack metadata and
+base-to-head dependencies place parents before children; inconsistent stacks and failed host reads stop the
+command instead of producing a complete-looking checkpoint.
+All returned reviews must agree with observed native stack membership; a known open selected member missing
+from the review list also stops the checkpoint.
+
 ## 0.2.0 - 2026-12-05
 
 `task create` files in the one tracker you approved for the checkout, in `tasks.toml` under `~/.claude` or `~/.codex`, and proposes a tracker the first time. `task mirror` files a linked copy of an issue in another approved tracker, and `task sync` closes copies whose originals are closed. `--internal`, the public-copy flags and `task onboard` are removed.

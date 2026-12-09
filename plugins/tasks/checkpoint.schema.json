@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/MihaiBojin/agent-plugins/main/plugins/tasks/checkpoint.schema.json",
+  "title": "task checkpoint success, schema version 2",
+  "description": "The exit-0 JSON result of task checkpoint --repo PATH, limited to its explicit scope. Exit-3 tracker approval proposals use the existing task approval contract instead. Ordering and cross-record relationships are defined in checkpoint.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "branches",
+    "dirty",
+    "pulls",
+    "worktrees",
+    "tracker",
+    "visibility",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "scope": { "$ref": "#/$defs/scope" },
+    "branches": {
+      "type": "array",
+      "description": "Selected branches ahead of their local upstream ref, without an upstream, or with a missing upstream ref; sorted by name.",
+      "items": { "$ref": "#/$defs/branch" }
+    },
+    "dirty": {
+      "type": "array",
+      "description": "Only selected worktrees with changed or untracked files.",
+      "items": { "$ref": "#/$defs/dirty" }
+    },
+    "pulls": {
+      "type": "array",
+      "description": "Open reviews whose head is in scope.branches, including drafts, with parents before children and stack_order equal to the array index.",
+      "items": { "$ref": "#/$defs/pull" }
+    },
+    "worktrees": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Only selected worktrees. When selected, the main checkout comes first, then linked worktrees in path order. Bare records are excluded.",
+      "items": { "$ref": "#/$defs/worktree" }
+    },
+    "tracker": { "$ref": "#/$defs/tracker" },
+    "visibility": { "enum": ["public", "private", "internal", null] },
+    "warnings": {
+      "type": "array",
+      "description": "Discovery limitations, including absent or unsupported remotes.",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "scope": { "properties": { "mode": { "const": "selected" } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "worktrees": { "maxItems": 1 },
+          "dirty": { "maxItems": 1 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "branches", "worktrees"],
+      "properties": {
+        "mode": { "enum": ["selected", "all"] },
+        "branches": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Sorted exact branch names selected for inspection, including synchronized branches and the current unborn branch when present.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "worktrees": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Selected absolute worktree paths, in the same order as the worktrees array.",
+          "items": { "$ref": "#/$defs/absolutePath" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "selected" } } },
+          "then": { "properties": { "worktrees": { "maxItems": 1 } } }
+        }
+      ]
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "tracker": {
+      "type": "string",
+      "pattern": "^(?:gh://[^/]+/[^/]+|glab://[^/]+(?:/[^/]+)+)$"
+    },
+    "absolutePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)",
+      "description": "An absolute local filesystem path, preserved without redaction."
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^refs/.",
+      "description": "A full local Git ref; it is not resolved by a branch shorthand."
+    },
+    "branch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "head_sha",
+        "upstream",
+        "upstream_status",
+        "commits"
+      ],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "head_sha": { "$ref": "#/$defs/sha" },
+        "upstream": {
+          "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "null" }]
+        },
+        "upstream_status": { "enum": ["present", "missing", "none"] },
+        "commits": { "type": ["integer", "null"], "minimum": 0 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "upstream_status": { "const": "present" } } },
+          "then": {
+            "properties": {
+              "upstream": { "$ref": "#/$defs/ref" },
+              "commits": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "upstream_status": { "const": "missing" } } },
+          "then": {
+            "properties": {
+              "upstream": { "$ref": "#/$defs/ref" },
+              "commits": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "upstream_status": { "const": "none" } } },
+          "then": {
+            "properties": {
+              "upstream": { "type": "null" },
+              "commits": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      ]
+    },
+    "dirty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "files"],
+      "properties": {
+        "path": { "$ref": "#/$defs/absolutePath" },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Sorted unique worktree-relative filenames, including both rename endpoints. No contents or ignored files.",
+          "items": { "type": "string", "minLength": 1, "pattern": "^[^/]" }
+        }
+      }
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "number", "position", "size"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "number": { "type": "integer", "minimum": 1 },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based native stack position; no greater than size."
+        },
+        "size": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pull": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "number",
+        "url",
+        "base",
+        "head",
+        "head_sha",
+        "head_repository",
+        "stack_order",
+        "stack"
+      ],
+      "properties": {
+        "repository": { "$ref": "#/$defs/tracker" },
+        "number": { "type": "integer", "minimum": 1 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "base": { "type": "string", "minLength": 1 },
+        "head": { "type": "string", "minLength": 1 },
+        "head_sha": { "$ref": "#/$defs/sha" },
+        "head_repository": { "$ref": "#/$defs/tracker" },
+        "stack_order": { "type": "integer", "minimum": 0 },
+        "stack": { "anyOf": [{ "$ref": "#/$defs/stack" }, { "type": "null" }] }
+      }
+    },
+    "worktree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "branch", "head_sha", "main", "flags"],
+      "properties": {
+        "path": { "$ref": "#/$defs/absolutePath" },
+        "branch": { "type": ["string", "null"], "minLength": 1 },
+        "head_sha": {
+          "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }]
+        },
+        "main": { "type": "boolean" },
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["bare", "detached", "locked", "prunable"] }
+        }
+      }
+    }
+  }
+}
