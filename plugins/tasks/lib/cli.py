@@ -1,5 +1,5 @@
-"""task: file an issue in the tracker approved for this checkout, mirror an issue into another approved tracker,
-and close mirrors whose originals are closed. Exit 0 done, 2 refused or failed, 3 something waits for approval."""
+"""task: checkpoint a checkout, file an issue in its approved tracker, mirror an issue into another approved
+tracker, and close mirrors whose originals are closed. Exit 0 done, 2 failed, 3 something waits for approval."""
 
 import argparse
 import json
@@ -218,6 +218,12 @@ def parser():
     commands = top.add_subparsers(dest='command', required=True)
     repo = argparse.ArgumentParser(add_help=False)
     repo.add_argument('--repo', required=True, help='a directory in the checkout whose approved trackers apply')
+    snapshot = commands.add_parser('checkpoint', parents=[repo], help='read the selected worktree, branch and reviews')
+    scope = snapshot.add_mutually_exclusive_group()
+    scope.add_argument('--branch', action='append', default=[], metavar='NAME',
+                       help='include this local branch and its reviews too; repeatable, without reading other worktrees')
+    scope.add_argument('--all', action='store_true', dest='include_all',
+                       help='include every local branch and worktree in the read-only inventory')
     new = commands.add_parser('create', parents=[repo], help='file an issue')
     new.add_argument('--title', required=True)
     new.add_argument('--body-file', required=True)
@@ -241,7 +247,16 @@ def run(args):
     repo = Path(args.repo)
     if not repo.is_dir():
         raise Stop(2, f'--repo {repo} is not a directory')
+    if args.command == 'checkpoint':
+        import checkpoint
+
+        checkpoint.check_environment(repo)  # Approval lookup must use --repo too.
     key, allowed = entry(repo)
+    if args.command == 'checkpoint':
+        out = checkpoint.collect(repo, extra_branches=args.branch, include_all=args.include_all)
+        seen = visibility(allowed.tracker)
+        out.update(tracker=str(allowed.tracker), visibility=seen if seen in ('public', 'private', 'internal') else None)
+        return out
     if args.command == 'create':
         return create(args, allowed)
     if args.command == 'mirror':

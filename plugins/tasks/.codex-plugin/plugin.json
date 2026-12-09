@@ -1,7 +1,7 @@
 {
   "name": "tasks",
-  "version": "0.2.0",
-  "description": "Files an issue in the tracker you approved for the checkout, mirrors it into another tracker, and syncs the two",
+  "version": "0.3.0",
+  "description": "Files and mirrors issues in approved trackers, syncs their state, and reads Git checkpoints as JSON",
   "author": {
     "name": "Mihai Bojin",
     "url": "https://github.com/MihaiBojin"
@@ -13,14 +13,15 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "tasks",
-    "shortDescription": "File an issue from a short description",
-    "longDescription": "The task skill files an issue in the one tracker you approved for the checkout. It mirrors an issue into another approved tracker, such as a short public issue for a private task, shown for approval first. task sync closes a mirror when its original closes.",
+    "shortDescription": "File issues and read Git checkpoints",
+    "longDescription": "The task skill files an issue in the one tracker you approved for the checkout. It mirrors an issue into another approved tracker, such as a short public issue for a private task, shown for approval first. task sync closes a mirror when its original closes. task checkpoint prints the selected worktree, branches and open reviews as JSON without writing.",
     "developerName": "Mihai Bojin",
     "category": "Developer Tools",
     "capabilities": [
       "File an issue in the tracker that .toolfile names",
       "File an internal issue with an approved public copy",
-      "Open an internal issue for an existing public one"
+      "Open an internal issue for an existing public one",
+      "Read a Git checkpoint as JSON without changing the checkout or trackers"
     ],
     "websiteURL": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks#readme",
     "defaultPrompt": [

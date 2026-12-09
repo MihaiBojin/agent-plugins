@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet --no-cache
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["toolfile>=0.2.0"]
+# dependencies = ["toolfile>=0.2.0", "git-worktrees==0.16.0"]
 # ///
 # --no-cache: Codex's workspace-write sandbox cannot write uv's cache directory.
 import runpy
