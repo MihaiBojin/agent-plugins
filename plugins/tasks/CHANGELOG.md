@@ -42,6 +42,9 @@ command instead of producing a complete-looking checkpoint.
 All returned reviews must agree with observed native stack membership; a known open selected member missing
 from the review list also stops the checkpoint.
 
+The non-UTF-8 filename regression runs where the filesystem accepts those filenames. An `EILSEQ` refusal
+when creating its fixture skips only that case; other errors and checkpoint failures still fail the test.
+
 ## 0.2.0 - 2026-12-05
 
 `task create` files in the one tracker you approved for the checkout, in `tasks.toml` under `~/.claude` or `~/.codex`, and proposes a tracker the first time. `task mirror` files a linked copy of an issue in another approved tracker, and `task sync` closes copies whose originals are closed. `--internal`, the public-copy flags and `task onboard` are removed.

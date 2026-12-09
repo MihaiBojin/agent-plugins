@@ -1,5 +1,6 @@
 """Checkpoint regressions use real Git repositories and the existing fake forges."""
 
+import errno
 import hashlib
 import json
 import os
@@ -188,10 +189,16 @@ class CheckpointTest(CliCase):
             'tracked.txt', 'untracked/deep/file.txt'])}])
         self.assertNotIn('DO-NOT-PRINT-THIS-CONTENT', json.dumps(out))
 
-    @unittest.skipIf(os.name == 'nt', 'POSIX filenames can carry undecodable bytes')
+    @unittest.skipIf(os.name == 'nt', 'requires POSIX byte filenames')
     def test_non_utf8_filename_round_trips_in_json(self):
         raw = os.fsencode(self.repo) + b'/file-\xff'
-        with open(raw, 'wb') as file:
+        try:
+            file = open(raw, 'wb')
+        except OSError as error:
+            if error.errno == errno.EILSEQ:
+                self.skipTest('filesystem rejects non-UTF-8 filenames')
+            raise
+        with file:
             file.write(b'x')
         names = self.success()['dirty'][0]['files']
         self.assertEqual([os.fsencode(name) for name in names], [b'file-\xff'])
