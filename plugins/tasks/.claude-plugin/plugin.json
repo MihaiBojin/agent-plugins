@@ -1,7 +1,7 @@
 {
   "name": "tasks",
-  "version": "0.2.0",
-  "description": "Files an issue in the tracker you approved for the checkout, mirrors it into another tracker, and syncs the two",
+  "version": "0.3.0",
+  "description": "Files and mirrors issues in approved trackers, syncs their state, and reads Git checkpoints as JSON",
   "author": {
     "name": "Mihai Bojin",
     "url": "https://github.com/MihaiBojin"
