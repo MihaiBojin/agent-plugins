@@ -1,9 +1,9 @@
 # Working in this repository
 
-Changes to `plugins/<name>/` ship through a versioned pull request. The
-repository declares `after-merge` tagging. Once `validate.yml` passes on
-the merged commit, `ship-it` publishes a signed `<plugin>/v<version>` for
-each plugin whose version increased in that merge.
+Changes to `plugins/<name>/` ship through a versioned pull request.
+`.toolfile` sets `[releasetools] release_tag_by = "user"`. Once
+`validate.yml` passes on the merged commit, `ship-it` publishes a signed
+`<plugin>/v<version>` for each plugin whose version increased in that merge.
 
 A plugin that lives in another repository is listed rather than copied:
 `remote-plugins.json` names its repository, the subdirectory and the release

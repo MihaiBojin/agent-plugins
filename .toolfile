@@ -1,0 +1,6 @@
+# Settings for developer tools: https://github.com/toolfile/toolfile
+
+[releasetools]
+# Once validate.yml passes on a merge, ship-it signs and pushes a
+# <plugin>/v<version> tag for each plugin whose version increased.
+release_tag_by = "user"
