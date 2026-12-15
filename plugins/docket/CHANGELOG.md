@@ -2,6 +2,10 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.2
+
+The README's Works with table names the plugin that adds locking to docket, mutex, and the version it was checked against.
+
 ## 0.5.1
 
 The README says that the dialogue plugin writes the `.decisions/` log, which holds a choice made while coding.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1 - 2026-12-15
+
+### Changed
+
+The README's Works with table names the plugin that adds a step to dialogue, tasks, and the version it was checked against.
+
 ## 0.21.0 - 2026-12-05
 
 ### Added

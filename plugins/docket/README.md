@@ -108,6 +108,14 @@ judgment. The guidance for those calls lives in
 [the skill](./skills/docket/SKILL.md), with implementation details in
 [the reference](./skills/docket/reference.md).
 
+## Works with
+
+Docket runs alone. The plugin below adds a step when it is installed.
+
+| Plugin                                                                                | What it adds                                                                 | Checked against |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------- |
+| [mutex](https://github.com/releasetools/agent-plugins/tree/main/plugins/mutex#readme) | Holds `doc/<collection>/<nnnn>` while a lifecycle command changes a document | 0.5.0           |
+
 ## Install
 
 ```

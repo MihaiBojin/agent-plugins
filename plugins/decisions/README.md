@@ -13,6 +13,12 @@ plugin wrote. It writes nothing.
 A record that a team approves and that nobody may edit afterward belongs in
 the `decision` profile of the [docket plugin](../docket/README.md).
 
+## Works with
+
+| Plugin                            | What it adds                                       | Checked against |
+| --------------------------------- | -------------------------------------------------- | --------------- |
+| [dialogue](../dialogue/README.md) | Writes the `.decisions/` records this plugin reads | 0.21.1          |
+
 ## Install
 
 ```

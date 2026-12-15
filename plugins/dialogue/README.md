@@ -24,6 +24,14 @@ writable_roots = ["/Users/you/.local/state/dialogue"]
 
 Use the absolute path on your machine: `$DIALOGUE_STATE_DIR` when it is set, otherwise `$XDG_STATE_HOME/dialogue`, otherwise `~/.local/state/dialogue`. A named permission profile needs the same write access. Without it, writes fail with `Operation not permitted` or `Permission denied` on `.lock` or a state file. Dialogue prints the path and leaves Codex's settings alone, and deleting the lock does not help. The Codex documentation covers [sandbox modes](https://learn.chatgpt.com/docs/config-file/config-advanced#approval-policies-and-sandbox-modes) and [permission profiles](https://learn.chatgpt.com/docs/permissions).
 
+## Works with
+
+Dialogue runs alone. Each plugin below adds a step when it is installed.
+
+| Plugin                      | What it adds                                                      | Checked against |
+| --------------------------- | ----------------------------------------------------------------- | --------------- |
+| [tasks](../tasks/README.md) | A `5#` marker files the thread as an issue through its `task` CLI | 0.2.0           |
+
 ## Configuration
 
 Dialogue reads the nearest `.dialogue.toml`, starting in the session's working directory and moving up to the filesystem root. The first file found is the whole configuration. A file in a repository applies to that repository, and `~/.dialogue.toml` applies to every directory under your home that has no closer file. Without a file, dialogue is off. A change applies from the next session.
