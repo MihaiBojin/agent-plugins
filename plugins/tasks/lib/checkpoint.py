@@ -70,7 +70,8 @@ def status_safety(repo, seen):
         if record:
             key, _, value = record.partition('\n')
             settings[key] = value
-    active = {key[len('filter.'):].rsplit('.', 1)[0] for key, value in settings.items() if value}
+    # git-lfs clean only adds content-addressed objects to its own cache, so LFS repositories stay readable.
+    active = {key[len('filter.'):].rsplit('.', 1)[0] for key, value in settings.items() if value} - {'lfs'}
     if active and tracked:
         attributes = git(repo, 'check-attr', '-z', '--stdin', 'filter',
                          input=''.join(path + '\0' for path in sorted(tracked))).split('\0')
@@ -148,15 +149,20 @@ def inventory(repo, common, root=None):
         path = Path(row.path)
         if root is not None and path.resolve() != root:
             continue
+        record = {'path': row.path, 'branch': row.branch or None,
+                  'head_sha': row.sha if row.sha and set(row.sha) != {'0'} else None,
+                  'main': row.main, 'flags': sorted(row.flags)}
+        if 'prunable' in row.flags:
+            # Its directory is gone, so there is no status to read; the flag reports it.
+            found.append(record)
+            continue
         # A stale registration can point into an unrelated checkout, not just a missing directory.
         registered_root = git(path, 'rev-parse', '--show-toplevel').removesuffix('\n')
         shared = git(path, 'rev-parse', '--path-format=absolute', '--git-common-dir').removesuffix('\n')
         if Path(registered_root).resolve() != path.resolve() or Path(shared).resolve() != common:
             raise ValueError(f'checkpoint: worktree {path} no longer belongs to this repository')
         status_safety(path, checked)
-        found.append({'path': row.path, 'branch': row.branch or None,
-                      'head_sha': row.sha if row.sha and set(row.sha) != {'0'} else None,
-                      'main': row.main, 'flags': sorted(row.flags)})
+        found.append(record)
         files = filenames(git(path, 'status', '--porcelain=v1', '-z', '--untracked-files=all',
                               '--ignore-submodules=none', '--ignored=no'))
         if files:
@@ -202,5 +208,6 @@ def collect(repo, *, extra_branches=(), include_all=False):
     remotes, warnings = repositories(repo) if names else ([], [])
     scope = {'mode': 'all' if include_all else 'selected', 'branches': sorted(names),
              'worktrees': [row['path'] for row in worktrees]}
-    return {'schema_version': 2, 'scope': scope, 'branches': unpublished, 'dirty': dirty,
-            'pulls': checkpoint_pulls.collect(remotes, names), 'worktrees': worktrees, 'warnings': warnings}
+    pulls, ordering = checkpoint_pulls.collect(remotes, names)
+    return {'schema_version': 1, 'scope': scope, 'branches': unpublished, 'dirty': dirty,
+            'pulls': pulls, 'worktrees': worktrees, 'warnings': warnings + ordering}

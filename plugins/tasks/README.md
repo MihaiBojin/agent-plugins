@@ -97,7 +97,9 @@ pickup automation are not part of this command.
 
 Checkpoint refuses inherited Git variables that redirect the checkout or index, affected older Git versions in
 partial clones, and external clean/process filters used by tracked paths, including initialized submodules.
-These refusals keep status inspection from running commands or fetching objects that could write.
+These refusals keep status inspection from running commands or fetching objects that could write. Git LFS is
+the exception: its clean filter only adds objects to its own cache. A worktree whose directory is gone is listed
+with the `prunable` flag instead of failing `--all`.
 
 See the [JSON contract and example](checkpoint.md) and [JSON Schema](checkpoint.schema.json) for field meanings,
 ordering, failure behavior and the limits of the snapshot.

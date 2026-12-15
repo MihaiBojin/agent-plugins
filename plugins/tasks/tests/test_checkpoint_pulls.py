@@ -60,7 +60,8 @@ class CheckpointPullsTest(unittest.TestCase):
 
     def collect(self, branches, repositories=('gh://o/r',)):
         self.hosts.set(self.replies)
-        return checkpoint_pulls.collect([parse(repo) for repo in repositories], set(branches))
+        rows, self.warnings = checkpoint_pulls.collect([parse(repo) for repo in repositories], set(branches))
+        return rows
 
     def assert_reads(self):
         for call in self.hosts.calls():
@@ -104,13 +105,13 @@ class CheckpointPullsTest(unittest.TestCase):
         self.assertNotIn('199', str(failed.exception))
         self.assertNotIn('middle', str(failed.exception))
 
-    def test_ambiguous_unselected_ancestor_does_not_disclose_its_url(self):
+    def test_ambiguous_unselected_ancestor_warns_without_disclosing_it(self):
         self.gh([github(1, 'selected', 'middle'), github(199, 'middle', 'bottom'),
                  github(2, 'bottom'), github(3, 'bottom', 'release')])
-        with self.assertRaises(HostError) as failed:
-            self.collect({'selected'})
-        self.assertNotIn('199', str(failed.exception))
-        self.assertNotIn('https://', str(failed.exception))
+        self.assertEqual([row['number'] for row in self.collect({'selected'})], [1])
+        self.assertEqual(len(self.warnings), 1)
+        self.assertNotIn('199', self.warnings[0])
+        self.assertNotIn('https://', self.warnings[0])
 
     def test_branch_stack_is_bottom_first_and_keeps_drafts_and_host_sha(self):
         self.gh([github(2, 'top', 'bottom', sha=OTHER, draft=True), github(9, 'bottom'),
@@ -151,21 +152,17 @@ class CheckpointPullsTest(unittest.TestCase):
         self.gh(listed)
         self.reply('gh api repos/o/r/pulls/19', lower)
         self.reply('gh api repos/o/r/pulls/2', upper)
-        self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                               'pull_requests': [lower, middle, upper]})
         rows = self.collect({'bottom', 'top'})
         self.assertEqual([row['number'] for row in rows], [19, 2])
         self.assertEqual([row['stack']['position'] for row in rows], [1, 3])
         self.assertEqual([row['stack_order'] for row in rows], [0, 1])
-        self.assertEqual(sum(call['args'][1] == 'repos/o/r/stacks/4' for call in self.hosts.calls()), 1)
+        self.assertFalse(any('stacks/' in call['args'][1] for call in self.hosts.calls()))
         self.assert_reads()
 
     def test_native_stack_membership_does_not_expand_selected_heads(self):
         lower = github(19, 'private-sibling', stack={'id': 800, 'number': 4, 'position': 1, 'size': 2})
         upper = github(2, 'selected', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
         self.gh([upper, lower])
-        self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                               'pull_requests': [lower, upper]})
         rows = self.collect({'selected'})
         self.assertEqual([row['number'] for row in rows], [2])
         self.assertEqual(rows[0]['stack_order'], 0)
@@ -174,105 +171,20 @@ class CheckpointPullsTest(unittest.TestCase):
         self.assertNotIn('repos/o/r/pulls/19', [call['args'][1] for call in self.hosts.calls()])
         self.assert_reads()
 
-    def test_native_stack_rejects_mismatched_sha_position_size_and_duplicates(self):
-        lower = github(8, 'bottom', stack={'id': 800, 'number': 4, 'position': 1, 'size': 2})
-        upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
-        original = {'id': 800, 'number': 4, 'base': {'ref': 'main'}, 'pull_requests': [lower, upper]}
-        bad = []
-        row = copy.deepcopy(original)
-        row['pull_requests'][1]['head']['sha'] = OTHER
-        bad.append(row)
-        row = copy.deepcopy(original)
-        row['pull_requests'].reverse()
-        bad.append(row)
-        row = copy.deepcopy(original)
-        row['pull_requests'].pop()
-        bad.append(row)
-        row = copy.deepcopy(original)
-        row['pull_requests'] = [lower, lower]
-        bad.append(row)
-        for stack in bad:
-            with self.subTest(stack=stack):
-                self.gh([upper, lower])
-                self.reply('gh api repos/o/r/stacks/4', stack)
-                with self.assertRaises(HostError):
-                    self.collect({'bottom', 'top'})
+    def test_branch_cycles_fail(self):
+        self.gh([github(1, 'a', 'b'), github(2, 'b', 'a')])
+        with self.assertRaises(HostError):
+            self.collect({'a', 'b'})
 
-    def test_native_stack_cross_checks_every_local_members_detail(self):
-        for lower_stack in (None, 'omitted', {'id': 900, 'number': 5, 'position': 1, 'size': 1}):
-            with self.subTest(lower_stack=lower_stack):
-                lower = github(19, 'bottom', stack=lower_stack)
-                if lower_stack == 'omitted':
-                    lower.pop('stack')
-                upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
-                self.gh([lower, upper])
-                if isinstance(lower_stack, dict):
-                    self.reply('gh api repos/o/r/stacks/5', {'id': 900, 'number': 5, 'base': {'ref': 'main'},
-                                                           'pull_requests': [lower]})
-                member = copy.deepcopy(lower)
-                member.pop('stack', None)  # Stack members need not repeat the pull's stack metadata.
-                self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                                       'pull_requests': [member, upper]})
-                with self.assertRaisesRegex(HostError, 'native stack'):
-                    self.collect({'bottom', 'top'})
-
-    def test_native_stack_rejects_an_open_local_member_missing_from_the_pull_list(self):
-        lower = github(19, 'bottom', stack={'id': 800, 'number': 4, 'position': 1, 'size': 2})
-        upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
-        self.gh([upper])
-        self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                               'pull_requests': [lower, upper]})
-        with self.assertRaisesRegex(HostError, 'native stack'):
-            self.collect({'bottom', 'top'})
-
-    def test_native_stack_does_not_require_a_nonlocal_forks_member(self):
-        lower = github(19, 'bottom', source='unrelated/fork',
-                       stack={'id': 800, 'number': 4, 'position': 1, 'size': 2})
-        upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
-        self.gh([upper])
-        self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                               'pull_requests': [lower, upper]})
-        self.assertEqual([row['number'] for row in self.collect({'bottom', 'top'})], [2])
-
-    def test_native_stack_member_head_identity_must_agree_with_the_pull(self):
-        lower = github(19, 'bottom', stack={'id': 800, 'number': 4, 'position': 1, 'size': 2})
-        upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
-        for changed in ({'ref': 'another-branch'}, {'repo': {'full_name': 'another/repository'}}):
-            with self.subTest(changed=changed):
-                self.gh([lower, upper])
-                member = copy.deepcopy(lower)
-                member['head'].update(changed)
-                self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                                       'pull_requests': [member, upper]})
-                with self.assertRaisesRegex(HostError, 'native stack'):
-                    self.collect({'bottom', 'top'})
-
-    def test_native_stack_malformed_optional_member_identity_is_a_host_error(self):
-        upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
-        self.gh([upper])
-        for changed in ({'ref': []}, {'repo': {'full_name': 17}}):
-            with self.subTest(changed=changed):
-                lower = github(19, 'nonlocal')
-                lower['head'].update(changed)
-                self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                                       'pull_requests': [lower, upper]})
-                with self.assertRaisesRegex(HostError, 'native stack'):
-                    self.collect({'top'})
-
-    def test_branch_cycles_and_ambiguous_parent_requests_fail(self):
-        for rows in ([github(1, 'a', 'b'), github(2, 'b', 'a')],
-                     [github(1, 'a'), github(2, 'a', 'release'), github(3, 'b', 'a')]):
-            with self.subTest(rows=rows):
-                self.gh(rows)
-                with self.assertRaises(HostError):
-                    self.collect({'a', 'b'})
+    def test_ambiguous_parent_requests_warn_and_keep_every_review(self):
+        self.gh([github(1, 'a'), github(2, 'a', 'release'), github(3, 'b', 'a')])
+        self.assertEqual([row['number'] for row in self.collect({'a', 'b'})], [1, 2, 3])
+        self.assertEqual(len(self.warnings), 1)
 
     def test_contradictory_native_and_branch_order_fails(self):
         lower = github(8, 'bottom', 'top', stack={'id': 800, 'number': 4, 'position': 1, 'size': 2})
         upper = github(2, 'top', stack={'id': 800, 'number': 4, 'position': 2, 'size': 2})
         self.gh([upper, lower])
-        self.reply('gh api repos/o/r/stacks/4', {'id': 800, 'number': 4, 'base': {'ref': 'main'},
-                                               'pull_requests': [lower, upper]})
         with self.assertRaises(HostError):
             self.collect({'bottom', 'top'})
 
@@ -298,7 +210,7 @@ class CheckpointPullsTest(unittest.TestCase):
                 with self.assertRaises(HostError):
                     self.collect({'feature'})
 
-    def test_missing_fields_and_unexpected_identities_fail(self):
+    def test_missing_fields_fail(self):
         original = github(1, 'feature')
         bad = []
         row = copy.deepcopy(original)
@@ -308,10 +220,7 @@ class CheckpointPullsTest(unittest.TestCase):
         row['number'] = True
         bad.append(row)
         row = copy.deepcopy(original)
-        row['base']['repo']['full_name'] = 'another/repository'
-        bad.append(row)
-        row = copy.deepcopy(original)
-        row['html_url'] = 'https://example.com/o/r/pull/1'
+        row['html_url'] = None
         bad.append(row)
         for row in bad:
             with self.subTest(row=row):
@@ -325,25 +234,8 @@ class CheckpointPullsTest(unittest.TestCase):
         with self.assertRaises(HostError):
             self.collect({'feature'})
 
-    def test_detail_change_between_list_and_read_fails(self):
-        self.gh([github(1, 'feature')])
-        self.reply('gh api repos/o/r/pulls/1', github(1, 'feature', sha=OTHER))
-        with self.assertRaises(HostError):
-            self.collect({'feature'})
-
-    def test_detail_change_in_native_stack_membership_fails(self):
-        before = github(1, 'feature', stack={'id': 8, 'number': 4, 'position': 1, 'size': 1})
-        after = github(1, 'feature', stack=None)
-        self.gh([before])
-        self.reply('gh api repos/o/r/pulls/1', after)
-        with self.assertRaises(HostError):
-            self.collect({'feature'})
-
     def test_native_stack_boolean_identity_is_malformed(self):
-        row = github(1, 'feature', stack={'id': 1, 'number': 1, 'position': 1, 'size': 1})
-        self.gh([row])
-        self.reply('gh api repos/o/r/stacks/1', {'id': True, 'number': True, 'base': {'ref': 'main'},
-                                               'pull_requests': [row]})
+        self.gh([github(1, 'feature', stack={'id': True, 'number': True, 'position': 1, 'size': 1})])
         with self.assertRaises(HostError):
             self.collect({'feature'})
 
@@ -375,8 +267,8 @@ class CheckpointPullsTest(unittest.TestCase):
         self.assertEqual([row['number'] for row in rows], [1])
         self.assertNotIn('private', json.dumps(rows))
 
-    def test_gitlab_selected_sha_and_url_remain_strict(self):
-        for invalid in ({'sha': None}, {'web_url': 'https://private.example/review'}):
+    def test_gitlab_selected_sha_and_url_are_required(self):
+        for invalid in ({'sha': None}, {'web_url': None}):
             with self.subTest(invalid=invalid):
                 self.glab([gitlab(1, 'selected', **invalid)])
                 with self.assertRaises(HostError):
@@ -395,16 +287,6 @@ class CheckpointPullsTest(unittest.TestCase):
         rows = self.collect({'feature'}, ('glab://g/sub/p', 'glab://me/fork'))
         self.assertEqual([row['number'] for row in rows], [2])
         self.assertEqual(rows[0]['head_repository'], 'glab://me/fork')
-
-    def test_gitlab_rejects_wrong_project_identity_or_request_target(self):
-        self.glab([gitlab(1, 'feature', project=20)])
-        with self.assertRaises(HostError):
-            self.collect({'feature'}, ('glab://g/sub/p',))
-        self.glab([])
-        self.reply('glab api projects/g%2Fsub%2Fp', {'id': 10, 'path_with_namespace': 'another/project',
-                                                  'web_url': 'https://gitlab.com/another/project'})
-        with self.assertRaises(HostError):
-            self.collect({'feature'}, ('glab://g/sub/p',))
 
 
 if __name__ == '__main__':

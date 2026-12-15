@@ -9,7 +9,7 @@ that worktree's status, its checked-out branch and matching open reviews. It pri
 without writing a checkpoint file. A caller can capture stdout when it wants to keep the result.
 
 The success shape is defined by [checkpoint.schema.json](checkpoint.schema.json), using JSON Schema Draft
-2020-12. Its `schema_version` is `2`, independently of the plugin version. Consumers should check that version
+2020-12. Its `schema_version` is `1`, independently of the plugin version. Consumers should check that version
 before interpreting the fields. Array ordering and relationships between records are specified below as well
 as the field types in the schema.
 
@@ -58,7 +58,7 @@ separate minimal summary whose exact content and destination the user approves.
 
 | Exit | Stdout                                                               | Meaning                                                                                                     |
 | ---- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 0    | A checkpoint object matching schema version 2                        | Selected Git and review reads succeeded; visibility may be `null`. Inspect `warnings` for discovery limits. |
+| 0    | A checkpoint object matching schema version 1                        | Selected Git and review reads succeeded; visibility may be `null`. Inspect `warnings` for discovery limits. |
 | 2    | No success object                                                    | Refused or failed; stderr explains the reason.                                                              |
 | 3    | The existing `{"allow": {"path", "tracker", "visibility"}}` proposal | No tracker is approved for the checkout. The command writes no approval.                                    |
 
@@ -71,7 +71,7 @@ Inherited local Git overrides, such as `GIT_DIR` or `GIT_INDEX_FILE`, fail at ex
 
 | Field            | Type             | Meaning                                                                               |
 | ---------------- | ---------------- | ------------------------------------------------------------------------------------- |
-| `schema_version` | integer          | Always `2` for this contract.                                                         |
+| `schema_version` | integer          | Always `1` for this contract.                                                         |
 | `scope`          | object           | The selected branch names and worktree paths, with selection mode.                    |
 | `branches`       | array            | Selected branches ahead of their upstream, or without a usable upstream ref.          |
 | `dirty`          | array            | Selected worktrees with changed or untracked files, with filenames only.              |
@@ -119,9 +119,11 @@ Each `worktrees` item has:
 | `flags`    | Worktree flags: `detached`, `locked`, or `prunable`. The inventory recognizes `bare` records and excludes them. |
 
 When selected, the main checkout comes first, followed by selected linked worktrees in path order. A worktree
-from a different repository is not included merely because it shares a parent directory. An inaccessible or
-missing selected worktree fails the checkpoint: the command cannot establish that it is clean. Registration
-metadata locates the worktrees; status inspection is limited to the selected paths. A bare repository also fails.
+from a different repository is not included merely because it shares a parent directory. A worktree whose
+directory no longer exists is listed with the `prunable` flag and has no status, so it never appears in `dirty`.
+Any other inaccessible selected worktree fails the checkpoint: the command cannot establish that it is clean.
+Registration metadata locates the worktrees; status inspection is limited to the selected paths. A bare
+repository also fails.
 
 Each `dirty` item is `{"path": ABSOLUTE_PATH, "files": [RELATIVE_PATH, ...]}`. Only dirty worktrees appear.
 `files` contains sorted, unique names relative to that worktree, including staged changes, unstaged changes,
@@ -154,20 +156,20 @@ source repository as well as a matching branch name; an unrelated fork's same-na
 Draft reviews are included. A local head may be ahead of or otherwise differ from the host's `head_sha`; that
 difference does not hide the review. The two SHAs identify different observations.
 
-Only reviews whose head is in `scope.branches` appear. Read-only host requests verify native GitHub stack
-metadata. A non-null `stack` has positive integer fields `id`, `number`, `position` and `size`; `position` is
-one-based within that native stack. It may have gaps between displayed reviews when other stack members are
-unselected. GitLab and GitHub reviews outside a native stack have `stack: null`. The selected review's base and
-native stack metadata remain facts about that review; they do not select additional members. Read-only host
-requests may read other review metadata to establish ordering and verify stacks, without adding those review
-records or their worktrees to the checkpoint.
+Only reviews whose head is in `scope.branches` appear. `stack` comes from each selected GitHub pull request's
+own native stack metadata. A non-null `stack` has positive integer fields `id`, `number`, `position` and
+`size`; `position` is one-based within that native stack. It may have gaps between displayed reviews when other
+stack members are unselected. GitLab and GitHub reviews outside a native stack have `stack: null`. The selected
+review's base and native stack metadata remain facts about that review; they do not select additional members.
+Other open reviews in the listing establish ordering without adding their records or worktrees to the
+checkpoint.
 
 Native membership and branch dependencies place parents before children. A dependency compares both repository
 identity and branch name: the child's base in its target repository matches the parent's head in its source
 repository. Ordering is deterministic across independent stacks. `stack_order` is a global display order,
-not a native stack position or permission to merge. Cycles or inconsistent stack metadata fail at exit 2.
-Every returned review must agree with each observed native stack that names it. A known open selected
-member missing from the review list also fails, so a partial or changed listing cannot silently omit it.
+not a native stack position or permission to merge. Selected reviews in the same native stack are ordered by
+`position`. Cycles between branch and stack order fail at exit 2. When several open reviews share the head
+branch that a review targets, that link is ambiguous: `stack_order` ignores it and `warnings` says so.
 
 Absent, unsupported or unrecognized remotes are reported in `warnings`; no supported remotes can therefore
 produce an empty `pulls` array with a warning. With no selected branches, review discovery is skipped. A host
@@ -178,14 +180,16 @@ proof that no open reviews exist.
 
 Checkpoint reuses the tasks approval and visibility functions and the pinned `git-worktrees==0.16.0` library's
 worktree inventory. It does not call worktrees commands that sync, create audit logs or write caches. Git reads
-disable optional writes and implicit object fetching. Host requests only read repository visibility, open
-reviews and stack metadata.
+disable optional writes and implicit object fetching. Host requests only read repository visibility, GitLab
+project IDs and open reviews.
 
 Partial clones must use a Git version that honors lazy-fetch suppression; the existing worktrees version guard
 refuses affected older releases. Before status inspection, checkpoint checks selected worktrees' tracked paths,
-including those in initialized submodules, for active external clean/process filters. Git can execute these filters even with
-optional writes disabled, so their use causes exit 2. Unused or explicitly disabled filters do not block the
-checkpoint. The command does not change repository configuration to lift these refusals.
+including those in initialized submodules, for active external clean/process filters. Git can execute these
+filters even with optional writes disabled, so their use causes exit 2. The `lfs` filter is the exception:
+git-lfs clean only adds content-addressed objects to its own cache under `.git/lfs`, so repositories with Git
+LFS files stay readable. Unused or explicitly disabled filters do not block the checkpoint. The command does
+not change repository configuration to lift these refusals.
 
 The command does not fetch, push, commit, stage, stash, switch branches, prune worktrees, write approvals, create
 or edit issues, comment, merge, or run `task sync`. Offload, pickup, secret scanning and collection of files
@@ -206,7 +210,7 @@ from the code repository.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 1,
   "scope": {
     "mode": "selected",
     "branches": ["stack/base", "stack/top"],

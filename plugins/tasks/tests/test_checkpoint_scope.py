@@ -55,7 +55,7 @@ class CheckpointScopeTest(CliCase):
         code, out, err = self.checkpoint(*args, repo=repo, **kwargs)
         self.assertEqual(code, 0, err)
         self.assertEqual(err, '')
-        self.assertEqual(out['schema_version'], 2)
+        self.assertEqual(out['schema_version'], 1)
         CONTRACT.validate(out)
         return out
 
@@ -230,8 +230,6 @@ class CheckpointScopeTest(CliCase):
         rows = [github(number, branch, stack={'id': 800, 'number': 4, 'position': position, 'size': 3})
                 for position, (number, branch) in enumerate(((9, 'bottom'), (1, 'middle-private'), (2, 'top')), 1)]
         self.reviews(*rows)
-        self.reply(**{'gh api repos/o/r/stacks/4': {'stdout': json.dumps({
-            'id': 800, 'number': 4, 'base': {'ref': 'main'}, 'pull_requests': rows})}})
 
         out = self.success()
 
@@ -267,14 +265,13 @@ class CheckpointScopeTest(CliCase):
                             for call in self.api_calls()))
         self.assertFalse(any(call['args'][0] == 'issue' for call in self.hosts.calls()))
 
-    def test_all_still_rejects_an_unreadable_worktree_without_pruning_it(self):
+    def test_all_lists_a_missing_worktree_as_prunable_without_pruning_it(self):
         missing = self.linked('missing-worktree')
         shutil.rmtree(missing)
-        code, out, err = self.checkpoint('--all')
-        self.assertEqual((code, out), (2, None))
-        self.assertIn(str(missing), err)
+        out = self.success('--all')
+        flags = {row['path']: row['flags'] for row in out['worktrees']}
+        self.assertIn('prunable', flags[str(missing)])
         self.assertTrue((self.repo / '.git' / 'worktrees' / 'missing-worktree').is_dir())
-        self.assertEqual(self.api_calls(), [])
 
     def test_invalid_explicit_branches_fail_without_listing_private_branches_or_reading_reviews(self):
         self.git('branch', 'private-project')

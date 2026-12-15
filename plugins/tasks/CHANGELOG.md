@@ -36,11 +36,17 @@ active external clean/process filters on tracked paths, including initialized su
 do not prevent Git from executing those commands. Unused or explicitly disabled filters remain permitted.
 
 Reviews are read from the checkout's configured code remotes, independently of its issue tracker. Source
-repository identity prevents another fork's same-named branch from matching. Native GitHub stack metadata and
-base-to-head dependencies place parents before children; inconsistent stacks and failed host reads stop the
-command instead of producing a complete-looking checkpoint.
-All returned reviews must agree with observed native stack membership; a known open selected member missing
-from the review list also stops the checkpoint.
+repository identity prevents another fork's same-named branch from matching. Native GitHub stack positions and
+base-to-head dependencies place parents before children. Failed host reads and dependency cycles stop the
+command instead of producing a complete-looking checkpoint. A review whose base branch is the head of several
+open reviews keeps its place in the output, with a warning that its order ignores that link. The snapshot is
+not atomic, so checkpoint does not re-read reviews to detect changes while it runs; a caller reruns it when
+current state matters.
+
+A worktree whose directory is gone is listed with the `prunable` flag instead of failing `--all`, because Git
+keeps such registrations until someone prunes them. The `lfs` filter is exempt from the external-filter
+refusal: git-lfs clean only adds content-addressed objects to its own cache, and refusing it would block every
+repository with LFS files.
 
 The non-UTF-8 filename regression runs where the filesystem accepts those filenames. An `EILSEQ` refusal
 when creating its fixture skips only that case; other errors and checkpoint failures still fail the test.

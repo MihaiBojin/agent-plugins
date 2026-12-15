@@ -75,7 +75,7 @@ class CheckpointTest(CliCase):
         out = self.success()
         self.assertEqual(set(out), {'schema_version', 'scope', 'branches', 'dirty', 'pulls', 'worktrees',
                                     'tracker', 'visibility', 'warnings'})
-        self.assertEqual(out['schema_version'], 2)
+        self.assertEqual(out['schema_version'], 1)
         self.assertEqual(out['scope'], {'mode': 'selected', 'branches': ['main'], 'worktrees': [str(self.repo)]})
         self.assertEqual((out['tracker'], out['visibility']), ('gh://me/notes', 'private'))
         self.assertEqual((out['branches'], out['dirty'], out['pulls'], out['warnings']), ([], [], [], []))
@@ -260,15 +260,16 @@ class CheckpointTest(CliCase):
         self.assertEqual(out['pulls'], [])
         self.assertTrue(out['warnings'])
 
-    def test_stale_worktree_is_not_silently_reported_clean_or_pruned(self):
+    def test_stale_worktree_is_flagged_prunable_without_status_or_pruning(self):
         linked = self.tmp / 'linked'
         self.git('worktree', 'add', '-qb', 'linked', str(linked), 'main')
         shutil.rmtree(linked)
         before = self.snapshot()
-        code, out, err = self.checkpoint(None, '--all')
-        self.assertEqual((code, out), (2, None))
-        self.assertIn(str(linked), err)
-        self.assertNotIn('Traceback', err)
+        out = self.success(None, '--all')
+        stale = [row for row in out['worktrees'] if row['path'] == str(linked)]
+        self.assertEqual(len(stale), 1)
+        self.assertIn('prunable', stale[0]['flags'])
+        self.assertNotIn(str(linked), [row['path'] for row in out['dirty']])
         self.assertEqual(self.snapshot(), before)
 
     def test_shallow_history_is_refused_without_fetching(self):
@@ -345,6 +346,11 @@ class CheckpointTest(CliCase):
         self.git('config', '--add', 'filter.checkpoint-test.clean', '')
         self.success()
         self.assertFalse(marker.exists())
+
+    def test_git_lfs_filter_does_not_block_checkpoint(self):
+        (self.repo / '.gitattributes').write_text('tracked.txt filter=lfs\n')
+        self.git('config', 'filter.lfs.clean', 'cat')
+        self.success()
 
     def test_external_filter_in_an_initialized_submodule_is_also_refused(self):
         marker, program = self.filter_program()
