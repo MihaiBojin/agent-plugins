@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 - 2026-12-15
+
+### Changed
+
+The README's Works with table names the plugins that add a step to `write-rfc`, dialogue and docket, and the version each was checked against.
+
 ## 0.7.1 - 2026-12-06
 
 ### Fixed

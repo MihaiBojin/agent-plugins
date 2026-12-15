@@ -89,6 +89,13 @@ can report findings.
 
 ## How it fits with the other plugins
 
+Each skill runs alone. Each plugin below adds a step when it is installed.
+
+| Plugin                            | What it adds                                                                | Checked against |
+| --------------------------------- | --------------------------------------------------------------------------- | --------------- |
+| [dialogue](../dialogue/README.md) | `write-rfc` takes the settled decisions from `thread export`                | 0.21.1          |
+| [docket](../docket/README.md)     | `write-rfc` numbers the document in a collection through `docket:archivist` | 0.5.2           |
+
 - The dialogue plugin applies some of the same rules to chat replies. Each
   shared rule has the same ID and the same first line in both plugins, and a
   test in this repository fails when the two differ.

@@ -2,6 +2,10 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.1 - 2026-12-15
+
+The README's Works with table names the plugin that writes the log this plugin reads, dialogue, and the version it was checked against.
+
 ## 0.5.0 - 2026-12-05
 
 The `decisions` skill reads the two lines that dialogue now writes: `why:`, the reason the user gave for the choice, and the `(recommended)` mark on an `alt:` line, for a recommendation the user did not take.
