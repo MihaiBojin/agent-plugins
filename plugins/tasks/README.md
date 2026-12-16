@@ -3,7 +3,7 @@
 `/tasks:task fix the login timeout` files an issue in the tracker you approved for the checkout. The same skill
 mirrors an issue into a second tracker, such as a short public issue for a task in a private repository, and closes
 the mirror when the original closes. The `task` CLI behind the skill prints JSON, so another plugin can file tasks
-too.
+too. `task checkpoint` reads the selected worktree, branch and open reviews for a local checkpoint.
 
 ## Install
 
@@ -11,7 +11,8 @@ too.
 claude plugin install tasks@mihaibojin
 ```
 
-`task` needs `uv`, and `gh` for GitHub or `glab` for GitLab, logged in.
+`task` needs `uv`, Git, and `gh` for GitHub or `glab` for GitLab, logged in. The launcher supplies
+`git-worktrees==0.16.0` for checkpoint's worktree inventory; it needs no separate `worktrees` CLI installation.
 
 ## Approve trackers
 
@@ -47,6 +48,7 @@ change where your issues go. Its `bypassPermissions` mode does not ask.
 task create --repo PATH --title TEXT --body-file FILE
 task mirror --repo PATH gh://owner/repo#123 --to gh://owner/other --body-file FILE [--title TEXT] [--yes]
 task sync   --repo PATH [gh://owner/repo#123]
+task checkpoint --repo PATH [--branch NAME ... | --all]
 task lint
 ```
 
@@ -58,6 +60,47 @@ task lint
 
 `task create` prints `{"issue": "gh://owner/private-tasks#12", "url": "..."}`. `task lint` warns when `~/.toolfile`
 sets `issue_tracker`; every other command prints the same warning.
+
+## Checkpoint
+
+```shell
+task checkpoint --repo PATH
+task checkpoint --repo PATH --branch stack/base --branch stack/middle
+task checkpoint --repo PATH --all
+```
+
+Checkpoint prints one JSON object with `schema_version`, `scope`, `branches`, `dirty`, `pulls`, `worktrees`, `tracker`,
+`visibility` and `warnings`. It uses the same tracker approval as `task create`, including the shared approval
+for linked worktrees. Without an approval, it exits 3 with the existing tracker proposal.
+
+By default, `--repo` selects only the containing worktree and its checked-out branch. Each `--branch NAME` adds
+an exact local branch and its matching reviews; it does not inspect another worktree's status or filenames.
+Stack membership never adds branches automatically. `--all` explicitly includes all local branches and
+registered non-bare worktrees, and cannot be combined with `--branch`. `scope` records the selected names and
+paths, including branches that are already synchronized. An unrelated dirty, missing or filtered worktree does
+not block the default checkpoint.
+
+`branches` lists selected branches that are ahead of their upstream, have no upstream, or have an upstream ref
+missing locally. Counts use the local refs from the clone or last fetch. `dirty` lists selected worktrees'
+changed and untracked filenames, without file contents or ignored files. `pulls` lists matching open GitHub
+pull requests and GitLab merge requests, with parents before children. The tracker may differ from the
+repositories that hold the code and its reviews.
+
+Checkpoint output is private local material: selected paths, filenames, branch names and review URLs may still
+be sensitive. Tracker approval and `--all` do not authorize a push or publication. A public issue needs a
+separate minimal summary whose exact content and destination the user approves.
+
+The command does not fetch, push, change files or refs, run task sync, or write issues, approvals, audit logs or
+worktrees caches. It reads supported configured remotes through `gh` or `glab`; unsupported or absent remotes
+are reported in `warnings`. A failed review query exits 2 instead of reporting an empty review list. Offload and
+pickup automation are not part of this command.
+
+Checkpoint refuses inherited Git variables that redirect the checkout or index, affected older Git versions in
+partial clones, and external clean/process filters used by tracked paths, including initialized submodules.
+These refusals keep status inspection from running commands or fetching objects that could write.
+
+See the [JSON contract and example](checkpoint.md) and [JSON Schema](checkpoint.schema.json) for field meanings,
+ordering, failure behavior and the limits of the snapshot.
 
 ## Mirrors
 
