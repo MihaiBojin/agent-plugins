@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.2 - 2026-12-20
+
+### Fixed
+
+An audit, started with `=/` or `=//`, reads the conversation for choices left to the user that no thread records, and looks nowhere else. It does not search the disk, the repository or the forge for new ones, and state that the agent only reported is not a decision. Before, an audit could list a session's worktrees on disk and open a thread such as "Remove the 18 worktrees this session kept for merged PRs?", after a reply that had only said the worktrees were kept.
+
 ## 0.23.1 - 2026-12-20
 
 ### Fixed
