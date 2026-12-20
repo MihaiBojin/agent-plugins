@@ -123,9 +123,9 @@ You answer with markers at the start of a line:
 | `6#`         | File 6/ as an issue; the thread stays open         |
 | `6#a`, `6a#` | File 6/ with the choice, then choose option a      |
 | `=/`         | Go through the open threads one at a time          |
-| `=//`        | Show every open thread with its options            |
+| `=//`        | List every open thread with its options, no body   |
 
-Both `=/` and `=//` first record any decision the conversation left unrecorded. With focus on, the agent finishes the active thread and saves unrelated findings for later, except a blocker, which it shows at once. With compact on, a reply shows only the relevant threads and ends with a count:
+Both `=/` and `=//` first record any decision the conversation left unrecorded. `=//` leaves out the body of a thread the agent has already shown in full, and `6/` shows one thread in full. When an answer settles a thread, the agent checks the other open threads against it: it closes one the answer made moot, updates one it changed and opens one it raises. With focus on, the agent finishes the active thread and saves unrelated findings for later, except a blocker, which it shows at once. With compact on, a reply shows only the relevant threads and ends with a count:
 
 > 4 other open threads. Type `=/` to go through them one at a time or `=//` to see them all.
 

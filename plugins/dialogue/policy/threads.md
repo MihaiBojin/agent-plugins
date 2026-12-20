@@ -33,7 +33,7 @@ Interpret these markers and run the corresponding tool command before replying:
 - `5#`: `thread task 5`, which files the thread as an issue through the tasks plugin; the thread stays open
 - `5#a` or `5a#`: `thread task 5 a`, which files it with the choice, then chooses 5a
 - `=/`: audit for missed decisions, then `thread focus` the first open ID and show it
-- `=//`: audit, then `thread list --details`; print every open thread with live choices
+- `=//`: audit and record what it finds, then run `thread list` once; print every open thread as listed, with live choices and no body. A thread this conversation has not shown in full prints in full, from `thread show ID`
 
 `=/` goes through the open threads one at a time: each reply shows one thread with its details and live choices.
 Stay on that thread while the user discusses it. A thread deferred during the walk stays open.
@@ -49,6 +49,7 @@ Drop the first thread's own `---`, since the one above `### DECISIONS` already s
 When a task holds decisions only the user can make, reply with those decisions alone and do the work after the user chooses.
 Finish an answered thread only when its decision is settled; do not close a problem just because it was deferred.
 User prose can settle a decision without a marker. Record the result with the same tool operations.
+After an answer settles a thread, check the other open threads against it: close one it made moot, update one it changed, open one it raises.
 When focus is enabled, `thread focus ID` selects the active issue; user steering may change it.
 When a focused issue closes, the tool chooses the next open ID. Never hide a blocker of the active work.
 When compact is enabled, show the relevant threads and run `thread footer --shown ID...` with exactly those shown.

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.22.0 - 2026-12-20
+
+### Changed
+
+`=//` lists each open thread with its context and live options, and leaves out the body. Type `6/` to see thread 6 in full, or run `thread list --details` to print every body. A thread that no reply has shown in full still prints in full: one that the audit opens during `=//`, or one that the agent saved while another thread had focus. Plain `thread list` prints the same list as `=//`; before, it printed only the titles.
+
+When an answer settles a thread, the agent checks the other open threads against that answer. The agent closes a thread that the answer made moot, updates a thread that the answer changed, and opens a thread for a decision that the answer raises.
+
+### Choices
+
+The list drops the body and keeps the live options, so the user can still answer from the list with a marker such as `6a`. A list of titles alone would send every answer through a `6/` turn first. That turn makes two model requests, and each request reads the whole conversation again, which costs more than the body the list left out. In one measured session, the two open threads listed at 1,965 characters with bodies, 375 with titles and options, and 151 with titles alone.
+
+The audit stays in `=//`. It runs inside a model request that `=//` makes anyway, and what it spends is the text of the threads it records. In the measured turn the list was empty before the audit, and the audit then recorded two decisions. An audit that runs only when the user answers a thread would not have run there, because there was no thread to answer.
+
+`=//` is still answered by the agent. A `UserPromptSubmit` hook could print the list with no model request, because both clients accept `decision: block` with a `reason` that the user sees. A hook cannot audit, so the list it prints can miss a decision.
+
+`thread list --details` stays for a reader who wants every body at once.
+
 ## 0.21.1 - 2026-12-15
 
 ### Changed

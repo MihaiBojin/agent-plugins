@@ -372,6 +372,15 @@ class DialogueTest(unittest.TestCase):
         self.run_cli('thread', 'option', '1', 'Late pick', '--recommended', ok=False)
         self.assertNotIn('Late pick', self.run_cli('thread', 'show', '1').stdout)
 
+    def test_plain_list_shows_context_and_live_options_without_the_body(self):
+        self.run_cli('thread', 'open', 'Pick a cache', '--body', 'Redis survives a restart.', '--context', 'app/http.py')
+        self.run_cli('thread', 'option', '1', 'Redis', '--recommended')
+        self.run_cli('thread', 'option', '1', 'A dict')
+        self.run_cli('thread', 'reject', '1', 'b')
+        listed = self.run_cli('thread', 'list').stdout
+        self.assertEqual(listed, '---\n\n### 1/ Pick a cache\n\nContext: app/http.py\n\n1a/ (recommended) Redis\n')
+        self.assertIn('Redis survives a restart.', self.run_cli('thread', 'list', '--details').stdout)
+
     def test_related_thread_lists_after_the_thread_it_relates_to(self):
         self.run_cli('thread', 'open', 'abc')
         self.run_cli('thread', 'open', 'def')

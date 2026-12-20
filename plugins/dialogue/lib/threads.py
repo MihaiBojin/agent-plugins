@@ -134,15 +134,14 @@ def show(data, identifier, details=True):
         lines.extend(['', 'Outcome: ' + outcome(item, identifier)])
         if item.get('why'):
             lines.append('Why: ' + item['why'])
-    if details:
-        if item['context']:
-            lines.extend(['', 'Context: ' + item['context']])
-        options = [f'{identifier}{key}/ ' + ('(recommended) ' if value.get('recommended') else '') + value['text']
-                   for key, value in item['options'].items() if value['status'] == 'live']
-        if options:
-            lines.extend(['', *options])
-        if item['body']:
-            lines.extend(['', item['body']])
+    if item['context']:
+        lines.extend(['', 'Context: ' + item['context']])
+    options = [f'{identifier}{key}/ ' + ('(recommended) ' if value.get('recommended') else '') + value['text']
+               for key, value in item['options'].items() if value['status'] == 'live']
+    if options:
+        lines.extend(['', *options])
+    if details and item['body']:
+        lines.extend(['', item['body']])
     return '\n'.join(lines)
 
 
