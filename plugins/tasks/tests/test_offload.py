@@ -28,6 +28,11 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn(TOKEN, json.dumps(found))
         self.assertEqual(found[0]['text'], 'token ***')
 
+    def test_every_match_on_a_line_is_masked(self):
+        key = 'AKIA' + 'Q' * 16
+        found = scan.findings(f'export A={TOKEN} B={key} C=/home/someone/x', home='/nowhere/me')
+        self.assertEqual(found, [{'line': 1, 'reason': 'a GitHub token', 'text': 'export A=*** B=*** C=***/x'}])
+
     def test_the_home_directory_counts_wherever_it_is(self):
         found = scan.findings('cd /srv/me/src', home='/srv/me')
         self.assertEqual([row['reason'] for row in found], ['your home directory'])
@@ -130,7 +135,7 @@ class OffloadTest(OffloadCase):
         approval = out['approval']
         self.assertEqual((approval['tracker'], approval['visibility']), ('gh://o/r', 'public'))
         lines = approval['preview'].split('\n')
-        self.assertEqual((lines[0], lines[1], lines[-1]), (RULE, '# Finish the login fix', RULE))
+        self.assertEqual((lines[:3], lines[-2:]), ([RULE, '', '# Finish the login fix'], ['', RULE]))
         draft = Path(approval['file'])
         self.assertIn('Offloaded-from: claude session one', draft.read_text(encoding='utf-8'))
         self.assertIn(draft.read_text(encoding='utf-8').split('\n')[0], lines)
@@ -140,12 +145,14 @@ class OffloadTest(OffloadCase):
 
     def test_a_long_draft_shows_its_first_lines_and_the_path_of_the_whole_file(self):
         self.allow('gh://x/unknown')  # the host reports no visibility, so it counts as public
-        self.text.write_text(''.join(f'Step {number}.\n\n' for number in range(50)), encoding='utf-8')
+        self.text.write_text('Run this:\n\n```shell\n' + ''.join(f'step {number}\n' for number in range(50)) + '```\n',
+                             encoding='utf-8')
         code, out, _ = self.offload()
         self.assertEqual(code, 3)
         lines = out['approval']['preview'].split('\n')
-        self.assertLessEqual(len(lines), 43)
-        self.assertRegex(lines[-2], rf'^\.\.\. \d+ more lines\. The whole draft: {re.escape(out["approval"]["file"])}$')
+        self.assertLessEqual(len(lines), 45)
+        self.assertEqual(lines[-6:-4], ['step 24', '```'])  # the cut closes the fence it opened
+        self.assertRegex(lines[-3], rf'^\.\.\. \d+ more lines\. The whole draft: {re.escape(out["approval"]["file"])}$')
 
 
 class PickupTest(OffloadCase):

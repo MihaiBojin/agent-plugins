@@ -22,14 +22,15 @@ PATTERNS = [(re.compile(pattern), reason) for pattern, reason in (
 
 
 def findings(text, home=None):
-    """Each line that matches, as {'line', 'reason', 'text'}, with the match masked in text."""
+    """Each line that matches, as {'line', 'reason', 'text'}: the first reason, and every match masked."""
     home = str(home or Path.home())
     # The home directory itself, wherever it is: /root or /var/home/me match no pattern above.
     patterns = PATTERNS + [(re.compile(re.escape(home)), 'your home directory')] if len(home) > 1 else PATTERNS
     found = []
     for number, line in enumerate(text.splitlines(), 1):
-        for pattern, reason in patterns:
-            if pattern.search(line):
-                found.append({'line': number, 'reason': reason, 'text': pattern.sub('***', line)})
-                break
+        reasons = [reason for pattern, reason in patterns if pattern.search(line)]
+        if reasons:
+            for pattern, _ in patterns:
+                line = pattern.sub('***', line)
+            found.append({'line': number, 'reason': reasons[0], 'text': line})
     return found

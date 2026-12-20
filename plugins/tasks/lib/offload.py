@@ -42,6 +42,8 @@ def record(repo, snapshot):
         upstream, remote = line.split('\0')
         if not upstream.startswith('refs/remotes/'):
             raise ValueError(f'offload: {name} tracks no remote branch; push it with --set-upstream')
+        # shortcut: the default branch is known only where refs/remotes/REMOTE/HEAD is set, as a clone sets it;
+        # ask the host for it when offloads from checkouts without that ref record their default branch
         default = checkpoint.git(repo, 'symbolic-ref', '-q', f'refs/remotes/{remote}/HEAD', ok=(0, 1)).strip()
         if upstream == default:
             continue  # the default branch moves without this work, so pickup would report every merge
@@ -74,7 +76,7 @@ def render(text, saved, session):
             f'- `{row["name"]}` in {trackers.parse(row["repository"]).path} at `{row["sha"][:12]}`' for row in alone]))
     parts.append(f'Offloaded-from: {session}')
     # JSON has no > outside its strings, so escaping it there keeps a branch name from closing the comment.
-    data = json.dumps(saved, indent=1).replace('>', '\\u003e')
+    data = json.dumps(saved).replace('>', '\\u003e')
     parts.append(f'<!-- task-offload\n{data}\n-->')
     return '\n\n'.join(parts) + '\n'
 
@@ -84,8 +86,14 @@ def preview(title, text, path):
     lines = [f'# {title}', ''] + text.splitlines()
     if len(lines) > PREVIEW_LINES:
         shown = PREVIEW_LINES - 10
-        lines = lines[:shown] + ['', f'... {len(lines) - shown} more lines. The whole draft: {Path(path).resolve()}']
-    return '\n'.join([RULE, *lines, RULE])
+        rest = len(lines) - shown
+        lines = lines[:shown]
+        # shortcut: counts ``` fences only; count ~~~ fences too when a draft uses them
+        if sum(line.lstrip().startswith('```') for line in lines) % 2:
+            lines.append('```')  # close a fence the cut left open, or the rest of the reply renders as code
+        lines += ['', f'... {rest} more lines. The whole draft: {Path(path).resolve()}']
+    # Blank lines around the rules keep Markdown from reading the line above a rule as a heading.
+    return '\n'.join([RULE, '', *lines, '', RULE])
 
 
 def valid(saved):

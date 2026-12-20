@@ -4,16 +4,17 @@ description: >
   Hand this session's unfinished work to another worker: commit and push
   what only this machine holds, then file one issue with the goal, the
   decisions, the evidence and the next steps. Use when the user asks to
-  offload, hand over or park the work, moves to another machine, or the
-  context is about to run out. Triggers on: /tasks:offload, offload this,
-  hand this over, push everything and write a task to pick this up.
+  offload, hand over or park the work, for example before moving to another
+  machine. Triggers on: /tasks:offload, offload this, hand this over, push
+  everything and write a task to pick this up.
 ---
 
 # offload: hand the work over through one issue
 
-Invoking this skill approves the pushes it lists and the issue it files. It
-approves nothing else: no merge, no force push, no deletion of a branch, a
-worktree, a file or a resource.
+When the user asks for the offload, that request approves the pushes this
+skill lists and the issue it files. It approves nothing else: no merge, no
+force push, no deletion of a branch, a file or a resource. When you started
+this skill without such a request, ask the user before the first commit.
 
 The `task` CLI on `PATH` reads the checkout, scans the text and files the
 issue; `/tasks:pickup` reads the issue back on the other side. This skill
@@ -36,39 +37,48 @@ tracker" in the `task` skill, then run the command again.
 
 For each entry in `dirty`, show the user its files and ask which to commit.
 Never commit an ignored file, a `.env`-like file, or a file the repository's
-rules mark as secret. Then, in that worktree:
+rules mark as secret. Run `task scan` on the chosen files. Exit 2 lists the
+lines that look like a secret, a personal path or a private address: show
+them to the user, who decides whether each file goes. Then, in that worktree:
 
 ```shell
-task scan FILE ...
 git switch --create offload/BRANCH
 git add -- FILE ...
 git commit -m "chore: offload the uncommitted work on BRANCH"
 ```
 
-Exit 2 from `task scan` lists the lines that must not leave this machine:
-fix them or leave the file out. The worktree stays on `offload/BRANCH`, so
-pass `--branch BRANCH` to every later command.
+The worktree stays on `offload/BRANCH`. Pass `--branch BRANCH` to every later
+command, unless BRANCH is the default branch.
 
 ## 3. Commit the files outside the repository
 
 Ask the user which files outside the repository belong to the work, and name
 the ones you know of, such as scripts in this session's scratch directory.
-Put them on a branch that is not meant for merging:
+Put them on a branch that is not meant for merging, in the same worktree:
 
 ```shell
-git worktree add -b offload/scratch-YYYY-MM-DD TMPDIR HEAD
+git switch --create offload/scratch-YYYY-MM-DD
 ```
 
-Copy the files under `scratch/` in TMPDIR. Replace the home directory with
-`~` and every other personal path, then run `task scan` on the copies and
-commit them. After the push in step 4, remove TMPDIR with
-`git worktree remove TMPDIR`. Pass `--branch offload/scratch-YYYY-MM-DD` to
-every later command.
+Copy the files under `scratch/`. Replace the home directory with `~` and every
+other personal path, run `task scan` on the copies, and fix or show what it
+reports, as in step 2. Then:
+
+```shell
+git add -- scratch
+git commit -m "chore: keep the offloaded session's scratch files, not for merging"
+git switch -
+```
+
+Pass `--branch offload/scratch-YYYY-MM-DD` to every later command.
 
 ## 4. Push
 
-Run `task checkpoint` again with every `--branch`. Push each branch in
-`branches` without `--force`:
+Run `task checkpoint` again with every `--branch`. Never push the default
+branch. When `branches` lists it, run `git switch --create offload/BRANCH`
+while it is checked out, or `git branch offload/BRANCH BRANCH` while it is
+not, and push `offload/BRANCH` in its place. Push each branch in `branches`
+without `--force`:
 
 ```shell
 git -C PATH push --set-upstream REMOTE NAME
@@ -122,8 +132,8 @@ gives one, else the client and the session ID, such as
 - Exit 2 without JSON: report stderr. "push these branches first" sends you
   back to step 4.
 - Exit 3 with `approval`: the tracker is public, or its host did not say.
-  Print `preview` exactly as the JSON gives it, then ask the user whether to
-  file it in `tracker`. Run the command again with `--yes` only after the user
+  Print `preview` exactly as the JSON gives it, after a blank line, then ask
+  the user whether to file it in `tracker`. Run the command again with `--yes` only after the user
   approves in this conversation. When the user asks for changes, edit the body
   file and run the command again without `--yes`.
 - Exit 3 with `allow`: approve a tracker as in step 1.
