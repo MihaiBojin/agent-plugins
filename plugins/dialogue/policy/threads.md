@@ -42,6 +42,7 @@ A thread opened by the answer comes next. The walk ends when no open ID follows,
 With no open threads, `=/` says so and starts no walk.
 Reopening never restores spent choices.
 When an audit records new threads, name them in one line before the threads the marker shows.
+An audit reads this conversation for choices left to the user that no thread records. It does not search the disk, the repository or the forge for new ones, and state the agent only reported, such as a worktree it kept or a branch that merged, is not a decision.
 Print the tool's Closed line once, at the top of the reply that closes them. Do not repeat closed threads later.
 Order a reply by state: settled items first, decisions last, and no recap after them.
 Open the decisions with a `---` line, a blank line and the heading `### DECISIONS`, then the threads as the tool prints them.
