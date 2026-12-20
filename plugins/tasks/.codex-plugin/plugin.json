@@ -1,7 +1,7 @@
 {
   "name": "tasks",
-  "version": "0.3.0",
-  "description": "Files and mirrors issues in approved trackers, syncs their state, and reads Git checkpoints as JSON",
+  "version": "0.4.0",
+  "description": "Files and mirrors issues in approved trackers, syncs their state, reads Git checkpoints as JSON, and hands a session's work over through an offload issue",
   "author": {
     "name": "Mihai Bojin",
     "url": "https://github.com/MihaiBojin"
@@ -14,14 +14,15 @@
   "interface": {
     "displayName": "tasks",
     "shortDescription": "File issues and read Git checkpoints",
-    "longDescription": "The task skill files an issue in the one tracker you approved for the checkout. It mirrors an issue into another approved tracker, such as a short public issue for a private task, shown for approval first. task sync closes a mirror when its original closes. task checkpoint prints the selected worktree, branches and open reviews as JSON without writing.",
+    "longDescription": "The task skill files an issue in the one tracker you approved for the checkout. It mirrors an issue into another approved tracker, such as a short public issue for a private task, shown for approval first. task sync closes a mirror when its original closes. task checkpoint prints the selected worktree, branches and open reviews as JSON without writing. /tasks:offload pushes a session's branches and files one issue that another worker resumes with /tasks:pickup.",
     "developerName": "Mihai Bojin",
     "category": "Developer Tools",
     "capabilities": [
       "File an issue in the tracker that .toolfile names",
       "File an internal issue with an approved public copy",
       "Open an internal issue for an existing public one",
-      "Read a Git checkpoint as JSON without changing the checkout or trackers"
+      "Read a Git checkpoint as JSON without changing the checkout or trackers",
+      "Hand a session's unfinished work to another worker through one issue"
     ],
     "websiteURL": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks#readme",
     "defaultPrompt": [

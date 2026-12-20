@@ -1,5 +1,6 @@
 """task: checkpoint a checkout, file an issue in its approved tracker, mirror an issue into another approved
-tracker, and close mirrors whose originals are closed. Exit 0 done, 2 failed, 3 something waits for approval."""
+tracker, close mirrors whose originals are closed, and hand a session's work over through an offload issue.
+Exit 0 done, 2 failed, 3 something waits for approval."""
 
 import argparse
 import json
@@ -12,6 +13,7 @@ import toolfile
 import allowlist
 import hosts
 import links
+import scan
 import trackers
 import userfile
 
@@ -121,6 +123,59 @@ def mirror(args, key, allowed):
                            {'issue': issue, 'url': url, 'add': f'Mirrored-by: {line}'}) from error
             print(f'task: warning: {args.issue} does not name its copy: {error}', file=sys.stderr)
     return out
+
+
+def hand_over(args, allowed):
+    """File the session's text with the branches, the reviews and the record that pickup checks."""
+    import checkpoint
+    import offload
+
+    snapshot = checkpoint.collect(Path(args.repo), extra_branches=args.branch)
+    text = offload.render(body(args.body_file), offload.record(Path(args.repo), snapshot), args.session)
+    found = ([{'in': 'title', **row} for row in scan.findings(args.title)]
+             + [{'in': 'body', **row} for row in scan.findings(text)])
+    if found:
+        raise Stop(2, 'the issue holds lines that must not leave this machine; rewrite them and run again',
+                   {'findings': found})
+    seen = visibility(allowed.tracker)
+    if seen not in CLOSED_TO_OUTSIDERS and not args.yes:
+        draft = Path(args.body_file).with_name(Path(args.body_file).name + '.preview.md')
+        draft.write_text(text, encoding='utf-8', newline='')
+        raise Stop(3, f'{allowed.tracker} is {seen or "of unknown visibility"}; run again with --yes once the user '
+                      'approves the draft',
+                   {'approval': {'tracker': str(allowed.tracker), 'visibility': seen, 'title': args.title,
+                                 'file': str(draft.resolve()), 'preview': offload.preview(args.title, text, draft)}})
+    issue, url = hosts.create(allowed.tracker, args.title, text)
+    return {'issue': issue, 'url': url}
+
+
+def pick_up(args, key, allowed):
+    """Check an offload issue against the remotes and the hosts, then say on the issue who picked it up."""
+    import offload
+
+    if args.issue.startswith('https://'):
+        tracker, number = trackers.parse_ref(args.issue, None)
+    else:
+        tracker, number = trackers.parse_issue(args.issue)
+    if tracker not in allowed.allowed():
+        raise Stop(2, f'{tracker} is not approved for {key}; pickup reads offload issues only from approved trackers')
+    found = hosts.issue(tracker, number)
+    saved = offload.parse(found['body'])
+    problems = (['the issue is closed'] if found['state'] == 'closed' else []) + offload.check(Path(args.repo), saved)
+    out = {'issue': uri((tracker, number)), 'url': trackers.issue_url(tracker, number), 'title': found['title'],
+           'body': found['body'], 'branches': saved['branches'], 'pulls': saved['pulls'], 'problems': problems}
+    if problems and not args.yes:
+        raise Stop(3, 'the offload changed since it was filed; run again with --yes once the user decides to go on',
+                   out)
+    hosts.comment(tracker, number, f'Picked up by {args.session}.')
+    return out
+
+
+def findings(paths):
+    found = [{'file': path, **row} for path in paths for row in scan.findings(body(path))]
+    if found:
+        raise Stop(2, 'these lines must not leave this machine', {'findings': found})
+    return {'findings': []}
 
 
 def walk(start):
@@ -235,6 +290,19 @@ def parser():
     copy.add_argument('--yes', action='store_true', help='the public copy of a private issue is approved')
     follow = commands.add_parser('sync', parents=[repo], help='close mirrors whose originals are closed')
     follow.add_argument('issue', nargs='?', help='start here; without it, start at every linked issue')
+    hand = commands.add_parser('offload', parents=[repo], help='file an issue that hands the work to another worker')
+    hand.add_argument('--branch', action='append', default=[], metavar='NAME',
+                      help='hand over this local branch too; repeatable')
+    hand.add_argument('--title', required=True)
+    hand.add_argument('--body-file', required=True)
+    hand.add_argument('--session', required=True, help='the session that offloads, for the Offloaded-from line')
+    hand.add_argument('--yes', action='store_true', help='filing in a tracker that is not private is approved')
+    take = commands.add_parser('pickup', parents=[repo], help='check an offload issue and say who picked it up')
+    take.add_argument('issue', help='the offload issue, such as gh://owner/repo#12 or its URL')
+    take.add_argument('--session', required=True, help='the session that picks the work up, for the comment')
+    take.add_argument('--yes', action='store_true', help='the user decided to go on despite the problems')
+    check = commands.add_parser('scan', help='find secrets, personal paths and private addresses in files')
+    check.add_argument('files', nargs='+', metavar='FILE')
     commands.add_parser('lint', help='check ~/.toolfile')
     return top
 
@@ -244,10 +312,12 @@ def run(args):
         print(f'warning: {warning}', file=sys.stderr)
     if args.command == 'lint':
         return None
+    if args.command == 'scan':
+        return findings(args.files)
     repo = Path(args.repo)
     if not repo.is_dir():
         raise Stop(2, f'--repo {repo} is not a directory')
-    if args.command == 'checkpoint':
+    if args.command in ('checkpoint', 'offload', 'pickup'):
         import checkpoint
 
         checkpoint.check_environment(repo)  # Approval lookup must use --repo too.
@@ -261,6 +331,10 @@ def run(args):
         return create(args, allowed)
     if args.command == 'mirror':
         return mirror(args, key, allowed)
+    if args.command == 'offload':
+        return hand_over(args, allowed)
+    if args.command == 'pickup':
+        return pick_up(args, key, allowed)
     return sync(args, allowed)
 
 

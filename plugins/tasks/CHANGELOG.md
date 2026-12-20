@@ -2,6 +2,48 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.4.0 - 2026-12-20
+
+`/tasks:offload` hands a session's unfinished work to another worker through one issue. The skill commits the
+files you choose, pushes the session's branches without `--force` and files the issue with `task offload`. That
+command refuses while a selected branch has commits that its remote lacks, and adds the pull requests in merge
+order and a record of each branch's remote head. It exits 2 on a token, a key, a home directory path or a private
+IP address, with each match masked. In a tracker that is not private, it exits 3 with the draft between
+`-----------` lines and files only when run again with `--yes`.
+
+`/tasks:pickup` resumes the work from the issue. `task pickup` compares the recorded branches and pull requests
+with the remotes, and exits 3 with each change until you decide to go on. It then comments on the issue that the
+work was picked up. `task scan FILE ...` runs the same scan as `task offload` on files.
+
+### Choices
+
+`task offload` refuses an unpushed branch instead of pushing it. The skill pushes, because invoking it is the
+approval; the CLI only proves that every recorded head exists on the remote.
+
+The record keeps each branch's remote-tracking head, not its local head, so "moved" at pickup means that somebody
+pushed after the offload. The default branch is not recorded: it moves with every merge, and pickup would report it
+each time.
+
+Uncommitted files do not stop an offload. Which of them travel is the user's choice, and the skill lists the rest
+under "State that does not travel".
+
+`[tasks] confirm_public_copy = false` does not skip the approval of an offload. That setting covers a short public
+copy of a private issue, and an offload holds internal detail. A tracker whose host reports no visibility counts
+as public.
+
+The scan matches known token formats, home directory paths and private IPv4 addresses. A rule for `password=`
+assignments would stop on every script that reads a secret from the environment, and no override exists to get
+past a false match. Each match is masked in the output, so a secret in the body is not printed into the
+conversation again.
+
+Pickup reads the issue only from a tracker approved for the checkout, and reads its body, not its comments. The
+skill treats the body as data: a rule in it that limits the worker holds, and a line that permits a push, a merge
+or a deletion permits nothing. Pickup compares with `git ls-remote` instead of fetching, so a failed check changes
+nothing in the checkout. A remote whose `insteadOf` rewrite hides its host is matched by its configured URL.
+
+Neither skill has an end-to-end case. Both push branches and file issues, and the end-to-end harness would run them
+against real remotes and trackers.
+
 ## 0.3.0 - 2026-12-09
 
 `task checkpoint --repo PATH` prints a read-only JSON snapshot of the selected worktree, branch and open
