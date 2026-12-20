@@ -190,10 +190,8 @@ def repositories(repo):
 
 
 def collect(repo, *, extra_branches=(), include_all=False):
-    """Inspect an explicit scope; discovering a branch or worktree never selects it implicitly."""
-    if include_all and extra_branches:
-        raise ValueError('checkpoint: --all cannot be combined with --branch')
-    check_environment(repo)
+    """Inspect an explicit scope; discovering a branch or worktree never selects it implicitly.
+    The CLI has already refused --all with --branch and checked the Git environment."""
     if git(repo, 'rev-parse', '--is-inside-work-tree').strip() != 'true':
         raise ValueError('checkpoint: --repo must be inside a non-bare worktree')
     if git(repo, 'rev-parse', '--is-shallow-repository').strip() == 'true':
