@@ -123,6 +123,13 @@ def reopen(data, identifier):
     return show(data, identifier)
 
 
+def live_options(item):
+    """The live options in the order they print: the recommended one, those added after it, then the earlier ones."""
+    live = [(key, value) for key, value in item['options'].items() if value['status'] == 'live']
+    first = next((index for index, (_, value) in enumerate(live) if value.get('recommended')), 0)
+    return live[first:] + live[:first]
+
+
 def show(data, identifier, details=True):
     item = record(data, identifier)
     lines = ['---', '', f'### {identifier}/ {item["title"]}']
@@ -137,7 +144,7 @@ def show(data, identifier, details=True):
     if item['context']:
         lines.extend(['', 'Context: ' + item['context']])
     options = [f'{identifier}{key}/ ' + ('(recommended) ' if value.get('recommended') else '') + value['text']
-               for key, value in item['options'].items() if value['status'] == 'live']
+               for key, value in live_options(item)]
     if options:
         lines.extend(['', *options])
     if details and item['body']:
@@ -152,7 +159,7 @@ def task_text(data, identifier, letter, session):
         raise ValueError('thread must be open')
     if item.get('issue'):
         raise ValueError(f'thread {identifier} is already filed as {item["issue"]}')
-    live = {key: value for key, value in item['options'].items() if value['status'] == 'live'}
+    live = dict(live_options(item))
     if letter and letter not in live:
         raise ValueError('option is not live')
     parts = [item['body']] if item['body'] else []
@@ -245,8 +252,10 @@ def mutate(data, args):
     if op == 'option':
         if not args.text.strip() or '\n' in args.text:
             raise ValueError('option text must be a nonempty single line')
-        if args.recommended and any(value['status'] == 'live' for value in item['options'].values()):
-            raise ValueError('the recommended option must come first; add it before the other live options')
+        if args.recommended:
+            # One recommendation a thread: the decision record marks the option the agent last recommended.
+            for value in item['options'].values():
+                value['recommended'] = False
         letter = label(len(item['options']) + 1)
         item['options'][letter] = {'text': args.text, 'status': 'live', 'recommended': args.recommended}
         return show(data, args.id)

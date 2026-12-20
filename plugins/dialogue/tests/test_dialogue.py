@@ -369,8 +369,21 @@ class DialogueTest(unittest.TestCase):
         self.run_cli('thread', 'option', '1', 'Refuse in all three commands', '--recommended')
         result = self.run_cli('thread', 'option', '1', "Leave git's error").stdout
         self.assertIn('1a/ (recommended) Refuse in all three commands\n1b/ Leave git\'s error\n\nBoth commands', result)
-        self.run_cli('thread', 'option', '1', 'Late pick', '--recommended', ok=False)
-        self.assertNotIn('Late pick', self.run_cli('thread', 'show', '1').stdout)
+
+    def test_a_later_recommended_option_prints_first_then_the_options_after_it(self):
+        self.run_cli('thread', 'open', 'Pick a cache')
+        for text in ('A dict', 'A file'):
+            self.run_cli('thread', 'option', '1', text)
+        self.run_cli('thread', 'option', '1', 'Redis', '--recommended')
+        shown = self.run_cli('thread', 'option', '1', 'Memcached').stdout
+        self.assertIn('1c/ (recommended) Redis\n1d/ Memcached\n1a/ A dict\n1b/ A file\n', shown)
+
+    def test_a_new_recommendation_replaces_the_earlier_one(self):
+        self.run_cli('thread', 'open', 'Pick a cache')
+        self.run_cli('thread', 'option', '1', 'A dict', '--recommended')
+        shown = self.run_cli('thread', 'option', '1', 'Redis', '--recommended').stdout
+        self.assertIn('1b/ (recommended) Redis\n1a/ A dict\n', shown)
+        self.assertFalse(self.state()['threads']['1']['options']['a']['recommended'])
 
     def test_plain_list_shows_context_and_live_options_without_the_body(self):
         self.run_cli('thread', 'open', 'Pick a cache', '--body', 'Redis survives a restart.', '--context', 'app/http.py')
