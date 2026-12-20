@@ -33,7 +33,7 @@ Interpret these markers and run the corresponding tool command before replying:
 - `5#`: `thread task 5`, which files the thread as an issue through the tasks plugin; the thread stays open
 - `5#a` or `5a#`: `thread task 5 a`, which files it with the choice, then chooses 5a
 - `=/`: audit for missed decisions, then `thread focus` the first open ID and show it
-- `=//`: audit and record what it finds, then run `thread list` once; print every open thread as listed, with live choices and no body. A thread this conversation has not shown in full prints in full, from `thread show ID`
+- `=//`: audit and record what it finds, then run `thread list` once; print every open thread as listed, with live choices and no body
 
 `=/` goes through the open threads one at a time: each reply shows one thread with its details and live choices.
 Stay on that thread while the user discusses it. A thread deferred during the walk stays open.

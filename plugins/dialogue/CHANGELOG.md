@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.1 - 2026-12-20
+
+### Fixed
+
+`=//` prints every open thread without its body, including a thread that no reply has shown in full. Type `6/` to see thread 6 in full.
+
+### Choices
+
+0.22.0 told the agent to print a thread in full, from `thread show ID`, when the conversation had not shown it in full. In a testbed run on Claude Haiku, 16 `=//` replies made no `thread show` call and printed no body, though a rough text check found 33 open threads that no earlier reply had shown. A rule that a model does not follow still costs its length in every session. `=//` is now an index on every model, and `N/` is the one way to see a body.
+
 ## 0.23.0 - 2026-12-20
 
 ### Changed
