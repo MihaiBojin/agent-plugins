@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.23.0 - 2026-12-20
+
+### Changed
+
+`thread option ID TEXT --recommended` works on a thread that already has live options. Before, the tool refused it with `the recommended option must come first`. The recommended option prints first, then the options added after it, then the earlier ones: `13f/ (recommended)`, `13g/`, `13a/`, `13b/`. A new `--recommended` replaces the mark on an earlier option, so a thread has one recommended option, and that option is no longer always `a`.
+
+### Choices
+
+The tool refused a late `--recommended` so that `a` was the recommended option whenever one was marked. In one measured `=//` turn, the agent added a thread's options with the recommended one second. The refusal cost a third model request, 428 output tokens and two spent letters. Options also arrive in a later reply or session, and the option recommended then cannot be `a`.
+
+Letters stay in the order they were spent; only the printed order changes. The list starts at the recommended option and continues with the options added after it, so a round of options that arrived together prints together.
+
+A new mark clears the earlier one, on a closed or rejected option too. The decision record marks an `alt:` line with `(recommended)`, and two marked lines would not say which recommendation the user overruled.
+
 ## 0.22.0 - 2026-12-20
 
 ### Changed

@@ -11,7 +11,7 @@ Open the decision that depends on those parts last, and only when one is still n
 Use `thread update` to keep its body current. Its title stays stable unless the unresolved question changes.
 When a title changes, print the returned Replaces line once. Keep a repository-relative context path when relevant.
 Use `thread option ID TEXT` for alternatives, in recommendation order. The tool assigns letters; spent letters are never reused.
-Add the option you recommend first, with `--recommended`. The tool prints it as `3a/ (recommended) TEXT`, before the thread's body.
+Mark the option you recommend with `--recommended`. The tool prints it first, as `3a/ (recommended) TEXT`, before the thread's body. A new mark replaces the earlier one.
 Put the reason for the recommendation in the body, after the options. Do not restate the pick in prose, such as "I recommend a".
 When you recommend none of the options, add none with `--recommended` and say so in the body.
 A choice written as a sentence is still a choice: record its alternatives as options, or pick one and say why.
