@@ -39,10 +39,12 @@ def one(file, name):
         table = tomllib.loads(file.read_text(encoding='utf-8')).get(name)
         if table is None:
             return None
-        mirrors = table.get('mirrors', [])
+        tracker = trackers.parse(table.get('tracker'))
+        mirror_key = 'approved_mirrors' if 'approved_mirrors' in table else 'mirrors'
+        mirrors = table.get(mirror_key, [])
         if not isinstance(mirrors, list):
-            raise ValueError('mirrors must be a list of trackers')
-        return Entry(trackers.parse(table.get('tracker')), [trackers.parse(mirror) for mirror in mirrors])
+            raise ValueError(f'{mirror_key} must be a list of trackers')
+        return Entry(tracker, [trackers.parse(mirror) for mirror in mirrors])
     except FileNotFoundError:
         return None
     except (ValueError, AttributeError) as error:

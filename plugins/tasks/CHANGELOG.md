@@ -2,6 +2,15 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.4.1 - 2026-12-22
+
+In `tasks.toml`, `approved_mirrors` lists the additional trackers that `task mirror` and `task sync` may write to. Use `--to` to choose the destination for each copy.
+
+### Choices
+
+Existing `mirrors` entries still work. If both keys appear in the same entry, `approved_mirrors` takes precedence
+so an empty list can revoke earlier approvals.
+
 ## 0.4.0 - 2026-12-20
 
 `/tasks:offload` hands a session's unfinished work to another worker through one issue. The skill commits the

@@ -53,7 +53,7 @@ class CliCase(unittest.TestCase):
     def allow(self, tracker, *mirrors, file='.claude'):
         (self.home / file).mkdir(exist_ok=True)
         (self.home / file / 'tasks.toml').write_text(
-            f'["{self.repo}"]\ntracker = "{tracker}"\nmirrors = {json.dumps(list(mirrors))}\n', encoding='utf-8')
+            f'["{self.repo}"]\ntracker = "{tracker}"\napproved_mirrors = {json.dumps(list(mirrors))}\n', encoding='utf-8')
 
     def task(self, *args, path=None):
         env = {**os.environ, 'HOME': str(self.home), 'TASK_TEST_TOOLFILE': json.dumps(self.config),
@@ -176,8 +176,9 @@ class MirrorTest(CliCase):
 
     def test_target_off_the_allowlist_exits_3(self):
         self.allow('gh://me/notes')
-        code, out, _ = self.mirror('gh://me/notes#12', 'gh://o/r')
+        code, out, err = self.mirror('gh://me/notes#12', 'gh://o/r')
         self.assertEqual(code, 3)
+        self.assertIn('approved_mirrors', err)
         self.assertEqual(out, {'allow': {'path': str(self.repo), 'mirror': 'gh://o/r', 'visibility': 'public'}})
         self.assertEqual(self.hosts.calls()[-1]['args'][:2], ['repo', 'view'])
 

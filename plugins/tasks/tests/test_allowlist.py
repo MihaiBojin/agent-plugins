@@ -36,15 +36,19 @@ class AllowlistTest(unittest.TestCase):
         self.assertIsNone(allowlist.read('/repo', self.files))
 
     def test_one_entry(self):
-        self.claude.write_text('["/repo"]\ntracker = "gh://me/notes"\nmirrors = ["gh://o/r"]\n')
+        self.claude.write_text('["/repo"]\ntracker = "gh://me/notes"\napproved_mirrors = ["gh://o/r"]\n')
         entry = allowlist.read('/repo', self.files)
         self.assertEqual(entry.tracker, parse('gh://me/notes'))
         self.assertEqual(entry.allowed(), [parse('gh://me/notes'), parse('gh://o/r')])
 
-    def test_mirrors_join_across_files(self):
+    def test_legacy_and_approved_mirrors_join_across_files(self):
         self.claude.write_text('["/repo"]\ntracker = "gh://me/notes"\nmirrors = ["gh://o/r"]\n')
-        self.codex.write_text('["/repo"]\ntracker = "gh://ME/notes"\nmirrors = ["glab://g/p"]\n')
+        self.codex.write_text('["/repo"]\ntracker = "gh://ME/notes"\napproved_mirrors = ["glab://g/p"]\n')
         self.assertEqual(allowlist.read('/repo', self.files).mirrors, [parse('gh://o/r'), parse('glab://g/p')])
+
+    def test_empty_approved_mirrors_overrides_legacy_key(self):
+        self.claude.write_text('["/repo"]\ntracker = "gh://me/notes"\nmirrors = ["gh://o/r"]\napproved_mirrors = []\n')
+        self.assertEqual(allowlist.read('/repo', self.files).allowed(), [parse('gh://me/notes')])
 
     def test_two_trackers_name_both_files(self):
         self.claude.write_text('["/repo"]\ntracker = "gh://me/notes"\n')
@@ -53,7 +57,8 @@ class AllowlistTest(unittest.TestCase):
             allowlist.read('/repo', self.files)
 
     def test_bad_values_name_the_file(self):
-        for text in ('["/repo"]\ntracker = "o/r"\n', '["/repo"]\nmirrors = ["gh://o/r"]\n',
+        for text in ('["/repo"]\ntracker = "o/r"\n', '["/repo"]\napproved_mirrors = ["gh://o/r"]\n',
+                     '["/repo"]\ntracker = "gh://o/r"\napproved_mirrors = "gh://o/r"\n',
                      '["/repo"]\ntracker = "gh://o/r"\nmirrors = "gh://o/r"\n', '"/repo" = 3\n', '= broken'):
             self.claude.write_text(text)
             with self.assertRaisesRegex(ValueError, r'\.claude', msg=text):

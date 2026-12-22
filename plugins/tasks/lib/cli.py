@@ -88,7 +88,7 @@ def mirror(args, key, allowed):
     if to == original:
         raise Stop(2, f'{args.issue} is already in {to}')
     if to not in allowed.allowed():
-        raise Stop(3, f'{to} is not approved for {key}; add it to mirrors in tasks.toml once the user approves it',
+        raise Stop(3, f'{to} is not approved for {key}. After approval, add it to approved_mirrors in tasks.toml',
                    {'allow': {'path': key, 'mirror': str(to), 'visibility': visibility(to)}})
     source = hosts.issue(original, number)
     for copy in links.parse(source['body'], original)[1]:
