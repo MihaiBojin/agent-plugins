@@ -44,11 +44,13 @@ class CliCase(unittest.TestCase):
             'gh issue edit': {}, 'gh issue comment': {}, 'gh issue close': {},
         }
         self.hosts = Hosts(self.tmp / 'hosts', self.replies)
-        self.config = {}
 
     def reply(self, **replies):
         self.replies.update(replies)
         self.hosts.set(self.replies)
+
+    def defaults(self, text):
+        (self.home / '.claude' / 'tasks.toml').write_text(text, encoding='utf-8')
 
     def allow(self, tracker, *mirrors, file='.claude'):
         (self.home / file).mkdir(exist_ok=True)
@@ -56,8 +58,7 @@ class CliCase(unittest.TestCase):
             f'["{self.repo}"]\ntracker = "{tracker}"\napproved_mirrors = {json.dumps(list(mirrors))}\n', encoding='utf-8')
 
     def task(self, *args, path=None):
-        env = {**os.environ, 'HOME': str(self.home), 'TASK_TEST_TOOLFILE': json.dumps(self.config),
-               'PYTHONPATH': str(ROOT / 'tests' / 'stub'),
+        env = {**os.environ, 'HOME': str(self.home),
                'PATH': path if path is not None else f'{self.hosts.bin}{os.pathsep}{os.environ["PATH"]}'}
         env.pop('CODEX_HOME', None)
         done = subprocess.run([sys.executable, '-B', str(CLI), *args], capture_output=True, text=True, env=env)
@@ -91,13 +92,13 @@ class CreateTest(CliCase):
         self.assertEqual(self.proposal(), (None, None))
         subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@github.com:o/r.git'], check=True)
         self.assertEqual(self.proposal(), ('gh://o/r', 'public'))
-        self.config = {'internal_issue_tracker': 'gh://me/notes'}
+        self.defaults('default_tracker = "gh://me/notes"\n')
         self.assertEqual(self.proposal(), ('gh://me/notes', 'private'))
-        self.config = {'issue_tracker': 'gh://o/site', 'internal_issue_tracker': 'gh://me/notes'}
-        self.assertEqual(self.proposal(), ('gh://o/site', 'public'))
+        (self.repo / '.toolfile').write_text('issue_tracker = "gh://o/site"\n', encoding='utf-8')
+        self.assertEqual(self.proposal(), ('gh://me/notes', 'private'))
 
     def test_proposal_without_a_host_answer_has_no_visibility(self):
-        self.config = {'issue_tracker': 'gh://x/unknown'}
+        self.defaults('default_tracker = "gh://x/unknown"\n')
         self.assertEqual(self.proposal(), ('gh://x/unknown', None))
 
     def test_proposal_with_an_origin_on_another_host_or_a_path_is_null(self):
@@ -106,9 +107,10 @@ class CreateTest(CliCase):
         subprocess.run(['git', '-C', str(self.repo), 'remote', 'set-url', 'origin', '/srv/git/x.git'], check=True)
         self.assertEqual(self.proposal(), (None, None))
 
-    def test_entry_decides_whatever_toolfile_says(self):
-        self.config = {'issue_tracker': 'gh://o/r'}
+    def test_entry_decides_whatever_the_default_says(self):
         self.allow('gh://me/notes')
+        entry = (self.home / '.claude' / 'tasks.toml').read_text(encoding='utf-8')
+        self.defaults('default_tracker = "gh://o/r"\n' + entry)
         code, out, _ = self.create()
         self.assertEqual((code, out), (0, {'issue': 'gh://me/notes#12', 'url': NOTES_URL}))
         self.assertEqual(self.calls('issue', 'create'), [('me/notes', None, 'Full detail\r\nsecond line\n')])
@@ -136,16 +138,6 @@ class CreateTest(CliCase):
         self.allow('gh://me/notes')
         self.assertEqual(self.create('--internal')[0], 2)
         self.assertEqual(self.calls('issue', 'create'), [])
-
-    def test_lint_warns(self):
-        (self.home / '.toolfile').write_text('issue_tracker = "gh://o/r"\n', encoding='utf-8')
-        code, _, err = self.task('lint')
-        self.assertEqual(code, 0)
-        self.assertIn('internal_issue_tracker', err)
-        self.assertIn('internal_issue_tracker', self.create()[2])
-
-    def test_lint_quiet(self):
-        self.assertEqual(self.task('lint'), (0, None, ''))
 
     def test_missing_repo_exits_2(self):
         code, _, err = self.task('create', '--repo', str(self.tmp / 'nope'), '--title', 't',
@@ -238,7 +230,8 @@ class MirrorTest(CliCase):
 
     def test_confirm_off_in_the_user_file_skips_the_approval(self):
         self.allow('gh://me/notes', 'gh://o/r')
-        (self.home / '.toolfile').write_text('[tasks]\nconfirm_public_copy = false\n', encoding='utf-8')
+        entry = (self.home / '.claude' / 'tasks.toml').read_text(encoding='utf-8')
+        self.defaults('confirm_public_copy = false\n' + entry)
         self.reply(**{'gh issue view me/notes#12': issue('Secret detail')})
         self.assertEqual(self.mirror('gh://me/notes#12', 'gh://o/r')[0], 0)
 
