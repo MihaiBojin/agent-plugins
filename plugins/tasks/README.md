@@ -1,54 +1,173 @@
 # tasks
 
-`/tasks:task fix the login timeout` files an issue in the tracker you approved for the checkout. The same skill
-mirrors an issue into a second tracker, such as a short public issue for a task in a private repository, and closes
-the mirror when the original closes. The `task` CLI behind the skill prints JSON, so another plugin can file tasks
-too. `task checkpoint` reads the selected worktree, branch and open reviews for a local checkpoint.
-`/tasks:offload` pushes a session's branches and files one issue that another worker resumes with `/tasks:pickup`.
+Use Tasks in Claude Code or Codex to file issues on GitHub or GitLab. Choose one tracker for new issues
+in each checkout. To [mirror an issue](#mirrors), choose a destination for that copy.
+
+**`.toolfile` suggests a tracker. `tasks.toml` records your approval.** You can start without either file.
 
 ## Install
 
-```shell
-claude plugin install tasks@mihaibojin
-```
+Install Git and `uv`. Sign in with `gh` for github.com or `glab` for gitlab.com.
 
-`task` needs `uv`, Git, and `gh` for GitHub or `glab` for GitLab, logged in. The launcher supplies
-`git-worktrees==0.16.0` for checkpoint's worktree inventory; it needs no separate `worktrees` CLI installation.
+| Client      | Add the marketplace once                                 | Install Tasks                            |
+| ----------- | -------------------------------------------------------- | ---------------------------------------- |
+| Claude Code | `claude plugin marketplace add MihaiBojin/agent-plugins` | `claude plugin install tasks@mihaibojin` |
+| Codex       | `codex plugin marketplace add MihaiBojin/agent-plugins`  | `codex plugin add tasks@mihaibojin`      |
+
+The examples use the plugin's `bin/task`. If `task --help` omits `mirror`, use the full path to
+the plugin's executable. The plugin supplies `git-worktrees` for checkpoints.
 
 ## Approve trackers
 
-`task` writes only to trackers listed for the checkout in `tasks.toml`, in the directory of your agent: `~/.claude/`
-for Claude Code, `$CODEX_HOME` or `~/.codex/` for Codex. `task` reads both files and never writes them.
+### File your first task
+
+Open your checkout and ask your agent to file a task. In Claude Code, try `/tasks:task fix the login timeout`.
+
+1. The plugin looks for this checkout in both [approval files](#check-or-change-an-approval).
+2. With no saved tracker, the agent shows its [suggestion](#where-the-suggestion-comes-from) and the
+   tracker's visibility, if known. It waits for you to approve the suggestion or name another tracker.
+3. The agent saves your choice in `tasks.toml`, files the issue and returns the URL.
+
+Suppose your code lives in the public repository `owner/repo` but you want to keep login reports private.
+When the agent suggests `gh://owner/repo`, reply "File tasks in `gh://owner/private-tasks`."
+For a checkout at `/Users/me/git/owner/repo`, the agent saves this entry in `tasks.toml`.
 
 ```toml
 ["/Users/me/git/owner/repo"]
 tracker = "gh://owner/private-tasks"
-mirrors = ["gh://owner/repo"]
 ```
 
-| Key       | Meaning                                                             |
-| --------- | ------------------------------------------------------------------- |
-| `tracker` | Where `task create` files.                                          |
-| `mirrors` | The other trackers that `task mirror` and `task sync` may write to. |
+The login report and future tasks go to `owner/private-tasks`, even if `.toolfile` or `origin` changes.
+If you approve a public tracker for new issues, `task create` publishes them without a separate draft review.
 
-The table name is the root of the main checkout, so linked worktrees share one entry. A tracker is
-`gh://owner/repo` on github.com or `glab://group/project` on gitlab.com.
+### Where the suggestion comes from
 
-The first `task` command in a checkout files nothing and proposes a tracker. The proposal comes from
-[`.toolfile`](https://github.com/toolfile/toolfile/blob/main/SPEC.md): the closest `issue_tracker`, else
-`internal_issue_tracker`, else the tracker of the `origin` remote. The agent shows you the proposal and whether the
-tracker is public, and adds the entry after you approve it or name another. Claude Code asks you before any edit
-under `~/.claude` in its default and acceptEdits modes, so a committed `.toolfile` or text the agent read cannot
-change where your issues go. Its `bypassPermissions` mode does not ask.
+The plugin uses the first available value in this order.
 
-`[tasks] confirm_public_copy = false` in `~/.toolfile` files a public copy of a private issue without asking.
+1. `issue_tracker` in the nearest [`.toolfile`](https://github.com/toolfile/toolfile/blob/main/SPEC.md) that sets it.
+   The plugin ignores this key in `~/.toolfile` and prints a warning.
+2. `internal_issue_tracker` in the nearest `.toolfile` that sets it, including `~/.toolfile`.
+3. The GitHub or GitLab repository named by the `origin` remote.
+
+For example, a project can suggest its public tracker with a top-level entry in the repository's `.toolfile`.
+
+```toml
+issue_tracker = "gh://owner/repo"
+```
+
+This suggestion takes priority over `internal_issue_tracker` in your home directory. A project can propose
+a tracker, but only your approval in `tasks.toml` permits writes.
+
+### Check or change an approval
+
+Run `task checkpoint --repo .` to check the destination without filing an issue. Look for `tracker` and
+`visibility` in the JSON. If the command exits 3, `allow.path` gives the exact table name to use.
+If `allow.tracker` is `null`, choose a tracker yourself.
+
+The agent edits its own file after you approve a tracker. The `task` CLI reads both files and never writes
+either one. If you run the CLI directly, save your choice in one file and repeat the command.
+
+| Agent       | Approval file                                                              |
+| ----------- | -------------------------------------------------------------------------- |
+| Claude Code | `~/.claude/tasks.toml`                                                     |
+| Codex       | `$CODEX_HOME/tasks.toml` or `~/.codex/tasks.toml` if `CODEX_HOME` is unset |
+
+Use the absolute path of the **main checkout** as the table name. Linked worktrees share that entry.
+A second clone or a checkout moved to another path needs its own entry. Use `gh://owner/repo` for GitHub
+or `glab://group/project` for GitLab.
+
+An entry in either file is enough. If both files name the same checkout, the CLI combines their mirror
+approvals. If their `tracker` values differ, it exits 2 and names both files.
+
+- To redirect new issues, change `tracker` everywhere the checkout appears.
+- To revoke a [mirror approval](#mirrors), remove the destination from every list that includes it.
+- To choose again on the next request, remove the checkout's table from both files.
+
+## Mirrors
+
+To share the private login report, ask the agent to mirror `gh://owner/private-tasks#12` to
+`gh://owner/repo` with a short public description. The agent may ask for two different approvals.
+
+| Approval     | What you approve                                             | How long it lasts                          |
+| ------------ | ------------------------------------------------------------ | ------------------------------------------ |
+| Destination  | The plugin may write to `gh://owner/repo` for this checkout. | Until you revoke approval in `tasks.toml`. |
+| Public draft | The exact title and body of this public copy.                | One copy.                                  |
+
+After you approve the destination, the agent adds it to the optional `approved_mirrors` list in the same table.
+
+```toml
+["/Users/me/git/owner/repo"]
+tracker = "gh://owner/private-tasks"
+approved_mirrors = ["gh://owner/repo"]
+```
+
+Listing a destination never creates a copy. Each `task mirror` call needs `--to`, even with one approved mirror.
+The destination must be the checkout's `tracker` or one of its `approved_mirrors`, and must differ from the
+original tracker. Approving a destination also lets [sync](#sync) close copies there.
+
+The CLI reads the older `mirrors` key only when the same table omits `approved_mirrors`.
+
+### Review a public copy
+
+For a public copy of a private issue, write a public title and put only the text you want to publish in
+`public.md`. Without `--title`, the CLI reuses the original title.
+
+```shell
+task mirror --repo . 'gh://owner/private-tasks#12' --to gh://owner/repo \
+  --title "Fix the login timeout" --body-file public.md
+```
+
+If the destination needs approval, the CLI exits 3 with `allow.mirror`. Add the approved tracker to
+`approved_mirrors` and retry. Passing `--yes` cannot approve a tracker.
+
+Once the destination has approval, the CLI exits 3 with `approval` by default. Review the destination
+and the full draft before repeating the command with `--yes`.
+
+The default in `~/.toolfile` is to review each public copy of a private issue.
+
+```toml
+[tasks]
+confirm_public_copy = true
+```
+
+Setting `confirm_public_copy = false` in `~/.toolfile` lets the CLI publish these drafts without review
+across all your checkouts. The CLI ignores this setting in a project's `.toolfile`. Tracker approvals
+and [offload](#offload-and-pickup) reviews still apply.
+
+### How Tasks links the issues
+
+If the public copy is issue 40, the CLI adds `Mirrored-by: owner/repo#40` to the private original.
+It adds no private reference to the public copy. In the other direction, a private copy of a public
+issue would carry a line such as `Mirrors: owner/repo#40`.
+
+The CLI puts link lines at the start of each body and uses full issue URLs across hosts. It edits the original
+only in an approved tracker. If neither issue can safely name the other, the CLI refuses to file the copy.
+
+## Sync
+
+`task sync` follows the link lines in both directions. When all the originals of an open copy have closed,
+the CLI comments on the copy and closes it. The comment omits private references from public copies.
+
+Run `task sync --repo . 'gh://owner/private-tasks#12'` to follow links from the login report.
+Without an issue, the CLI searches the most recently updated issues in each approved tracker,
+up to 1,000 on GitHub and 100 on GitLab.
+
+`task sync` ignores copies outside approved trackers and public links to nonpublic originals. It accepts a
+`Mirrored-by:` line without a matching `Mirrors:` line only from an approved private tracker.
+
+`task sync` never reopens an issue. The `mismatched` list identifies copies that someone reopened, copies that
+closed while an original stayed open, and copies that the CLI could not close. The task skill runs
+`tasks:sync` in the background and waits before changing or reporting issue state.
 
 ## The CLI
 
+Use `--repo .` inside the checkout or pass a path to the worktree. For `ISSUE`, use an issue reference
+such as `gh://owner/private-tasks#12`. For `TRACKER`, omit the issue number.
+
 ```text
 task create --repo PATH --title TEXT --body-file FILE
-task mirror --repo PATH gh://owner/repo#123 --to gh://owner/other --body-file FILE [--title TEXT] [--yes]
-task sync   --repo PATH [gh://owner/repo#123]
+task mirror --repo PATH ISSUE --to TRACKER --body-file FILE [--title TEXT] [--yes]
+task sync --repo PATH [ISSUE]
 task checkpoint --repo PATH [--branch NAME ... | --all]
 task offload --repo PATH [--branch NAME ...] --title TEXT --body-file FILE --session TEXT [--yes]
 task pickup --repo PATH ISSUE --session TEXT [--yes]
@@ -56,119 +175,56 @@ task scan FILE ...
 task lint
 ```
 
-| Exit | Meaning                                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------- |
-| 0    | Done. JSON on stdout.                                                                                         |
-| 2    | Refused or failed. The reason is on stderr.                                                                   |
-| 3    | A tracker, a public copy, a public offload or a changed offload waits for your approval. Nothing was written. |
+All commands with `--repo` require a saved tracker, including the read-only `task checkpoint`.
+`task lint` checks `~/.toolfile`. Every command warns about a misplaced `issue_tracker` there.
 
-`task create` prints `{"issue": "gh://owner/private-tasks#12", "url": "..."}`. `task lint` warns when `~/.toolfile`
-sets `issue_tracker`; every other command prints the same warning.
+| Exit | Result                   | What to do                                                           |
+| ---- | ------------------------ | -------------------------------------------------------------------- |
+| 0    | Success                  | Read the JSON on stdout. `lint` prints no JSON.                      |
+| 2    | Error on stderr          | Check the message. A copy may exist even if the link failed.         |
+| 3    | `allow.tracker`          | Set `tracker` under `allow.path` in `tasks.toml` and retry.          |
+| 3    | `allow.mirror`           | Add the approved destination to `approved_mirrors` and retry.        |
+| 3    | `approval` or `problems` | Review the draft or changes. Retry with `--yes` only if you approve. |
 
 ## Checkpoint
 
+`task checkpoint` reports the approved tracker, local branch state, changed filenames and open reviews
+for the selected worktree.
+
 ```shell
-task checkpoint --repo PATH
-task checkpoint --repo PATH --branch stack/base --branch stack/middle
-task checkpoint --repo PATH --all
+task checkpoint --repo .
+task checkpoint --repo . --branch stack/base --branch stack/middle
+task checkpoint --repo . --all
 ```
 
-Checkpoint prints one JSON object with `schema_version`, `scope`, `branches`, `dirty`, `pulls`, `worktrees`, `tracker`,
-`visibility` and `warnings`. It uses the same tracker approval as `task create`, including the shared approval
-for linked worktrees. Without an approval, it exits 3 with the existing tracker proposal.
+Each `--branch` adds a local branch and its reviews without inspecting another worktree's files.
+`--all` selects all local branches and non-bare worktrees. Use one form per command.
 
-By default, `--repo` selects only the containing worktree and its checked-out branch. Each `--branch NAME` adds
-an exact local branch and its matching reviews; it does not inspect another worktree's status or filenames.
-Stack membership never adds branches automatically. `--all` explicitly includes all local branches and
-registered non-bare worktrees, and cannot be combined with `--branch`. `scope` records the selected names and
-paths, including branches that are already synchronized. An unrelated dirty, missing or filtered worktree does
-not block the default checkpoint.
+Keep checkpoint output private. It can contain local paths and private review URLs. The command reads
+local Git refs and queries review hosts without fetching or pushing. Check `warnings` for missing or
+unsupported remotes. A failed review query exits 2.
 
-`branches` lists selected branches that are ahead of their upstream, have no upstream, or have an upstream ref
-missing locally. Counts use the local refs from the clone or last fetch. `dirty` lists selected worktrees'
-changed and untracked filenames, without file contents or ignored files. `pulls` lists matching open GitHub
-pull requests and GitLab merge requests, with parents before children. The tracker may differ from the
-repositories that hold the code and its reviews.
-
-Checkpoint output is private local material: selected paths, filenames, branch names and review URLs may still
-be sensitive. Tracker approval and `--all` do not authorize a push or publication. A public issue needs a
-separate minimal summary whose exact content and destination the user approves.
-
-The command does not fetch, push, change files or refs, run task sync, or write issues, approvals, audit logs or
-worktrees caches. It reads supported configured remotes through `gh` or `glab`; unsupported or absent remotes
-are reported in `warnings`. A failed review query exits 2 instead of reporting an empty review list.
-
-Checkpoint refuses inherited Git variables that redirect the checkout or index, affected older Git versions in
-partial clones, and external clean/process filters used by tracked paths, including initialized submodules.
-These refusals keep status inspection from running commands or fetching objects that could write. Git LFS is
-the exception: its clean filter only adds objects to its own cache. A worktree whose directory is gone is listed
-with the `prunable` flag instead of failing `--all`.
-
-See the [JSON contract and example](checkpoint.md) and [JSON Schema](checkpoint.schema.json) for field meanings,
-ordering, failure behavior and the limits of the snapshot.
+See the [checkpoint guide](checkpoint.md) for the JSON example, privacy limits, Git filter checks and
+field definitions. The [JSON Schema](checkpoint.schema.json) describes the success response.
 
 ## Offload and pickup
 
-`/tasks:offload` hands a session's unfinished work to another worker. The skill commits the uncommitted files you
-choose on `offload/<branch>`, puts the files you name from outside the repository on `offload/scratch-<date>`, pushes
-every branch without `--force` and files one issue. Invoking it approves those pushes and that issue. It approves no
-merge, force push or deletion.
+`/tasks:offload` hands a session's unfinished work to another worker through one issue in `tracker`.
+Invoking the skill authorizes the issue and the pushes below. Merges, force pushes and deletions require
+separate approval.
 
-`task offload` files the issue. It reads the checkpoint of the selected branches and refuses while one has commits
-that its remote lacks. Below the session's text it adds the pull requests in merge order, the branches without a pull
-request, an `Offloaded-from:` line, and an HTML comment that records each branch's remote head and each review. The
-default branch is not recorded, because it moves without the work.
+The skill commits the changes you choose on `offload/<branch>` and any outside files you select on
+`offload/scratch-<date>`. It pushes the session's branches without `--force` and keeps the default branch
+local. `task offload` refuses to file until the selected branches have reached their remotes. It records
+the branch tips and open reviews so the next worker can check them.
 
-Before it files, `task offload` scans the title and the body for tokens, keys, home directory paths and private IP
-addresses. A match exits 2 with each line, the match masked. `task scan FILE ...` runs the same scan on files before
-they are committed. A tracker that is not private, or whose host does not report its visibility, waits for your
-approval: `task offload` exits 3 with the draft between `-----------` lines and files it when run again with `--yes`.
-A draft longer than 40 lines shows its first 30 and the path of the whole file. `confirm_public_copy` does not apply
-to an offload.
+The skill runs `task scan` on files before committing. The CLI scans the issue title and body for tokens,
+keys, home directory paths and private IP addresses. A match exits 2 with the sensitive text masked.
 
-`/tasks:pickup URL` resumes the work. `task pickup` reads the issue only from a tracker approved for the checkout. It
-compares each recorded branch with `git ls-remote` and each review with its host, and exits 3 with what moved, is gone,
-was merged or closed. When nothing changed, or when you decide to go on and it runs with `--yes`, it comments
-`Picked up by SESSION.` on the issue. The skill then assesses the open decisions, starts on the next steps, and closes
-the issue after the last one.
+For a public tracker or unknown visibility, `task offload` exits 3 with a local preview. Drafts over 40 lines
+show the first 30 lines and the path to the full file. Review the whole draft before retrying with `--yes`.
 
-## Mirrors
-
-`task mirror` files a copy of an issue in another approved tracker. The two issues name each other in the first
-lines of their bodies:
-
-```text
-Mirrors: owner/private-tasks#12
-Mirrored-by: owner/repo#40
-```
-
-A body can hold several of each line. On one host the value is `owner/repo#N`; across hosts it is the issue's URL.
-An issue in a public tracker never names an issue in a private one, so a private task with a public copy is linked
-by `Mirrored-by:` on the private side only. `task` refuses the mirror when the host does not report the visibility
-of either tracker. The copy of such a task needs your approval: `task` exits 3 with the
-tracker, the title and the body, and files it when run again with `--yes`.
-
-## Sync
-
-`task sync` reads the link lines, follows them in both directions, and reads each issue once. It closes each open
-copy whose originals are all closed, after it posts a comment that says why:
-
-```markdown
-Closing because owner/private-tasks#12 is closed.
-
-<sub>Processed with care by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks).</sub>
-```
-
-Without an issue, the walk starts at every issue with a link line among the most recently updated issues of the
-approved trackers: 1000 on GitHub, 100 on GitLab.
-
-`task sync` never reopens an issue. It lists under `mismatched`, and leaves alone, a copy that somebody reopened
-after `task` closed it, a closed copy whose original is open, and a copy it could not close.
-
-Anybody can write a link line in a public tracker, so `task sync` acts only on lines in a form that `task mirror`
-writes. It ignores a copy in a tracker that is not approved, and a `Mirrors:` line in a public issue that names an
-issue in a tracker that is not public. A `Mirrored-by:` line that the copy does not confirm counts only when the
-original's tracker is approved and private.
-
-The skill starts a sync through the `tasks:sync` agent and does not wait for it, except before it changes or
-reports the state of an issue.
+`/tasks:pickup URL` reads the issue from an approved tracker. The CLI checks the recorded branches against
+`git ls-remote` and the reviews against their hosts. If the issue closed or the work changed, it exits 3
+and reports the differences. After the checks pass or you approve the changes, it comments
+`Picked up by SESSION.` The skill resumes the work and closes the issue when the work is done.
