@@ -46,7 +46,7 @@
         "source": "git-subdir",
         "url": "https://github.com/MihaiBojin/worktrees.git",
         "path": "plugin",
-        "ref": "v0.19.1"
+        "ref": "v0.20.0"
       },
       "policy": {
         "installation": "AVAILABLE",
