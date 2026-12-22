@@ -5,6 +5,31 @@ import re
 
 ISSUE = re.compile(r'(?:gh|glab)://[^\s#]+#[1-9][0-9]*')
 
+# What the user can type at the start of a line. policy/threads.md tells the agent how to act on each.
+MARKERS = {
+    '`+ subject`': 'Open a thread',
+    '`5+ subject`': 'Open a thread related to 5/, listed right after it',
+    '`6a`': 'Choose option a of 6/',
+    '`6a why: …`': 'Choose option a of 6/ and record the reason',
+    '`6a/$`': 'Reject option a of 6/',
+    '`6/ text`': 'Answer 6/ in words',
+    '`6/`': 'Reopen 6/ and show its saved context',
+    '`6/$`': 'Close 6/',
+    '`6#`': 'File 6/ as an issue; the thread stays open',
+    '`6#a`, `6a#`': 'File 6/ with the choice, then choose option a',
+    '`=/`': 'Go through the open threads one at a time',
+    '`=//`': 'List every open thread with its options, no body',
+}
+
+
+def marker_reference():
+    """The marker table that help prints."""
+    return '\n'.join([
+        '# Dialogue markers',
+        'Type one at the start of a line. A slash after `+`, `5+` or `6a` is optional. Markers need threads = true.', '',
+        '| Marker | Effect |', '| --- | --- |',
+        *(f'| {marker} | {effect} |' for marker, effect in MARKERS.items())])
+
 
 def order(identifier):
     return tuple(int(part) for part in identifier.split('.'))

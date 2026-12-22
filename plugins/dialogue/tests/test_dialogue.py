@@ -2,6 +2,7 @@ import concurrent.futures
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -92,6 +93,23 @@ class DialogueTest(unittest.TestCase):
             self.assertIn(expected, text)
         self.assertNotIn('sbar', text)
         self.assertFalse(self.root.exists())
+
+    def test_help_lists_the_markers_of_the_readme_and_the_policy(self):
+        def rows(text):
+            table = text.split('| Marker', 1)[1].split('\n\n', 1)[0]
+            return re.findall(r'^\| (`.*?) +\| (.*?) +\|$', table, re.M)
+
+        def shapes(text):
+            """Markers without their thread number, their text or the optional slash."""
+            found = {re.sub(r'\d+', 'N', marker.split()[0]) for marker in re.findall(r'`([^`]+)`', text)}
+            return {re.sub(r'^(N?\+|Na)/$', r'\1', marker) for marker in found}
+
+        helped = rows(self.run_cli('help').stdout)
+        self.assertTrue(helped)
+        self.assertEqual(helped, rows((ROOT / 'README.md').read_text(encoding='utf-8')))
+        policy = (ROOT / 'policy' / 'threads.md').read_text(encoding='utf-8')
+        documented = [line.split(':', 1)[0] for line in policy.splitlines() if line.startswith('- `')]
+        self.assertEqual(shapes(' '.join(marker for marker, _ in helped)), shapes(' '.join(documented)))
 
     def test_preflight_creates_the_home_file_once_and_warns_when_it_is_off(self):
         home = Path(self.tmp.name) / 'home'

@@ -62,7 +62,7 @@ no_narration = false
 | `decisions`    | `true`, `false`                           | `false`     | Write each chosen thread to `.decisions/`, as [the decision log](#the-decision-log) says |
 | `[guidelines]` | a guideline ID = `true` or `false`        | none        | Turn one rule on or off over the profile and the style                                   |
 
-`/dialogue:help` prints the same table, with every profile, style, signal mode and guideline ID. Focus and compact do nothing while threads are off, and `threads = false` keeps the saved threads. An unknown key, a wrong value or a file that is not valid TOML turns dialogue off, and the session starts with one line that names the file and the error.
+`/dialogue:help` prints the same table, the [thread markers](#threads), and every profile, style, signal mode and guideline ID. Focus and compact do nothing while threads are off, and `threads = false` keeps the saved threads. An unknown key, a wrong value or a file that is not valid TOML turns dialogue off, and the session starts with one line that names the file and the error.
 
 When you say "stop dialogue" or "normal mode", the agent stops applying the policy for the rest of the session.
 
@@ -108,7 +108,7 @@ Each decision gets a number that is never reused, and its options get letters. T
 ### 7/ whether to delete the leftover file
 ```
 
-You answer with markers at the start of a line:
+You answer with markers at the start of a line. `/dialogue:help` prints this table:
 
 | Marker       | Effect                                             |
 | ------------ | -------------------------------------------------- |
