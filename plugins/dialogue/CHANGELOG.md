@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 - 2026-12-22
+
+### Added
+
+`/dialogue:help` lists the markers you can type to answer and manage threads, such as `6a`, `6/$` and `=//`, above the `.dialogue.toml` settings.
+
 ## 0.23.2 - 2026-12-20
 
 ### Fixed

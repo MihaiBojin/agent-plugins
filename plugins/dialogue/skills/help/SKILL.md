@@ -1,6 +1,6 @@
 ---
 name: help
-description: How to configure dialogue in .dialogue.toml, with every key and the values it accepts
+description: The markers you can type to answer and manage threads, and every .dialogue.toml key with the values it accepts
 disable-model-invocation: true
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/dialogue *)
 ---

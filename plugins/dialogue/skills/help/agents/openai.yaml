@@ -1,5 +1,5 @@
 interface:
   display_name: "dialogue help"
-  short_description: "The .dialogue.toml keys and the values each accepts"
+  short_description: "The thread markers and the .dialogue.toml keys"
 policy:
   allow_implicit_invocation: false
