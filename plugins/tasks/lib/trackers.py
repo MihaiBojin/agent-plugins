@@ -1,4 +1,4 @@
-"""Tracker URIs, as toolfile defines them, and the order in which a task picks one."""
+"""Tracker URIs, and the tracker of a git remote."""
 
 from dataclasses import dataclass, field
 import re
@@ -78,22 +78,3 @@ def from_remote(url):
     if host not in HOSTS:
         raise UnsupportedHost(f'the origin remote is on {host}, which has no supported tracker')
     return parse(f'{HOSTS[host]}://{path}')
-
-
-def internal_tracker(config):
-    value = config.get('internal_issue_tracker')
-    return parse(value) if value else None
-
-
-def project_tracker(config, origin):
-    """issue_tracker, else the origin remote's tracker. Never the internal tracker."""
-    if config.get('issue_tracker'):
-        return parse(config['issue_tracker'])
-    return from_remote(origin) if origin else None
-
-
-def default_tracker(config, origin):
-    """Where a plain task goes: issue_tracker, else internal_issue_tracker, else origin (toolfile rule 18)."""
-    if config.get('issue_tracker'):
-        return parse(config['issue_tracker'])
-    return internal_tracker(config) or (from_remote(origin) if origin else None)

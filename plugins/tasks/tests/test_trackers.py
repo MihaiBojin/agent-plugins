@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 from trackers import (  # noqa: E402
-    UnsupportedHost, default_tracker, from_remote, internal_tracker, parse, parse_issue, project_tracker)
+    UnsupportedHost, from_remote, parse, parse_issue)
 
 
 class TrackersTest(unittest.TestCase):
@@ -48,20 +48,6 @@ class TrackersTest(unittest.TestCase):
         for value in (5, ['gh://o/r'], None):
             with self.assertRaises(ValueError):
                 parse(value)
-        with self.assertRaises(ValueError):
-            internal_tracker({'internal_issue_tracker': 5})
-
-    def test_order(self):
-        cfg = {'internal_issue_tracker': 'gh://me/notes'}
-        origin = 'git@github.com:o/r.git'
-        self.assertEqual(default_tracker(cfg, origin), parse('gh://me/notes'))
-        self.assertEqual(project_tracker(cfg, origin), parse('gh://o/r'))
-        self.assertEqual(default_tracker({'issue_tracker': 'gh://o/t', **cfg}, None), parse('gh://o/t'))
-        self.assertEqual(default_tracker({}, origin), parse('gh://o/r'))
-        self.assertIsNone(default_tracker({}, None))
-        self.assertIsNone(project_tracker(cfg, None))
-        self.assertIsNone(internal_tracker({}))
-        self.assertEqual(internal_tracker(cfg), parse('gh://me/notes'))
 
     def test_equality_ignores_case(self):
         self.assertEqual(parse('gh://O/R'), parse('gh://o/r'))

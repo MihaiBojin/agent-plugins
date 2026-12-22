@@ -101,7 +101,7 @@
       "name": "tasks",
       "source": "./plugins/tasks",
       "description": "Files and mirrors issues in approved trackers, syncs their state, reads Git checkpoints as JSON, and hands a session's work over through an offload issue",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"
@@ -113,8 +113,7 @@
         "tasks",
         "issues",
         "github",
-        "gitlab",
-        "toolfile"
+        "gitlab"
       ]
     }
   ]

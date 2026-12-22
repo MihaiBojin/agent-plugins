@@ -8,8 +8,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-import toolfile
-
 import allowlist
 import hosts
 import links
@@ -54,8 +52,9 @@ def uri(node):
 
 
 def proposal(repo):
-    """The tracker to propose for a checkout: issue_tracker, else internal_issue_tracker, else the origin's."""
-    found = trackers.default_tracker(toolfile.load(str(repo)), None)
+    """The tracker to propose for a checkout: the user's default_tracker, else the origin's."""
+    default = userfile.read(allowlist.files(Path.home())).get('default_tracker')
+    found = trackers.parse(default) if default is not None else None
     remote = origin(repo)
     if found or not remote:
         return found
@@ -106,7 +105,7 @@ def mirror(args, key, allowed):
     text = body(args.body_file)
     if names_original:
         text = links.add(text, 'Mirrors', trackers.ref(original, number, to))
-    elif userfile.confirm_public_copy(userfile.read(Path.home())) and not args.yes:
+    elif userfile.confirm_public_copy(userfile.read(allowlist.files(Path.home()))) and not args.yes:
         raise Stop(3, 'the public copy waits for approval; run again with --yes once it is approved',
                    {'approval': {'tracker': str(to), 'title': title, 'body': text}})
     issue, url = hosts.create(to, title, text)
@@ -303,15 +302,10 @@ def parser():
     take.add_argument('--yes', action='store_true', help='the user decided to go on despite the problems')
     check = commands.add_parser('scan', help='find secrets, personal paths and private addresses in files')
     check.add_argument('files', nargs='+', metavar='FILE')
-    commands.add_parser('lint', help='check ~/.toolfile')
     return top
 
 
 def run(args):
-    for warning in userfile.warnings(userfile.read(Path.home())):
-        print(f'warning: {warning}', file=sys.stderr)
-    if args.command == 'lint':
-        return None
     if args.command == 'scan':
         return findings(args.files)
     repo = Path(args.repo)

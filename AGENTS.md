@@ -1,7 +1,7 @@
 # Working in this repository
 
 Changes to `plugins/<name>/` ship through a versioned pull request.
-`.toolfile` sets `[releasetools] release_tag_by = "user"`. Once
+`.releasetools.yaml` sets `release_tag_by: user`. Once
 `validate.yml` passes on the merged commit, `ship-it` publishes a signed
 `<plugin>/v<version>` for each plugin whose version increased in that merge.
 

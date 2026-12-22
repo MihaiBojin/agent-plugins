@@ -3,7 +3,7 @@
 Use Tasks in Claude Code or Codex to file issues on GitHub or GitLab. Choose one tracker for new issues
 in each checkout. To [mirror an issue](#mirrors), choose a destination for that copy.
 
-**`.toolfile` suggests a tracker. `tasks.toml` records your approval.** You can start without either file.
+**`tasks.toml` holds your default tracker and records your approvals.** You can start without it.
 
 ## Install
 
@@ -37,26 +37,21 @@ For a checkout at `/Users/me/git/owner/repo`, the agent saves this entry in `tas
 tracker = "gh://owner/private-tasks"
 ```
 
-The login report and future tasks go to `owner/private-tasks`, even if `.toolfile` or `origin` changes.
+The login report and future tasks go to `owner/private-tasks`, even if `default_tracker` or `origin` changes.
 If you approve a public tracker for new issues, `task create` publishes them without a separate draft review.
 
 ### Where the suggestion comes from
 
 The plugin uses the first available value in this order.
 
-1. `issue_tracker` in the nearest [`.toolfile`](https://github.com/toolfile/toolfile/blob/main/SPEC.md) that sets it.
-   The plugin ignores this key in `~/.toolfile` and prints a warning.
-2. `internal_issue_tracker` in the nearest `.toolfile` that sets it, including `~/.toolfile`.
-3. The GitHub or GitLab repository named by the `origin` remote.
-
-For example, a project can suggest its public tracker with a top-level entry in the repository's `.toolfile`.
+1. `default_tracker`, a top-level key in your `tasks.toml`, above every table. `~/.claude/tasks.toml` wins over Codex's.
+2. The GitHub or GitLab repository named by the `origin` remote.
 
 ```toml
-issue_tracker = "gh://owner/repo"
+default_tracker = "gh://owner/private-tasks"
 ```
 
-This suggestion takes priority over `internal_issue_tracker` in your home directory. A project can propose
-a tracker, but only your approval in `tasks.toml` permits writes.
+No file in a repository can suggest a tracker, and only your approval in `tasks.toml` permits writes.
 
 ### Check or change an approval
 
@@ -123,15 +118,14 @@ If the destination needs approval, the CLI exits 3 with `allow.mirror`. Add the 
 Once the destination has approval, the CLI exits 3 with `approval` by default. Review the destination
 and the full draft before repeating the command with `--yes`.
 
-The default in `~/.toolfile` is to review each public copy of a private issue.
+By default you review each public copy of a private issue. A top-level key in your `tasks.toml`, above every
+table, turns that off across all your checkouts.
 
 ```toml
-[tasks]
-confirm_public_copy = true
+confirm_public_copy = false
 ```
 
-Setting `confirm_public_copy = false` in `~/.toolfile` lets the CLI publish these drafts without review
-across all your checkouts. The CLI ignores this setting in a project's `.toolfile`. Tracker approvals
+No file in a repository can set it. Tracker approvals
 and [offload](#offload-and-pickup) reviews still apply.
 
 ### How Tasks links the issues
@@ -172,15 +166,13 @@ task checkpoint --repo PATH [--branch NAME ... | --all]
 task offload --repo PATH [--branch NAME ...] --title TEXT --body-file FILE --session TEXT [--yes]
 task pickup --repo PATH ISSUE --session TEXT [--yes]
 task scan FILE ...
-task lint
 ```
 
 All commands with `--repo` require a saved tracker, including the read-only `task checkpoint`.
-`task lint` checks `~/.toolfile`. Every command warns about a misplaced `issue_tracker` there.
 
 | Exit | Result                   | What to do                                                           |
 | ---- | ------------------------ | -------------------------------------------------------------------- |
-| 0    | Success                  | Read the JSON on stdout. `lint` prints no JSON.                      |
+| 0    | Success                  | Read the JSON on stdout.                                             |
 | 2    | Error on stderr          | Check the message. A copy may exist even if the link failed.         |
 | 3    | `allow.tracker`          | Set `tracker` under `allow.path` in `tasks.toml` and retry.          |
 | 3    | `allow.mirror`           | Add the approved destination to `approved_mirrors` and retry.        |

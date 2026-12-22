@@ -2,6 +2,12 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.0 - 2026-12-22
+
+`tasks.toml`, in `~/.claude` or the Codex home, holds your defaults as top-level keys: `default_tracker`, the tracker that `task` suggests for a checkout without an entry, and `confirm_public_copy`. The suggestion is `default_tracker`, then the `origin` remote. No repository file can suggest a tracker.
+
+BREAKING CHANGE: `.toolfile` is no longer read, and `task lint` is gone. Move `internal_issue_tracker` to `default_tracker` and `[tasks] confirm_public_copy` to `confirm_public_copy` at the top of `tasks.toml`, as [the upgrade file](.releasetools/mind-the-diff/0.5.0.md) says.
+
 ## 0.4.1 - 2026-12-22
 
 In `tasks.toml`, `approved_mirrors` lists the additional trackers that `task mirror` and `task sync` may write to. Use `--to` to choose the destination for each copy.

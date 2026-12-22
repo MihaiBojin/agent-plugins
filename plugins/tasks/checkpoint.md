@@ -82,7 +82,7 @@ Inherited local Git overrides, such as `GIT_DIR` or `GIT_INDEX_FILE`, fail at ex
 | `warnings`       | array of strings | Discovery limits, such as an absent or unsupported remote.                            |
 
 All fields are present on success, including empty arrays and explicit nulls. The approved tracker is
-authoritative even when `.toolfile` has since changed. It may be a separate private task repository; review
+authoritative even when `default_tracker` has since changed. It may be a separate private task repository; review
 discovery uses the checkout's code remotes independently.
 
 ## Branches
