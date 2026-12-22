@@ -26,9 +26,14 @@ class Stop(Exception):
         self.code, self.out = code, out
 
 
-def origin(repo):
+def origin_tracker(repo):
     found = subprocess.run(['git', '-C', str(repo), 'remote', 'get-url', 'origin'], capture_output=True, text=True)
-    return None if found.returncode else found.stdout.strip()
+    if found.returncode:
+        return None
+    try:
+        return trackers.from_remote(found.stdout.strip())
+    except ValueError:
+        return None
 
 
 def body(path):
@@ -51,29 +56,25 @@ def uri(node):
     return f'{node[0]}#{node[1]}'
 
 
-def proposal(repo):
-    """The tracker to propose for a checkout: the user's default_tracker, else the origin's."""
-    default = userfile.read(allowlist.files(Path.home())).get('default_tracker')
-    found = trackers.parse(default) if default is not None else None
-    remote = origin(repo)
-    if found or not remote:
-        return found
-    try:
-        return trackers.from_remote(remote)
-    except ValueError:
-        return None  # a remote with no tracker to propose; the user names one
+def proposal(tracker):
+    return {'tracker': tracker and str(tracker), 'visibility': tracker and visibility(tracker)}
 
 
 def entry(repo):
-    """The allowlist entry for the checkout. Without one, stop with the tracker to propose to the user."""
+    """Offer tracker choices only when the checkout has no approval."""
     key = allowlist.key(repo)
-    found = allowlist.read(key, allowlist.files(Path.home()))
+    files = allowlist.files(Path.home())
+    found = allowlist.read(key, files)
     if found:
         return key, found
-    proposed = proposal(repo)
+    default = userfile.read(files).get('default_tracker')
+    origin = origin_tracker(repo)
+    first = trackers.parse(default) if default is not None else origin
+    choices = {'path': key, **proposal(first)}
+    if origin and origin != first:
+        choices['origin'] = proposal(origin)
     raise Stop(3, f'no tracker is approved for {key}; add an entry to tasks.toml once the user approves one',
-               {'allow': {'path': key, 'tracker': proposed and str(proposed),
-                          'visibility': proposed and visibility(proposed)}})
+               {'allow': choices})
 
 
 def create(args, allowed):

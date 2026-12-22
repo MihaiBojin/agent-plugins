@@ -56,11 +56,11 @@ separate minimal summary whose exact content and destination the user approves.
 
 ## Result and exit status
 
-| Exit | Stdout                                                               | Meaning                                                                                                     |
-| ---- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 0    | A checkpoint object matching schema version 1                        | Selected Git and review reads succeeded; visibility may be `null`. Inspect `warnings` for discovery limits. |
-| 2    | No success object                                                    | Refused or failed; stderr explains the reason.                                                              |
-| 3    | The existing `{"allow": {"path", "tracker", "visibility"}}` proposal | No tracker is approved for the checkout. The command writes no approval.                                    |
+| Exit | Stdout                                                              | Meaning                                                                                                     |
+| ---- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 0    | A checkpoint object matching schema version 1                       | Selected Git and review reads succeeded; visibility may be `null`. Inspect `warnings` for discovery limits. |
+| 2    | No success object                                                   | Refused or failed; stderr explains the reason.                                                              |
+| 3    | [Tracker choices](README.md#check-or-change-an-approval) in `allow` | Choose a tracker for this checkout. The command writes no approval.                                         |
 
 The exit-3 object is the same approval response as `task create` and is not a checkpoint object. Conflicting
 entries in the approval files fail at exit 2. A public tracker requires no additional public-copy approval for

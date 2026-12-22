@@ -24,8 +24,8 @@ the plugin's executable. The plugin supplies `git-worktrees` for checkpoints.
 Open your checkout and ask your agent to file a task. In Claude Code, try `/tasks:task fix the login timeout`.
 
 1. The plugin looks for this checkout in both [approval files](#check-or-change-an-approval).
-2. With no saved tracker, the agent shows its [suggestion](#where-the-suggestion-comes-from) and the
-   tracker's visibility, if known. It waits for you to approve the suggestion or name another tracker.
+2. With no saved tracker, the agent shows the [available choices](#where-the-suggestion-comes-from) and
+   each tracker's visibility. Choose one or name another tracker.
 3. The agent saves your choice in `tasks.toml`, files the issue and returns the URL.
 
 Suppose your code lives in the public repository `owner/repo` but you want to keep login reports private.
@@ -42,10 +42,10 @@ If you approve a public tracker for new issues, `task create` publishes them wit
 
 ### Where the suggestion comes from
 
-The plugin uses the first available value in this order.
+The plugin offers your `default_tracker` first. It also offers the GitHub or GitLab repository at `origin`
+if the two differ. Without a default, the plugin offers the repository alone.
 
-1. `default_tracker`, a top-level key in your `tasks.toml`, above every table. `~/.claude/tasks.toml` wins over Codex's.
-2. The GitHub or GitLab repository named by the `origin` remote.
+Set `default_tracker` above every table in `tasks.toml`. Claude Code's setting takes precedence over Codex's.
 
 ```toml
 default_tracker = "gh://owner/private-tasks"
@@ -57,7 +57,8 @@ No file in a repository can suggest a tracker, and only your approval in `tasks.
 
 Run `task checkpoint --repo .` to check the destination without filing an issue. Look for `tracker` and
 `visibility` in the JSON. If the command exits 3, `allow.path` gives the exact table name to use.
-If `allow.tracker` is `null`, choose a tracker yourself.
+`allow.tracker` and `allow.visibility` describe the first choice. When the repository is a second choice,
+`allow.origin` contains its own `tracker` and `visibility`. If `allow.tracker` is `null`, name a tracker yourself.
 
 The agent edits its own file after you approve a tracker. The `task` CLI reads both files and never writes
 either one. If you run the CLI directly, save your choice in one file and repeat the command.
