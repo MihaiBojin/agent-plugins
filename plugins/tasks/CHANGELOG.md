@@ -2,6 +2,10 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.1 - 2026-12-22
+
+When a checkout has no approved tracker, `task` offers both `default_tracker` and the repository at `origin` if they differ. Choose either tracker or name another.
+
 ## 0.5.0 - 2026-12-22
 
 `tasks.toml`, in `~/.claude` or the Codex home, holds your defaults as top-level keys: `default_tracker`, the tracker that `task` suggests for a checkout without an entry, and `confirm_public_copy`. The suggestion is `default_tracker`, then the `origin` remote. No repository file can suggest a tracker.

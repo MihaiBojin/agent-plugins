@@ -35,9 +35,11 @@ approved_mirrors = ["gh://owner/repo"]
 Exit 3 with `allow` in the JSON means an approval is missing and nothing was
 written:
 
-- `{"allow": {"path", "tracker", "visibility"}}`: the checkout has no entry.
-  Show the user the proposed tracker and its visibility. The user approves it
-  or names another. A `null` tracker means `task` found none to propose.
+- If the checkout has no entry, offer `allow.tracker` first. If the CLI
+  returns `allow.origin`, offer `allow.origin.tracker` as a separate choice
+  for this repository. Show each tracker's visibility. Say "unknown" for
+  `null` visibility. Let the user name another tracker. If `allow.tracker`
+  is `null`, ask the user to name one.
 - `{"allow": {"path", "mirror", "visibility"}}`: the target of a mirror is
   not approved. Show it and its visibility.
 

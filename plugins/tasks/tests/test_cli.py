@@ -88,14 +88,36 @@ class CreateTest(CliCase):
         self.assertEqual(out['allow']['path'], str(self.repo))
         return out['allow']['tracker'], out['allow']['visibility']
 
-    def test_no_entry_proposes_the_closest_tracker_and_files_nothing(self):
+    def test_no_entry_offers_origin_alongside_the_default_and_files_nothing(self):
         self.assertEqual(self.proposal(), (None, None))
         subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@github.com:o/r.git'], check=True)
         self.assertEqual(self.proposal(), ('gh://o/r', 'public'))
         self.defaults('default_tracker = "gh://me/notes"\n')
-        self.assertEqual(self.proposal(), ('gh://me/notes', 'private'))
         (self.repo / '.toolfile').write_text('issue_tracker = "gh://o/site"\n', encoding='utf-8')
-        self.assertEqual(self.proposal(), ('gh://me/notes', 'private'))
+        code, out, err = self.create()
+        self.assertEqual(code, 3, err)
+        self.assertEqual(out['allow'], {
+            'path': str(self.repo), 'tracker': 'gh://me/notes', 'visibility': 'private',
+            'origin': {'tracker': 'gh://o/r', 'visibility': 'public'},
+        })
+        self.assertEqual(self.calls('issue', 'create'), [])
+
+    def test_matching_default_and_origin_appear_once(self):
+        self.defaults('default_tracker = "gh://O/R"\n')
+        subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'https://github.com/o/r.git'],
+                       check=True)
+        code, out, err = self.create()
+        self.assertEqual(code, 3, err)
+        self.assertNotIn('origin', out['allow'])
+        self.assertEqual(out['allow']['tracker'], 'gh://O/R')
+        self.assertEqual(len(self.hosts.calls()), 1)
+
+    def test_gitlab_origin_remains_a_choice_when_visibility_is_unknown(self):
+        self.defaults('default_tracker = "gh://me/notes"\n')
+        subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@gitlab.com:g/p.git'], check=True)
+        code, out, err = self.create()
+        self.assertEqual(code, 3, err)
+        self.assertEqual(out['allow']['origin'], {'tracker': 'glab://g/p', 'visibility': None})
 
     def test_proposal_without_a_host_answer_has_no_visibility(self):
         self.defaults('default_tracker = "gh://x/unknown"\n')
