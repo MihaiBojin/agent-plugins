@@ -22,16 +22,5 @@
       "Bash(glab mr merge *)",
       "Bash(glab ci retry *)"
     ]
-  },
-  "extraKnownMarketplaces": {
-    "mihaibojin": {
-      "source": {
-        "source": "github",
-        "repo": "MihaiBojin/agent-plugins"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "worktrees@mihaibojin": true
   }
 }
