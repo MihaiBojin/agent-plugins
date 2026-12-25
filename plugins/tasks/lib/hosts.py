@@ -55,11 +55,12 @@ def repo(tracker):
     return f'github.com/{tracker.path}' if tracker.scheme == 'gh' else f'https://gitlab.com/{tracker.path}'
 
 
-def create(tracker, title, body):
-    """File an issue and return (issue URI, URL)."""
+def create(tracker, title, body, parent=None):
+    """File an issue and return (issue URI, URL). parent is the number of a GitHub issue in the same tracker."""
     if tracker.scheme == 'gh':
+        under = ['--parent', str(parent)] if parent else []
         out = with_file(body, lambda path: run(
-            ['gh', 'issue', 'create', '-R', repo(tracker), '--title', title, '--body-file', path]))
+            ['gh', 'issue', 'create', '-R', repo(tracker), '--title', title, '--body-file', path, *under]))
     else:
         # glab 1.131: --description-file reads the body, --yes skips the confirmation prompt.
         out = with_file(body, lambda path: run(

@@ -57,6 +57,7 @@ No file in a repository can suggest a tracker, and only your approval in `tasks.
 
 Run `task checkpoint --repo .` to check the destination without filing an issue. Look for `tracker` and
 `visibility` in the JSON. If the command exits 3, `allow.path` gives the exact table name to use.
+The message names each choice and its visibility.
 `allow.tracker` and `allow.visibility` describe the first choice. When the repository is a second choice,
 `allow.origin` contains its own `tracker` and `visibility`. If `allow.tracker` is `null`, name a tracker yourself.
 
@@ -78,6 +79,25 @@ approvals. If their `tracker` values differ, it exits 2 and names both files.
 - To redirect new issues, change `tracker` everywhere the checkout appears.
 - To revoke a [mirror approval](#mirrors), remove the destination from every list that includes it.
 - To choose again on the next request, remove the checkout's table from both files.
+
+### Who can change an approval
+
+The approval files are in each agent's own directory because the agent's host guards writes there. How far that
+guard goes depends on the mode you run the agent in:
+
+| Agent       | Mode                      | An edit to `tasks.toml`                                |
+| ----------- | ------------------------- | ------------------------------------------------------ |
+| Claude Code | `default`, `acceptEdits`  | Asks you, even when an allow rule matches              |
+| Claude Code | `auto`                    | A classifier decides, and you may not be asked         |
+| Claude Code | `dontAsk`                 | Is denied                                              |
+| Claude Code | `bypassPermissions`       | Goes ahead without asking                              |
+| Codex       | `workspace-write` sandbox | Needs approval, as `~/.codex` is outside the workspace |
+| Codex       | Full access               | Goes ahead without asking                              |
+
+In Claude Code, the answer "allow Claude to edit files in its ~/.claude folder for this session" ends the
+questions for that session. See Claude Code's
+[protected paths](https://code.claude.com/docs/en/permission-modes#protected-paths). In the modes that do not
+ask, only the skill's instruction to wait for your approval stands in the way.
 
 ## Mirrors
 
@@ -160,7 +180,8 @@ Use `--repo .` inside the checkout or pass a path to the worktree. For `ISSUE`, 
 such as `gh://owner/private-tasks#12`. For `TRACKER`, omit the issue number.
 
 ```text
-task create --repo PATH --title TEXT --body-file FILE
+task create --repo PATH --title TEXT --body-file FILE [--parent ISSUE] [--closed]
+            [--private | --internal] [--yes]
 task mirror --repo PATH ISSUE --to TRACKER --body-file FILE [--title TEXT] [--yes]
 task sync --repo PATH [ISSUE]
 task checkpoint --repo PATH [--branch NAME ... | --all]
@@ -171,13 +192,39 @@ task scan FILE ...
 
 All commands with `--repo` require a saved tracker, including the read-only `task checkpoint`.
 
-| Exit | Result                   | What to do                                                           |
-| ---- | ------------------------ | -------------------------------------------------------------------- |
-| 0    | Success                  | Read the JSON on stdout.                                             |
-| 2    | Error on stderr          | Check the message. A copy may exist even if the link failed.         |
-| 3    | `allow.tracker`          | Set `tracker` under `allow.path` in `tasks.toml` and retry.          |
-| 3    | `allow.mirror`           | Add the approved destination to `approved_mirrors` and retry.        |
-| 3    | `approval` or `problems` | Review the draft or changes. Retry with `--yes` only if you approve. |
+`task create` takes these optional flags.
+
+| Flag             | Effect                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `--parent ISSUE` | Files the issue as a sub-issue of `ISSUE`, such as `gh://owner/private-tasks#12`.                |
+| `--closed`       | Closes the issue once it is filed. If the close fails, the CLI exits 2 and names the open issue. |
+| `--private`      | Files only in a tracker that the host reports as private.                                        |
+| `--internal`     | Files only in a tracker that the host reports as internal or private.                            |
+| `--yes`          | Answers yes to every approval that `task create` waits for. It cannot approve a tracker.         |
+
+The parent must be a GitHub issue in the tracker that receives the new issue. For any other parent, the CLI files the issue
+alone, warns on stderr and prints `"parent": null`. GitHub allows 100 sub-issues for each parent.
+
+### Set a minimum visibility
+
+`--private` and `--internal` each name the least restricted visibility that the issue may have. Use one or the
+other. An internal repository is open to every member of the enterprise on GitHub, and to every signed-in user
+except external users on a GitLab instance. GitLab.com has no internal projects.
+
+1. If the checkout's `tracker` meets the minimum, the CLI files there.
+2. Otherwise, if your `default_tracker` meets it, the CLI exits 3 with `approval` and names both trackers. Run
+   the command again with `--yes` to file in `default_tracker`. The JSON then holds `redirected_from`.
+3. If neither meets it, or the host reports no visibility, the CLI exits 2 and files nothing.
+
+The CLI checks only the visibility that the host reports. You manage who has access to a private repository.
+
+| Exit | Result                   | What to do                                                                                  |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| 0    | Success                  | Read the JSON on stdout.                                                                    |
+| 2    | Error on stderr          | Check the message. A copy may exist even if the link failed.                                |
+| 3    | `allow.tracker`          | Set `tracker` under `allow.path` in `tasks.toml` and retry.                                 |
+| 3    | `allow.mirror`           | Add the approved destination to `approved_mirrors` and retry.                               |
+| 3    | `approval` or `problems` | Review the draft, the other tracker or the changes. Retry with `--yes` only if you approve. |
 
 ## Checkpoint
 
