@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0 - 2026-12-25
+
+### Added
+
+The `decisions` skill answers what was decided about a topic, and why, from the records in `.decisions/`. The skill moved here from the decisions plugin, which is retired: if you installed `decisions@mihaibojin`, uninstall it.
+
+### Choices
+
+Dialogue writes each record in `.decisions/`, so the skill that reads a record ships with the code that writes it, and a change to the record format reaches both in one release. The decisions plugin held this one skill and no code. Docket was the other home considered. Its `decision` profile keeps a different record, a numbered document that a team approves and freezes in an archive repository, and docket does not write `.decisions/`.
+
 ## 0.24.0 - 2026-12-22
 
 ### Added
