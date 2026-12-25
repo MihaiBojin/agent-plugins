@@ -6,13 +6,19 @@ Newest release first. Each says what changed, and the choices behind it.
 
 ### Added
 
-`task create` takes three new flags. `--parent ISSUE` files the issue as a sub-issue of a GitHub issue in the checkout's tracker. `--closed` closes the issue after `task create` files it. `--private` files the issue only when the host reports the tracker as private or internal. With any other tracker, `--private` exits 2 and files nothing.
+`task create` takes five new flags. `--parent ISSUE` files the issue as a sub-issue of a GitHub issue in the same tracker. `--closed` closes the issue after `task create` files it. `--private` and `--internal` set the minimum visibility of the tracker: private, or internal and private. If the checkout's tracker is more open than that and `default_tracker` is not, the CLI exits 3 and asks before it files there. `--yes` answers yes to every approval that `task create` waits for.
+
+### Changed
+
+When a checkout has no approved tracker, the message names each choice with its visibility, and says when a choice is public.
 
 ### Choices
 
-A parent outside the checkout's tracker, or on GitLab, leaves the issue filed alone with a warning and `"parent": null`. The alternative, a refusal, loses the issue because its parent could not be linked. GitLab waits until `glab` is checked for a way to set a parent.
+A parent outside the tracker that receives the issue, or on GitLab, leaves the issue filed alone with a warning and `"parent": null`. The alternative, a refusal, loses the issue because its parent could not be linked. GitLab waits until `glab` is checked for a way to set a parent.
 
-`--private` exits 2 and not 3. Exit 3 means that an approval would let the same command through, and no approval makes a public tracker private.
+An internal tracker does not pass `--private`. A whole enterprise or GitLab instance can read it, so the user asks for it with `--internal`.
+
+`--yes` does not approve a tracker for a checkout with no entry. That entry is in `tasks.toml`, which `task` never writes: a write from the CLI would pass the guard that the agent's host puts on its own directory.
 
 When the close fails, the CLI exits 2 and prints the issue, so a caller does not file a second one.
 

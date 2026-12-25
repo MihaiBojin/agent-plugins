@@ -37,9 +37,11 @@ written:
 
 - If the checkout has no entry, offer `allow.tracker` first. If the CLI
   returns `allow.origin`, offer `allow.origin.tracker` as a separate choice
-  for this repository. Show each tracker's visibility. Say "unknown" for
-  `null` visibility. Let the user name another tracker. If `allow.tracker`
-  is `null`, ask the user to name one.
+  for this repository. State each tracker's visibility before you ask, and
+  for a public one say that anyone can read the issues filed there. Say
+  "unknown" for `null` visibility. Say which choice the message on stderr
+  reports as not meeting `--private` or `--internal`. Let the user name
+  another tracker. If `allow.tracker` is `null`, ask the user to name one.
 - `{"allow": {"path", "mirror", "visibility"}}`: the target of a mirror is
   not approved. Show it and its visibility.
 
@@ -60,6 +62,17 @@ Keep all the detail: file paths, causes, steps to reproduce.
 ```shell
 task create --repo PATH --title "TITLE" --body-file BODY.md
 ```
+
+When the user wants the issue kept private, add `--private`. When it may be
+open to the whole organization or GitLab instance but not to the public, add
+`--internal`.
+
+Exit 3 with `approval` in the JSON means that the checkout's tracker,
+`instead_of`, is too open, and that `tracker` meets the minimum. Tell the user
+that the issue would go to a different repository, name both with their
+visibility, and ask. Run the same command again with `--yes` only after the
+user agrees. Exit 2 means that no configured tracker meets the minimum: report
+it, and never drop the flag to get the issue filed.
 
 ## Mirror an issue
 

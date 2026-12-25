@@ -156,11 +156,6 @@ class CreateTest(CliCase):
         self.assertIn('different trackers', err)
         self.assertNotIn('Traceback', err)
 
-    def test_internal_flag_is_gone(self):
-        self.allow('gh://me/notes')
-        self.assertEqual(self.create('--internal')[0], 2)
-        self.assertEqual(self.calls('issue', 'create'), [])
-
     def created_with(self):
         return [call['args'] for call in self.hosts.calls() if call['args'][:2] == ['issue', 'create']]
 
@@ -198,16 +193,78 @@ class CreateTest(CliCase):
         self.assertEqual((code, out['parent']), (0, None), err)
         self.assertNotIn('--parent', self.created_with()[0])
 
-    def test_private_files_in_a_private_tracker(self):
-        self.allow('gh://me/notes')
-        self.assertEqual(self.create('--private')[0], 0)
+    def test_minimum_visibility_accepts_the_trackers_that_meet_it(self):
+        self.reply(**{'gh repo view me/team': {'stdout': 'INTERNAL\n'},
+                      'gh issue create me/team': created('https://github.com/me/team/issues/9')})
+        for flag, tracker in (('--private', 'me/notes'), ('--internal', 'me/notes'), ('--internal', 'me/team')):
+            self.allow(f'gh://{tracker}')
+            code, out, err = self.create(flag)
+            self.assertEqual(code, 0, err)
+            self.assertNotIn('redirected_from', out)
+            self.assertEqual(self.calls('issue', 'create')[-1][0], tracker)
 
-    def test_private_refuses_a_public_tracker_and_one_the_host_does_not_report(self):
-        for tracker in ('gh://o/r', 'gh://x/unknown'):
-            self.allow(tracker)
-            code, out, err = self.create('--private')
-            self.assertEqual((code, out), (2, None), tracker)
-            self.assertIn('--private', err)
+    def test_minimum_visibility_refuses_the_trackers_below_it(self):
+        self.reply(**{'gh repo view me/team': {'stdout': 'INTERNAL\n'}})
+        for flag, tracker in (('--private', 'me/team'), ('--private', 'o/r'), ('--internal', 'o/r'),
+                              ('--private', 'x/unknown'), ('--internal', 'x/unknown')):
+            self.allow(f'gh://{tracker}')
+            code, out, err = self.create(flag, '--yes')
+            self.assertEqual((code, out), (2, None), (flag, tracker))
+            self.assertIn(flag, err)
+            self.assertIn(f'gh://{tracker}', err)
+        self.assertEqual(self.created_with(), [])
+
+    def test_private_and_internal_exclude_each_other(self):
+        self.allow('gh://me/notes')
+        self.assertEqual(self.create('--private', '--internal')[0], 2)
+        self.assertEqual(self.created_with(), [])
+
+    def with_default(self, default, tracker):
+        self.allow(tracker)
+        entry = (self.home / '.claude' / 'tasks.toml').read_text(encoding='utf-8')
+        self.defaults(f'default_tracker = "{default}"\n' + entry)
+
+    def test_a_default_tracker_that_meets_the_minimum_waits_for_approval(self):
+        self.with_default('gh://me/notes', 'gh://o/r')
+        code, out, err = self.create('--private')
+        self.assertEqual(code, 3, err)
+        self.assertEqual(out, {'approval': {
+            'tracker': 'gh://me/notes', 'visibility': 'private', 'title': 'Fix login',
+            'instead_of': {'tracker': 'gh://o/r', 'visibility': 'public'}}})
+        self.assertIn('gh://o/r is PUBLIC', err)
+        self.assertEqual(self.created_with(), [])
+
+    def test_yes_files_in_the_default_tracker_without_the_parent_of_the_first(self):
+        self.with_default('gh://me/notes', 'gh://o/r')
+        code, out, err = self.create('--private', '--yes', '--closed', '--parent', 'gh://o/r#7')
+        self.assertEqual((code, out), (0, {'issue': 'gh://me/notes#12', 'url': NOTES_URL,
+                                           'redirected_from': 'gh://o/r', 'parent': None}), err)
+        self.assertNotIn('--parent', self.created_with()[0])
+        self.assertEqual(self.calls('issue', 'close'), [('me/notes', 12, None)])
+
+    def test_neither_tracker_meets_the_minimum(self):
+        self.with_default('gh://o/site', 'gh://o/r')
+        code, out, err = self.create('--private', '--yes')
+        self.assertEqual((code, out), (2, None))
+        self.assertIn('gh://o/r is PUBLIC', err)
+        self.assertIn('gh://o/site is PUBLIC', err)
+        self.assertEqual(self.created_with(), [])
+
+    def test_yes_alone_changes_no_tracker(self):
+        self.with_default('gh://me/notes', 'gh://o/r')
+        self.assertEqual(self.create('--yes')[1], {'issue': 'gh://o/r#40', 'url': PUBLIC_URL})
+
+    def test_missing_approval_names_each_choice_with_its_visibility(self):
+        subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@github.com:o/r.git'], check=True)
+        self.defaults('default_tracker = "gh://me/notes"\n')
+        code, _, err = self.create('--yes')
+        self.assertEqual(code, 3)
+        self.assertIn('gh://me/notes is private', err)
+        self.assertIn('gh://o/r is PUBLIC', err)
+        self.assertNotIn('--private', err)
+        err = self.create('--private')[2]
+        self.assertIn('gh://o/r is PUBLIC: anyone can read an issue filed there, and it does not meet --private', err)
+        self.assertNotIn('gh://me/notes is private, and it does not', err)
         self.assertEqual(self.created_with(), [])
 
     def test_missing_repo_exits_2(self):

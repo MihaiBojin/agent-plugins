@@ -18,6 +18,7 @@ import userfile
 SIGNATURE = 'by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks)'
 WORDS = ('care', 'patience', 'caffeine', 'mild stubbornness')
 CLOSED_TO_OUTSIDERS = ('private', 'internal')
+MINIMUM = {'private': ('private',), 'internal': ('private', 'internal')}
 
 
 class Stop(Exception):
@@ -60,7 +61,15 @@ def proposal(tracker):
     return {'tracker': tracker and str(tracker), 'visibility': tracker and visibility(tracker)}
 
 
-def entry(repo):
+def stated(tracker, minimum=None):
+    """The tracker and its visibility in words, for a message that asks the user or explains a refusal."""
+    seen = visibility(tracker)
+    words = {'public': 'PUBLIC: anyone can read an issue filed there', None: 'of unknown visibility'}.get(seen, seen)
+    short = f', and it does not meet --{minimum}' if minimum and seen not in MINIMUM[minimum] else ''
+    return f'{tracker} is {words}{short}'
+
+
+def entry(repo, minimum=None):
     """Offer tracker choices only when the checkout has no approval."""
     key = allowlist.key(repo)
     files = allowlist.files(Path.home())
@@ -73,25 +82,44 @@ def entry(repo):
     choices = {'path': key, **proposal(first)}
     if origin and origin != first:
         choices['origin'] = proposal(origin)
-    raise Stop(3, f'no tracker is approved for {key}; add an entry to tasks.toml once the user approves one',
+    offers = [stated(tracker, minimum) for tracker in dict.fromkeys((first, origin)) if tracker]
+    raise Stop(3, '. '.join([f'no tracker is approved for {key}', *offers,
+                             'Add an entry to tasks.toml once the user approves one']),
                {'allow': choices})
 
 
+def destination(args, approved):
+    """The tracker that meets the minimum visibility: the approved one, or default_tracker once the user agrees."""
+    minimum = args.minimum
+    if not minimum or visibility(approved) in MINIMUM[minimum]:
+        return approved
+    default = userfile.read(allowlist.files(Path.home())).get('default_tracker')
+    fallback = trackers.parse(default) if default is not None else approved
+    if visibility(fallback) not in MINIMUM[minimum]:
+        raise Stop(2, '. '.join(['nothing is filed',
+                                 *(stated(tracker, minimum) for tracker in dict.fromkeys((approved, fallback)))]))
+    if not args.yes:
+        raise Stop(3, f'{stated(approved, minimum)}. {stated(fallback)}, and is your default_tracker. '
+                      'Run again with --yes once the user agrees to file there instead',
+                   {'approval': {**proposal(fallback), 'title': args.title, 'instead_of': proposal(approved)}})
+    return fallback
+
+
 def create(args, allowed):
-    if args.private and visibility(allowed.tracker) not in CLOSED_TO_OUTSIDERS:
-        raise Stop(2, f'--private files nothing: {allowed.tracker} is '
-                      f'{visibility(allowed.tracker) or "of unknown visibility"}')
+    target = destination(args, allowed.tracker)
     parent = None
     if args.parent:
         tracker, number = trackers.parse_issue(args.parent)
-        # shortcut: a sub-issue on GitHub in the approved tracker only; add GitLab once glab can set a parent
-        if tracker == allowed.tracker and tracker.scheme == 'gh':
+        # shortcut: a sub-issue on GitHub in the issue's own tracker only; add GitLab once glab can set a parent
+        if tracker == target and tracker.scheme == 'gh':
             parent = number
         else:
-            print(f'task: warning: filed without a parent: {args.parent} is not a GitHub issue in {allowed.tracker}',
+            print(f'task: warning: filed without a parent: {args.parent} is not a GitHub issue in {target}',
                   file=sys.stderr)
-    issue, url = hosts.create(allowed.tracker, args.title, body(args.body_file), parent)
+    issue, url = hosts.create(target, args.title, body(args.body_file), parent)
     out = {'issue': issue, 'url': url}
+    if target != allowed.tracker:
+        out['redirected_from'] = str(allowed.tracker)
     if args.parent:
         out['parent'] = args.parent if parent else None
     if args.closed:
@@ -304,7 +332,12 @@ def parser():
     new.add_argument('--body-file', required=True)
     new.add_argument('--parent', metavar='ISSUE', help='file it as a sub-issue of this issue in the approved tracker')
     new.add_argument('--closed', action='store_true', help='close the issue once it is filed')
-    new.add_argument('--private', action='store_true', help='file only in a tracker the host reports as private')
+    least = new.add_mutually_exclusive_group()
+    least.add_argument('--private', action='store_const', const='private', dest='minimum',
+                       help='file only in a tracker the host reports as private')
+    least.add_argument('--internal', action='store_const', const='internal', dest='minimum',
+                       help='file only in a tracker the host reports as internal or private')
+    new.add_argument('--yes', action='store_true', help='answer yes to every approval this command waits for')
     copy = commands.add_parser('mirror', parents=[repo], help='file a linked copy of an issue in another tracker')
     copy.add_argument('issue', help='the original, such as gh://owner/repo#123')
     copy.add_argument('--to', required=True, help='the tracker for the copy, such as gh://owner/repo')
@@ -339,7 +372,7 @@ def run(args):
         import checkpoint
 
         checkpoint.check_environment(repo)  # Approval lookup must use --repo too.
-    key, allowed = entry(repo)
+    key, allowed = entry(repo, getattr(args, 'minimum', None))
     if args.command == 'checkpoint':
         out = checkpoint.collect(repo, extra_branches=args.branch, include_all=args.include_all)
         seen = visibility(allowed.tracker)
