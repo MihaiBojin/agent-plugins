@@ -155,8 +155,9 @@ runs the runbook case with and without the plugin and reports the difference.
 Use `make e2e CODEX_MODEL=` for all four skill checks in Claude Code, including
 the README cases that run commands in a scratch project.
 
-A run spends money: one pass over the five cases, with Claude Fable 5.2 as
-writer and judge, cost $12.93 at list price, of which $10.51 was the judge.
+A run spends money: one pass over five cases, without `edit-draft`, with
+Claude Fable 5.2 as writer and judge, cost $12.93 at list price, of which
+$10.51 was the judge.
 CI does not run it. `--max-cost-usd` sets a ceiling, and `--judge-model`
 picks a cheaper judge.
 

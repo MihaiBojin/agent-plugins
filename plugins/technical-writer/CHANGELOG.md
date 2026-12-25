@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.3 - 2026-12-25
+
+### Fixed
+
+An edit keeps direct quotations and numeric ranges such as 20–25 °C as they are, dashes included. `self_edit` compares the edited text with the text before the humanizer pass and restores each quotation, number, unit and rank that changed. It also checks that a plan, an attempt, a correlation and a conclusion keep their strength.
+
+### Changed
+
+The vendored humanizer is version 5.0.2. It has the same 26 patterns in 3,546 words, down from 5,226.
+
+### Choices
+
+The new `edit-draft` eval edits an existing draft, where every other writing case starts from notes. With Claude Sonnet as writer and judge, both numeric ranges survived in 30 of 30 edits, up from 11 of 18. Quotations and claims survived in every edit of both versions. Three of the 30 edits kept a stock phrase from the draft, against none of 18 before, which is too few to call a difference. A sentence that told the writer to act on one sighting did not lower that count, so it is not in the skill.
+
+Humanizer 5 keeps a bold label that helps the reader compare items, where version 4 said to remove the bold. With version 5 alone, 29 of 58 design docs had bold labels on list items, against 15 of 60 before. `human_voice` now says to remove them, and 5 of 24 design docs had them. Over seven tasks and five models, the neutral checks and the skill's rules passed as often with humanizer 5 as with 4: 572 and 576 of 630, and 1,648 of 2,315 and 1,674 of 2,318.
+
+Humanizer 5 accepts a deliberate dash and lets the editor add a fact that the sources do not mention. `human_voice` and `epistemic` still forbid both and outrank it.
+
 ## 0.7.2 - 2026-12-15
 
 ### Changed
