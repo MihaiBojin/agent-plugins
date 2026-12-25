@@ -19,7 +19,11 @@ class DialogueTest(unittest.TestCase):
         self.root = Path(self.tmp.name) / 'state'
         self.work = Path(self.tmp.name) / 'work'
         self.work.mkdir()
-        self.env = dict(os.environ, DIALOGUE_STATE_DIR=str(self.root), PYTHONDONTWRITEBYTECODE='1')
+        self.home = Path(self.tmp.name) / 'home'
+        self.home.mkdir()
+        # The machine's own ~/.dialogue.toml must not reach a test.
+        self.env = dict(os.environ, DIALOGUE_STATE_DIR=str(self.root), PYTHONDONTWRITEBYTECODE='1',
+                        HOME=str(self.home))
         self.configure(enabled=True)
 
     def configure(self, directory=None, text=None, **keys):
@@ -85,6 +89,26 @@ class DialogueTest(unittest.TestCase):
                 self.assertIn('Dialogue is off until the file is fixed', context)
                 self.assertNotIn('Thread protocol', context)
 
+    def test_the_user_file_supplies_the_keys_the_nearest_file_leaves_out(self):
+        user = self.configure(self.home, enabled=True, comms='plain', style='ste', guidelines={'bluf': True})
+        self.configure(comms='efficient', guidelines={'tables': True})
+        text = self.run_cli('render').stdout
+        self.assertIn(f'by {self.work.resolve() / ".dialogue.toml"}', text)
+        self.assertIn(f'{user.resolve()} supplies the keys', text)
+        self.assertIn('Communication profile: efficient', text)
+        for line in ('- BLUF:', '- Tables for comparisons:', 'ste-inspired'):
+            self.assertIn(line, text)
+
+    def test_the_user_file_applies_alone_and_a_bad_one_turns_dialogue_off(self):
+        (self.work / '.dialogue.toml').unlink()
+        user = self.configure(self.home, enabled=True)
+        self.assertIn(f'by {user.resolve()}', self.run_cli('render').stdout)
+        self.configure(enabled=True)
+        self.configure(self.home, text='colour = "red"\n')
+        context = self.hook_context({'session_id': 'a', 'source': 'startup', 'cwd': str(self.work)})
+        self.assertIn(f'cannot read {user.resolve()}: unknown key: colour', context)
+        self.assertNotIn('Thread protocol', context)
+
     def test_help_lists_every_key_and_value_and_writes_nothing(self):
         text = self.run_cli('help').stdout
         for expected in ('| enabled | false |', '| comms | "pyramid" | pyramid, direct, plain, efficient |',
@@ -112,10 +136,7 @@ class DialogueTest(unittest.TestCase):
         self.assertEqual(shapes(' '.join(marker for marker, _ in helped)), shapes(' '.join(documented)))
 
     def test_preflight_creates_the_home_file_once_and_warns_when_it_is_off(self):
-        home = Path(self.tmp.name) / 'home'
-        home.mkdir()
-        self.env['HOME'] = str(home)
-        path = home / '.dialogue.toml'
+        path = self.home / '.dialogue.toml'
         self.assertIn('Created', self.run_cli('preflight').stdout)
         self.assertIn('enabled = true', path.read_text())
         self.assertIn('Nothing changed', self.run_cli('preflight').stdout)
