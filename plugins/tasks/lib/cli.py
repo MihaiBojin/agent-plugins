@@ -78,8 +78,28 @@ def entry(repo):
 
 
 def create(args, allowed):
-    issue, url = hosts.create(allowed.tracker, args.title, body(args.body_file))
-    return {'issue': issue, 'url': url}
+    if args.private and visibility(allowed.tracker) not in CLOSED_TO_OUTSIDERS:
+        raise Stop(2, f'--private files nothing: {allowed.tracker} is '
+                      f'{visibility(allowed.tracker) or "of unknown visibility"}')
+    parent = None
+    if args.parent:
+        tracker, number = trackers.parse_issue(args.parent)
+        # shortcut: a sub-issue on GitHub in the approved tracker only; add GitLab once glab can set a parent
+        if tracker == allowed.tracker and tracker.scheme == 'gh':
+            parent = number
+        else:
+            print(f'task: warning: filed without a parent: {args.parent} is not a GitHub issue in {allowed.tracker}',
+                  file=sys.stderr)
+    issue, url = hosts.create(allowed.tracker, args.title, body(args.body_file), parent)
+    out = {'issue': issue, 'url': url}
+    if args.parent:
+        out['parent'] = args.parent if parent else None
+    if args.closed:
+        try:
+            hosts.close(*trackers.parse_issue(issue))
+        except hosts.HostError as error:
+            raise Stop(2, f'{error}; {issue} is filed and still open', out) from error
+    return out
 
 
 def mirror(args, key, allowed):
@@ -282,6 +302,9 @@ def parser():
     new = commands.add_parser('create', parents=[repo], help='file an issue')
     new.add_argument('--title', required=True)
     new.add_argument('--body-file', required=True)
+    new.add_argument('--parent', metavar='ISSUE', help='file it as a sub-issue of this issue in the approved tracker')
+    new.add_argument('--closed', action='store_true', help='close the issue once it is filed')
+    new.add_argument('--private', action='store_true', help='file only in a tracker the host reports as private')
     copy = commands.add_parser('mirror', parents=[repo], help='file a linked copy of an issue in another tracker')
     copy.add_argument('issue', help='the original, such as gh://owner/repo#123')
     copy.add_argument('--to', required=True, help='the tracker for the copy, such as gh://owner/repo')

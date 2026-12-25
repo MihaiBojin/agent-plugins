@@ -160,7 +160,7 @@ Use `--repo .` inside the checkout or pass a path to the worktree. For `ISSUE`, 
 such as `gh://owner/private-tasks#12`. For `TRACKER`, omit the issue number.
 
 ```text
-task create --repo PATH --title TEXT --body-file FILE
+task create --repo PATH --title TEXT --body-file FILE [--parent ISSUE] [--closed] [--private]
 task mirror --repo PATH ISSUE --to TRACKER --body-file FILE [--title TEXT] [--yes]
 task sync --repo PATH [ISSUE]
 task checkpoint --repo PATH [--branch NAME ... | --all]
@@ -170,6 +170,17 @@ task scan FILE ...
 ```
 
 All commands with `--repo` require a saved tracker, including the read-only `task checkpoint`.
+
+`task create` takes three optional flags.
+
+| Flag             | Effect                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `--parent ISSUE` | Files the issue as a sub-issue of `ISSUE`, such as `gh://owner/private-tasks#12`.                |
+| `--closed`       | Closes the issue once it is filed. If the close fails, the CLI exits 2 and names the open issue. |
+| `--private`      | Files only when the host reports the tracker as private or internal. Otherwise the CLI exits 2.  |
+
+The parent must be a GitHub issue in the checkout's `tracker`. For any other parent, the CLI files the issue
+alone, warns on stderr and prints `"parent": null`. GitHub allows 100 sub-issues for each parent.
 
 | Exit | Result                   | What to do                                                           |
 | ---- | ------------------------ | -------------------------------------------------------------------- |

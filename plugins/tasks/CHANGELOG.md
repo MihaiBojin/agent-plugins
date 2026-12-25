@@ -2,6 +2,20 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.6.0 - 2026-12-25
+
+### Added
+
+`task create` takes three new flags. `--parent ISSUE` files the issue as a sub-issue of a GitHub issue in the checkout's tracker. `--closed` closes the issue after `task create` files it. `--private` files the issue only when the host reports the tracker as private or internal. With any other tracker, `--private` exits 2 and files nothing.
+
+### Choices
+
+A parent outside the checkout's tracker, or on GitLab, leaves the issue filed alone with a warning and `"parent": null`. The alternative, a refusal, loses the issue because its parent could not be linked. GitLab waits until `glab` is checked for a way to set a parent.
+
+`--private` exits 2 and not 3. Exit 3 means that an approval would let the same command through, and no approval makes a public tracker private.
+
+When the close fails, the CLI exits 2 and prints the issue, so a caller does not file a second one.
+
 ## 0.5.1 - 2026-12-22
 
 When a checkout has no approved tracker, `task` offers both `default_tracker` and the repository at `origin` if they differ. Choose either tracker or name another.

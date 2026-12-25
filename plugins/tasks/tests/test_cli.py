@@ -161,6 +161,55 @@ class CreateTest(CliCase):
         self.assertEqual(self.create('--internal')[0], 2)
         self.assertEqual(self.calls('issue', 'create'), [])
 
+    def created_with(self):
+        return [call['args'] for call in self.hosts.calls() if call['args'][:2] == ['issue', 'create']]
+
+    def test_closed_closes_the_issue_it_filed(self):
+        self.allow('gh://me/notes')
+        code, out, err = self.create('--closed')
+        self.assertEqual((code, out), (0, {'issue': 'gh://me/notes#12', 'url': NOTES_URL}), err)
+        self.assertEqual(self.calls('issue', 'close'), [('me/notes', 12, None)])
+
+    def test_failed_close_exits_2_and_names_the_open_issue(self):
+        self.allow('gh://me/notes')
+        self.reply(**{'gh issue close': {'code': 1, 'stderr': 'boom'}})
+        code, out, err = self.create('--closed')
+        self.assertEqual((code, out), (2, {'issue': 'gh://me/notes#12', 'url': NOTES_URL}))
+        self.assertIn('open', err)
+
+    def test_parent_in_the_tracker_files_a_sub_issue(self):
+        self.allow('gh://me/notes')
+        code, out, err = self.create('--parent', 'gh://me/notes#7')
+        self.assertEqual((code, out['parent']), (0, 'gh://me/notes#7'), err)
+        args = self.created_with()[0]
+        self.assertEqual(args[args.index('--parent') + 1], '7')
+
+    def test_parent_in_another_tracker_files_the_issue_alone(self):
+        self.allow('gh://me/notes')
+        code, out, err = self.create('--parent', 'gh://o/r#7')
+        self.assertEqual((code, out['parent']), (0, None), err)
+        self.assertNotIn('--parent', self.created_with()[0])
+        self.assertIn('gh://o/r#7', err)
+
+    def test_parent_on_gitlab_files_the_issue_alone(self):
+        self.allow('glab://g/p')
+        self.reply(**{'glab issue create g/p': created('https://gitlab.com/g/p/-/issues/3')})
+        code, out, err = self.create('--parent', 'glab://g/p#7')
+        self.assertEqual((code, out['parent']), (0, None), err)
+        self.assertNotIn('--parent', self.created_with()[0])
+
+    def test_private_files_in_a_private_tracker(self):
+        self.allow('gh://me/notes')
+        self.assertEqual(self.create('--private')[0], 0)
+
+    def test_private_refuses_a_public_tracker_and_one_the_host_does_not_report(self):
+        for tracker in ('gh://o/r', 'gh://x/unknown'):
+            self.allow(tracker)
+            code, out, err = self.create('--private')
+            self.assertEqual((code, out), (2, None), tracker)
+            self.assertIn('--private', err)
+        self.assertEqual(self.created_with(), [])
+
     def test_missing_repo_exits_2(self):
         code, _, err = self.task('create', '--repo', str(self.tmp / 'nope'), '--title', 't',
                                  '--body-file', str(self.body))
