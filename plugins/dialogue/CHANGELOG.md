@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.27.0 - 2026-12-25
+
+### Added
+
+`decisions_to = "tracker"` records each chosen thread as a closed issue in the private tracker that the tasks plugin approves for the checkout, in place of a file in `.decisions/`. `thread parent ISSUE` records the issue the session works on, and each decision is then filed as a sub-issue of it. The setting needs tasks 0.6.0 or later. The `decisions` skill reads those issues as well as `.decisions/`.
+
+### Choices
+
+A decision is a closed issue, so the tracker's open list holds only work. Its parent is the issue the session works on, because one parent for a whole repository fills up at GitHub's limit of 100 sub-issues. One cost: GitHub counts a closed sub-issue as progress on its parent.
+
+No key names the tracker. It is the one that `tasks.toml` already approves for the checkout, so a repository file cannot send a decision anywhere. `task create --private` refuses a public tracker, because a decision's body can hold detail that was never meant to be published.
+
+A filing that fails prints `Not recorded:` and leaves the choice in place. The thread's outcome stays in the session's state either way.
+
+A second choice after a reopen files a second issue with a `Replaces:` line, because `task` has no command that edits an issue.
+
 ## 0.26.0 - 2026-12-25
 
 ### Changed
