@@ -1,0 +1,3 @@
+interface:
+  display_name: "dialogue decisions"
+  short_description: "What was decided about a topic and why, from .decisions/"

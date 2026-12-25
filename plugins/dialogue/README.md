@@ -159,6 +159,8 @@ SQLite needs a migration.
 
 Outside a git repository, `thread choose` writes nothing and says so.
 
+The `decisions` skill answers what was decided about a topic, and why, from the records in `.decisions/`. It also reads the topic files that the decisions plugin wrote before its 0.4.0, and it writes nothing. The skill came from the decisions plugin, which is retired: if you installed `decisions@mihaibojin`, uninstall it.
+
 ## Sessions and state
 
 The threads belong to one client session. A fork starts with no threads under its own ID, and its parent's threads stay as they were.

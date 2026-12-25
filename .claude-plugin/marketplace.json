@@ -30,31 +30,10 @@
       ]
     },
     {
-      "name": "decisions",
-      "source": "./plugins/decisions",
-      "description": "Answers what was decided and why from the .decisions log, which the dialogue plugin writes",
-      "version": "0.5.1",
-      "author": {
-        "name": "Mihai Bojin",
-        "url": "https://github.com/MihaiBojin"
-      },
-      "homepage": "https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/decisions#readme",
-      "repository": "https://github.com/MihaiBojin/agent-plugins",
-      "license": "Apache-2.0",
-      "keywords": [
-        "decisions",
-        "decision-log",
-        "rationale",
-        "adr",
-        "provenance",
-        "agent-rules"
-      ]
-    },
-    {
       "name": "dialogue",
       "source": "./plugins/dialogue",
       "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
-      "version": "0.24.0",
+      "version": "0.25.0",
       "author": {
         "name": "Mihai Bojin"
       },
