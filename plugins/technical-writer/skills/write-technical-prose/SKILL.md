@@ -319,18 +319,22 @@ Before you hand a document over, edit it as its reader would read it:
 2. Trace every name, number, date, identifier, command and URL to the source.
    Mark the ones you cannot trace as `[Missing: what is needed]`, or cut them.
 3. Read the [humanizer](../write-project-readme/references/humanizer.md) and
-   edit the draft as its embedded mode says, under `human_voice`. Then search
-   the draft again for the five tells that `human_voice` names.
-4. Read the first sentence alone. If it could open any document, replace it.
-5. Delete the last paragraph and read the document again. If nothing was lost,
+   edit the draft against its patterns, under `human_voice`. Then search the
+   draft again for the five tells that `human_voice` names.
+4. Compare the result with the text before step 3. Restore each quotation,
+   number, unit and rank that changed. A plan stays a plan, an attempt stays
+   an attempt, a correlation stays a correlation, and a conclusion keeps its
+   strength.
+5. Read the first sentence alone. If it could open any document, replace it.
+6. Delete the last paragraph and read the document again. If nothing was lost,
    leave the paragraph out.
-6. Read it aloud. Awkward phrasing and long sentences are audible before they
+7. Read it aloud. Awkward phrasing and long sentences are audible before they
    are visible.
-7. For a published page, also read it zoomed in, with the keyboard only, and
+8. For a published page, also read it zoomed in, with the keyboard only, and
    with a screen reader.
 
 Sources: TW2 Self-editing; Tech Writing for Accessibility, Edit for
-accessibility; blader/humanizer 4.0.0; practice.
+accessibility; blader/humanizer 5.0.2; practice.
 
 ### `human_voice`
 
@@ -345,10 +349,13 @@ an edit:
   an example that names what the example showed.
 - An em dash or an en dash in prose. Use a comma, a colon, a semicolon, a full
   stop or parentheses, and a colon after the time in a timeline line. A dash
-  in code, a command, a path or a URL stays.
+  stays in code, a command, a path, a URL, a direct quotation or a numeric
+  range such as 20–25 °C.
 - A list of three where the meaning has two or four items, including three
   parallel examples.
-- A bold label at the start of every list item, and bold as decoration.
+- A bold label at the start of every list item, and bold as decoration. Remove
+  the bold, even from a label that helps the reader compare the items, and
+  start the item with its point.
 
 Do not use the words that models overuse: additionally, align with, crucial,
 delve, enhance, garner, intricate, meticulous, pivotal, showcase, testament,
@@ -365,7 +372,7 @@ The [humanizer](../write-project-readme/references/humanizer.md) describes 26
 patterns, these five among them. Where it and a rule in this skill disagree,
 the rule in this skill wins.
 
-Sources: blader/humanizer 4.0.0, from Wikipedia's "Signs of AI writing".
+Sources: blader/humanizer 5.0.2, from Wikipedia's "Signs of AI writing".
 
 ### `no_visual_only`
 

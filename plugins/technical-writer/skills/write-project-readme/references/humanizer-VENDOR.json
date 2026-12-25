@@ -4,8 +4,8 @@
   "file": "SKILL.md",
   "license": "MIT",
   "copyright": "Copyright (c) 2025 Siqi Chen",
-  "version": "4.0.0",
-  "commit": "b48c832f0f809c1b5658edbb838c2521b72f2413",
-  "retrieved": "2026-12-05",
-  "sha256": "804a119e924ac30295b298213e0b71b3e38b2667b8ef4fb7b69e9246369b9045"
+  "version": "5.0.2",
+  "commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+  "retrieved": "2026-12-24",
+  "sha256": "c9eeeb780531b412312b4649be974920306daa8676568e1be7ba7fddf33cb5d5"
 }

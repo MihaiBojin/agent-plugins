@@ -9,7 +9,8 @@ WORD = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 PASSIVE = re.compile(r"\b(?:is|are|was|were|be|been|being)\s+(?:\w+ly\s+)?\w+ed\b", re.IGNORECASE)
 # The humanizer's tells that a pattern can find. One-line closers, forced triads and inflation need the judge.
 TELLS = {
-    'dashes': re.compile(r'[—–]| -- '),
+    # An en dash between two digits is a numeric range, such as 20–25 °C, which the rule allows.
+    'dashes': re.compile(r'—|(?<!\d)–|–(?!\d)| -- '),
     'contrasts': re.compile(r"\bnot (?:just|only|merely)\b|\bit'?s not\b[^.\n]{0,60}[,;] it'?s\b"
                             r"|\bthis (?:does not|doesn't) mean\b|, no \w+ing\b", re.IGNORECASE),
     'ai_words': re.compile(r'\b(?:additionally|align(?:s|ed)? with|crucial|delve[sd]?|enhanc\w*|garner\w*|'

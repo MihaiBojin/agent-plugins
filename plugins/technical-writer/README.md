@@ -119,7 +119,7 @@ CC BY 4.0. ASD-STE100 may not be reproduced, so the skill cites its rule
 numbers and paraphrases them. [NOTICE](NOTICE) has the full attribution.
 
 Every skill checks its prose against the patterns from
-[blader/humanizer](https://github.com/blader/humanizer) 4.0.0, MIT, © 2025
+[blader/humanizer](https://github.com/blader/humanizer) 5.0.2, MIT, © 2025
 Siqi Chen. See the [license](skills/write-project-readme/references/humanizer-LICENSE)
 and [source revision](skills/write-project-readme/references/humanizer-VENDOR.json).
 The patterns draw on Wikipedia's

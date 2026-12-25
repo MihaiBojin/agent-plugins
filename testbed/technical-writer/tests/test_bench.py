@@ -146,6 +146,12 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(values['timeline_dashes'], 1)
         self.assertEqual(measure.tells_per_1000(values), 1000 * 4 / values['words'])
 
+    def test_an_en_dash_counts_unless_it_joins_a_numeric_range(self):
+        for text, expected in [('Keep it at 20–25 °C.', 0), ('The rollout – delayed – starts.', 2), ('Since 2020 – yes.', 1),
+                               ('Monday–Friday', 1), ('It broke — twice.', 1)]:
+            with self.subTest(text=text):
+                self.assertEqual(measure.measure(text)['dashes'], expected)
+
 
 class GradeTest(unittest.TestCase):
     def test_parse_keeps_pass_and_fail_and_drops_the_rest(self):
