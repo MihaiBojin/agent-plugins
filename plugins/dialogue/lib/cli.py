@@ -49,6 +49,12 @@ def render_threads(data, settings):
         return ('Thread tracking is off. Do not apply thread numbering, focus, compact display, or thread markers. '
                 'Existing records are retained.')
     lines = [(ROOT / 'policy' / 'threads.md').read_text(encoding='utf-8')]
+    if settings['decisions'] and settings['decisions_to'] == 'tracker':
+        lines.append('Decisions go to the tracker, not to `.decisions/`: `thread choose` files the thread as a closed '
+                     'issue in the private tracker that the tasks plugin approves for this checkout. When this '
+                     'session works on an issue, such as one the user names, one that `/tasks:pickup` resumed or '
+                     'one filed for this work, record it once with `thread parent ISSUE`, as in '
+                     '`thread parent gh://owner/repo#12`. Each decision is then filed under it.')
     if settings['focus']:
         lines.append('Focus is on: finish the active issue before presenting unrelated ones. Save deferred issues now. '
                      'A blocker of the active issue belongs in the current reply. Honor an explicit request to switch.')
@@ -87,33 +93,63 @@ def render(store, cwd=None, part=None):
 def record(store, data, args):
     """Write the chosen thread to the decision log when .decisions is on, and say what happened."""
     try:
-        if not config.load()[0]['decisions']:
-            return ''
+        settings = config.load()[0]
     except ValueError as error:
         return f'Not recorded: {error}'
+    if not settings['decisions']:
+        return ''
+    if settings['decisions_to'] == 'tracker':
+        return record_issue(store, data, args.id, args.letter)
     directory = decision_log.directory()
     if not directory:
         return 'Not recorded: decisions is on, but this directory is not in a git repository.'
     return f'Recorded: {decision_log.write(directory, store.session, args.id, data["threads"][args.id], args.letter)}'
 
 
-def file_task(title, text):
-    """File one issue through the tasks plugin's CLI, in the tracker approved for this checkout. Returns its URI."""
+def record_issue(store, data, identifier, letter):
+    """File the chosen thread as a closed issue in a private tracker, under the issue the session works on."""
+    item, parent = data['threads'][identifier], data.get('task')
+    # A second choice after a reopen files a second issue that names the first: task edits no issue.
+    parts = [decision_log.answer(item, letter).rstrip('\n'),
+             *(f'{label}: {item[key]}' for label, key in (('Replaces', 'decision'), ('Issue', 'issue')) if item.get(key)),
+             f'From dialogue session {store.session}, thread {identifier}.']
+    try:
+        filed = file_task('decision: ' + item['title'], '\n\n'.join(parts) + '\n',
+                          '--closed', '--private', *(['--parent', parent] if parent else []))
+    except ValueError as error:
+        return f'Not recorded: {error}'
+    store.change(lambda saved: saved['threads'][identifier].update(decision=filed['issue']))
+    alone = f', filed alone because {parent} is not in that tracker' if parent and not filed.get('parent') else ''
+    return f'Recorded: {filed["issue"]}{alone}'
+
+
+def file_task(title, text, *flags):
+    """File one issue through the tasks plugin's CLI, in the tracker approved for this checkout. Returns what
+    task printed, which holds the issue's URI."""
     task = shutil.which('task')
     if not task:
         raise ValueError('task is not on PATH; install the tasks plugin: claude plugin install tasks@mihaibojin')
     with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='', suffix='.md') as file:
         file.write(text)
         file.flush()
-        done = subprocess.run([task, 'create', '--repo', os.getcwd(), '--title', title, '--body-file', file.name],
+        done = subprocess.run([task, 'create', '--repo', os.getcwd(), '--title', title, '--body-file', file.name, *flags],
                               capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if done.returncode == 3 and '"approval"' in done.stdout:
+        waiting = json.loads(done.stdout)['approval']
+        first = waiting['instead_of']
+        raise ValueError(f'{first["tracker"]} is {first["visibility"] or "of unknown visibility"}, and '
+                         f'{waiting["tracker"]} is not approved in its place. To record later decisions there, ask the '
+                         "user whether to make it this checkout's tracker in tasks.toml. Nothing was filed.")
     if done.returncode == 3:
         raise ValueError(f'no tracker is approved for this checkout: {done.stdout.strip()}\n'
                          'Approve one through /tasks:task, then repeat the marker. Nothing was filed.')
     if done.returncode:
-        raise ValueError(f'task create failed: {done.stderr.strip() or done.stdout.strip()}')
+        old = '. These flags need tasks 0.6.0 or later' if 'unrecognized arguments' in done.stderr else ''
+        raise ValueError(f'task create failed: {done.stderr.strip() or done.stdout.strip()}{old}')
     try:
-        return json.loads(done.stdout)['issue']
+        filed = json.loads(done.stdout)
+        filed['issue']
+        return filed
     except (ValueError, KeyError, TypeError) as error:
         raise ValueError(f'task create did not print an issue: {done.stdout.strip()}') from error
 
@@ -151,6 +187,9 @@ def parser():
     task = commands.add_parser('task', help='File an open thread as an issue; with a letter, also choose that option.')
     task.add_argument('id')
     task.add_argument('letter', nargs='?')
+    parent = commands.add_parser('parent', help='Record the issue this session works on, or print it. With '
+                                                'decisions_to = "tracker", each chosen thread is filed under it.')
+    parent.add_argument('issue', nargs='?', help='such as gh://owner/repo#12')
     listing = commands.add_parser('list')
     listing.add_argument('--details', action='store_true')
     commands.add_parser('export')
@@ -185,8 +224,15 @@ def main(args):
         args.why = sys.stdin.read().strip()
         if not args.why:
             raise ValueError('--why read no reason from stdin')
+    if args.operation == 'parent':
+        if args.issue:
+            if not threads.ISSUE.fullmatch(args.issue):
+                raise ValueError(f'{args.issue!r} does not name an issue such as gh://owner/repo#12')
+            store.change(lambda data: data.update(task=args.issue))
+        print('Parent: ' + store.read().get('task', 'none'))
+        return
     if args.operation == 'task':
-        issue = file_task(*threads.task_text(store.read(), args.id, args.letter, store.session))
+        issue = file_task(*threads.task_text(store.read(), args.id, args.letter, store.session))['issue']
         store.change(lambda data: threads.filed(data, args.id, issue))
         print(f'Filed: {issue}')
         if not args.letter:

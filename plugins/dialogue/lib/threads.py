@@ -48,8 +48,9 @@ def validate_threads(data):
         for field in ('title', 'body', 'context'):
             if not isinstance(item.get(field), str):
                 raise ValueError(f'invalid thread {field}')
-        if 'issue' in item and not (isinstance(item['issue'], str) and ISSUE.fullmatch(item['issue'])):
-            raise ValueError('invalid thread issue')
+        for field in ('issue', 'decision'):
+            if field in item and not (isinstance(item[field], str) and ISSUE.fullmatch(item[field])):
+                raise ValueError(f'invalid thread {field}')
         related = item.get('related', '')
         if not isinstance(related, str) or (related and (related not in records or order(related) >= order(identifier))):
             raise ValueError('invalid related thread')
@@ -73,6 +74,8 @@ def validate_threads(data):
     for numbers in siblings.values():
         if sorted(numbers) != list(range(1, len(numbers) + 1)):
             raise ValueError('invalid thread sequence; state was not reset')
+    if 'task' in data and not (isinstance(data['task'], str) and ISSUE.fullmatch(data['task'])):
+        raise ValueError('invalid session task')
     active = data.get('active')
     if active is not None and (not isinstance(active, str) or active not in records or records[active]['status'] != 'open'):
         raise ValueError('invalid active thread')

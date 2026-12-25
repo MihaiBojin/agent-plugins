@@ -18,7 +18,9 @@ KEYS = {
     'threads': (True, None, 'Track decisions as numbered threads saved for the session.'),
     'focus': (True, None, 'Finish the active thread before presenting unrelated ones; needs threads.'),
     'compact': (True, None, 'Show only the relevant threads and count the others; needs threads.'),
-    'decisions': (False, None, 'Write each thread closed with a choice to .decisions/ at the repository root.'),
+    'decisions': (False, None, 'Record each thread closed with a choice, where decisions_to says.'),
+    'decisions_to': ('repo', ('repo', 'tracker'), 'Where decisions records a thread: .decisions/ at the repository '
+                     'root, or a closed issue in the private tracker that the tasks plugin approves for the checkout.'),
 }
 
 

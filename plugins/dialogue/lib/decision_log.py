@@ -23,19 +23,23 @@ def slug(title):
     return re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')[:60].rstrip('-') or 'decision'
 
 
-def text(reference, item, letter):
+def answer(item, letter):
+    """The choice, its reason and the options that lost, then the thread's context and body."""
     # An option chosen before a reopen is an alternative now: the last choice is the answer.
     # A recommendation the user overruled is marked, or the body's case for it reads as the case for the answer.
     lost = [('(recommended) ' if option.get('recommended') else '') + option['text']
             for key, option in item['options'].items() if key != letter]
-    lines = ['---', f'ref: {reference}', '---', '', f'# {item["title"]}', '',
-             f'a: {item["options"][letter]["text"]}', *([f'why: {item["why"]}'] if item.get('why') else []),
+    lines = [f'a: {item["options"][letter]["text"]}', *([f'why: {item["why"]}'] if item.get('why') else []),
              *(f'alt: {option}' for option in lost)]
     if item['context']:
         lines.extend(['', 'Context: ' + item['context']])
     if item['body']:
         lines.extend(['', item['body']])
     return '\n'.join(lines) + '\n'
+
+
+def text(reference, item, letter):
+    return f'---\nref: {reference}\n---\n\n# {item["title"]}\n\n' + answer(item, letter)
 
 
 def write(directory, session, identifier, item, letter):

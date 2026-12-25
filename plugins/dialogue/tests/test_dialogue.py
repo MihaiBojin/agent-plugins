@@ -113,7 +113,8 @@ class DialogueTest(unittest.TestCase):
         text = self.run_cli('help').stdout
         for expected in ('| enabled | false |', '| comms | "pyramid" | pyramid, direct, plain, efficient |',
                          '| style | "plain" | plain, ste |', '| signals | "off" | off, intent, full |',
-                         '| decisions | false |', '- bluf (structure):', '- ste: '):
+                         '| decisions | false |', '| decisions_to | "repo" | repo, tracker |',
+                         '- bluf (structure):', '- ste: '):
             self.assertIn(expected, text)
         self.assertNotIn('sbar', text)
         self.assertFalse(self.root.exists())
@@ -245,6 +246,61 @@ class DialogueTest(unittest.TestCase):
 
     def task_calls(self):
         return [json.loads(line) for line in self.task_log.read_text().splitlines()] if self.task_log.exists() else []
+
+    def test_thread_parent_records_the_issue_the_session_works_on(self):
+        self.assertEqual(self.run_cli('thread', 'parent').stdout, 'Parent: none\n')
+        self.assertEqual(self.run_cli('thread', 'parent', 'gh://o/r#3').stdout, 'Parent: gh://o/r#3\n')
+        self.assertEqual(self.run_cli('thread', 'parent').stdout, 'Parent: gh://o/r#3\n')
+        self.assertIn('gh://owner/repo#12', self.run_cli('thread', 'parent', 'o/r#3', ok=False).stderr)
+        self.run_cli('thread', 'open', 'Kept')
+        self.assertEqual(self.state()['task'], 'gh://o/r#3')
+
+    def decide(self, *choose, stdin=None):
+        self.run_cli('thread', 'open', 'Storage: JSON or SQLite?', '--body', 'SQLite needs a migration.')
+        self.run_cli('thread', 'option', '1', 'Use JSON', '--recommended')
+        self.run_cli('thread', 'option', '1', 'Use SQLite')
+        return self.run_cli('thread', 'choose', '1', *choose, stdin=stdin).stdout
+
+    def test_a_chosen_thread_is_filed_closed_and_private_under_the_parent(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker')
+        self.assertIn('thread parent ISSUE', self.run_cli('render').stdout)
+        self.fake_task(stdout='{"issue": "gh://o/r#7", "url": "u", "parent": "gh://o/r#3"}')
+        self.run_cli('thread', 'parent', 'gh://o/r#3')
+        self.assertIn('Recorded: gh://o/r#7\n', self.decide('b', '--why', stdin='Two writers.\n'))
+        [call] = self.task_calls()
+        self.assertEqual(call['args'][3:5], ['--title', 'decision: Storage: JSON or SQLite?'])
+        self.assertEqual(call['args'][7:], ['--closed', '--private', '--parent', 'gh://o/r#3'])
+        self.assertEqual(call['body'], (
+            'a: Use SQLite\nwhy: Two writers.\nalt: (recommended) Use JSON\n\nSQLite needs a migration.\n\n'
+            'From dialogue session a, thread 1.\n'))
+        self.assertFalse((self.work / '.decisions').exists())
+        self.fake_task(stdout='{"issue": "gh://o/r#8", "url": "u", "parent": null}')
+        self.run_cli('thread', 'reopen', '1')
+        self.run_cli('thread', 'option', '1', 'Use TOML')
+        self.assertIn('Recorded: gh://o/r#8, filed alone because gh://o/r#3 is not in that tracker',
+                      self.run_cli('thread', 'choose', '1', 'c').stdout)
+        self.assertIn('\n\nReplaces: gh://o/r#7\n\n', self.task_calls()[-1]['body'])
+
+    def test_a_decision_that_is_not_filed_says_so_and_the_choice_stands(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker')
+        self.fake_task(code=2, stderr='task: --private files nothing: gh://o/r is public\n')
+        output = self.decide('a')
+        self.assertIn('Not recorded: task create failed: task: --private files nothing: gh://o/r is public', output)
+        self.assertNotIn('--parent', self.task_calls()[0]['args'])
+        self.assertEqual(self.state()['threads']['1']['status'], 'closed')
+        self.assertNotIn('decision', self.state()['threads']['1'])
+
+    def test_a_decision_that_only_another_tracker_can_hold_is_not_filed_there(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker')
+        self.fake_task(code=3, stdout=json.dumps({'approval': {
+            'tracker': 'gh://me/notes', 'visibility': 'private', 'title': 't',
+            'instead_of': {'tracker': 'gh://o/r', 'visibility': 'public'}}}))
+        output = self.decide('a')
+        self.assertIn('Not recorded: gh://o/r is public, and gh://me/notes is not approved in its place', output)
+        self.assertNotIn('no tracker is approved', output)
+        self.assertEqual(len(self.task_calls()), 1)
+        self.assertNotIn('--yes', self.task_calls()[0]['args'])
+        self.assertEqual(self.state()['threads']['1']['status'], 'closed')
 
     def test_a_thread_is_filed_as_a_task_and_stays_open(self):
         self.fake_task()

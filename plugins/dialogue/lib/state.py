@@ -105,7 +105,7 @@ class Store:
         if isinstance(data, dict):
             # Settings live in .dialogue.toml; a session saved by an earlier release still carries a copy.
             data.pop('settings', None)
-        if (not isinstance(data, dict) or set(data) != KEYS
+        if (not isinstance(data, dict) or set(data) - {'task'} != KEYS
                 or data.get('version') != 1
                 or data.get('client') != self.client or data.get('session') != self.session):
             raise ValueError(f'invalid session state: {self.path}; state was not reset')

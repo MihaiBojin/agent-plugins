@@ -28,9 +28,9 @@ Use the absolute path on your machine: `$DIALOGUE_STATE_DIR` when it is set, oth
 
 Dialogue runs alone. Each plugin below adds a step when it is installed.
 
-| Plugin                      | What it adds                                                      | Checked against |
-| --------------------------- | ----------------------------------------------------------------- | --------------- |
-| [tasks](../tasks/README.md) | A `5#` marker files the thread as an issue through its `task` CLI | 0.2.0           |
+| Plugin                      | What it adds                                                                                                                                                 | Checked against |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| [tasks](../tasks/README.md) | A `5#` marker files the thread as an issue through its `task` CLI. `decisions_to = "tracker"` files each chosen thread there, and needs tasks 0.6.0 or later | 0.6.0           |
 
 ## Configuration
 
@@ -50,17 +50,18 @@ tables = true
 no_narration = false
 ```
 
-| Key            | Values                                    | Default     | Effect                                                                                   |
-| -------------- | ----------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `enabled`      | `true`, `false`                           | `false`     | Apply dialogue in sessions that start under this file                                    |
-| `comms`        | `pyramid`, `direct`, `efficient`, `plain` | `"pyramid"` | The communication profile                                                                |
-| `style`        | `plain`, `ste`                            | `"plain"`   | The technical writing standard                                                           |
-| `signals`      | `off`, `intent`, `full`                   | `"off"`     | The communication markers                                                                |
-| `threads`      | `true`, `false`                           | `true`      | Track decisions as numbered threads                                                      |
-| `focus`        | `true`, `false`                           | `true`      | Finish the active thread before showing unrelated ones                                   |
-| `compact`      | `true`, `false`                           | `true`      | Show only the relevant threads and count the others                                      |
-| `decisions`    | `true`, `false`                           | `false`     | Write each chosen thread to `.decisions/`, as [the decision log](#the-decision-log) says |
-| `[guidelines]` | a guideline ID = `true` or `false`        | none        | Turn one rule on or off over the profile and the style                                   |
+| Key            | Values                                    | Default     | Effect                                                                                                               |
+| -------------- | ----------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `enabled`      | `true`, `false`                           | `false`     | Apply dialogue in sessions that start under this file                                                                |
+| `comms`        | `pyramid`, `direct`, `efficient`, `plain` | `"pyramid"` | The communication profile                                                                                            |
+| `style`        | `plain`, `ste`                            | `"plain"`   | The technical writing standard                                                                                       |
+| `signals`      | `off`, `intent`, `full`                   | `"off"`     | The communication markers                                                                                            |
+| `threads`      | `true`, `false`                           | `true`      | Track decisions as numbered threads                                                                                  |
+| `focus`        | `true`, `false`                           | `true`      | Finish the active thread before showing unrelated ones                                                               |
+| `compact`      | `true`, `false`                           | `true`      | Show only the relevant threads and count the others                                                                  |
+| `decisions`    | `true`, `false`                           | `false`     | Record each chosen thread, as [the decision log](#the-decision-log) says                                             |
+| `decisions_to` | `repo`, `tracker`                         | `"repo"`    | Where `decisions` records a thread: `.decisions/`, or [a closed issue in a private tracker](#decisions-in-a-tracker) |
+| `[guidelines]` | a guideline ID = `true` or `false`        | none        | Turn one rule on or off over the profile and the style                                                               |
 
 `/dialogue:help` prints the same table, the [thread markers](#threads), and every profile, style, signal mode and guideline ID. Focus and compact do nothing while threads are off, and `threads = false` keeps the saved threads. An unknown key, a wrong value or invalid TOML in either file turns dialogue off, and the session starts with one line that names the file and the error.
 
@@ -159,7 +160,24 @@ SQLite needs a migration.
 
 Outside a git repository, `thread choose` writes nothing and says so.
 
-The `decisions` skill answers what was decided about a topic, and why, from the records in `.decisions/`. It also reads the topic files that the decisions plugin wrote before its 0.4.0, and it writes nothing. The skill came from the decisions plugin, which is retired: if you installed `decisions@mihaibojin`, uninstall it.
+### Decisions in a tracker
+
+With `decisions_to = "tracker"`, `thread choose` writes no file. It files the thread through the tasks plugin's `task create`, as a closed issue in the tracker that `tasks.toml` approves for the checkout:
+
+```toml
+decisions = true
+decisions_to = "tracker"
+```
+
+The issue's title is `decision: ` and the thread's title. Its body holds the same `a:`, `why:` and `alt:` lines as a file record, then the thread's context and body, and the session and thread it came from. `thread choose` prints the issue as `Recorded: gh://owner/private-tasks#13`.
+
+- The tracker must be private. An internal one does not count. In any other tracker, `thread choose` files nothing and prints `Not recorded:` with the reason. The choice still stands. When your `default_tracker` is private and the checkout's tracker is not, dialogue names both and does not file in `default_tracker` for you.
+- `thread parent gh://owner/private-tasks#12` records the issue that the session works on. Each decision is then filed as a sub-issue of it. GitHub allows 100 sub-issues for each parent. A parent on GitLab, or outside the tracker, leaves the decision filed alone, and the Recorded line says so.
+- A thread chosen again after a reopen files a second issue, whose body names the first in a `Replaces:` line.
+
+Set `decisions_to` in `~/.dialogue.toml` to send every repository's decisions to its tracker, and set `decisions_to = "repo"` in one repository's `.dialogue.toml` to keep that repository's decisions in its own `.decisions/`.
+
+The `decisions` skill answers what was decided about a topic, and why, from the records in `.decisions/` and from the decision issues in the tracker. It also reads the topic files that the decisions plugin wrote before its 0.4.0, and it writes nothing. The skill came from the decisions plugin, which is retired: if you installed `decisions@mihaibojin`, uninstall it.
 
 ## Sessions and state
 
