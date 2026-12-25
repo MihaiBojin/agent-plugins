@@ -13,7 +13,6 @@
 projects:
   - path:
       - plugins/dialogue
-      - plugins/decisions
       - plugins/docket
       - plugins/technical-writer
       - plugins/tasks

@@ -3,15 +3,15 @@ name: decisions
 description: >
   Answer what was decided about a topic and why, from the repository's
   decision log in .decisions/. Triggers on: why did we choose, what did we
-  decide about, decision log, .decisions. The dialogue plugin writes the log;
-  this skill only reads it.
+  decide about, decision log, .decisions. `thread choose` writes the log; this
+  skill only reads it.
 ---
 
 # decisions: read the log
 
-The log is `.decisions/` at the repository root. The dialogue plugin writes
-it: `thread choose` records each thread it closes when the nearest
-`.dialogue.toml` sets `decisions = true`.
+The log is `.decisions/` at the repository root. `thread choose` writes it: it
+records each thread it closes when the nearest `.dialogue.toml` sets
+`decisions = true`. This skill writes nothing.
 
 ## Two shapes of record
 
