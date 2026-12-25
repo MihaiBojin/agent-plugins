@@ -29,6 +29,8 @@ def render_core(store, settings, path):
              'The change applies from the next session. Do not edit the state files by hand. '
              'For stop dialogue or normal mode, stop applying this policy for the rest of the session.',
              f'Tool: {ROOT / "bin" / "dialogue"}']
+    if config.user_file().is_file() and config.user_file() != path:
+        lines.insert(1, f'{config.user_file()} supplies the keys that file leaves out.')
     style = config.STYLES[settings['style']]
     # WARNING and CAUTION are defined once: the signals list carries them when it is on.
     signals_on = settings['signals'] != 'off'
@@ -175,7 +177,8 @@ def main(args):
     session = args.session or os.environ.get('CODEX_THREAD_ID' if args.client == 'codex' else 'CLAUDE_SESSION_ID')
     store = Store(args.client, session)
     if args.command == 'render':
-        print(render(store) or f'Dialogue is off here: no {config.NAME} with enabled = true from this directory upward.')
+        print(render(store) or f'Dialogue is off here: no {config.NAME} from this directory upward, and no ~/{config.NAME}, sets '
+                             'enabled = true.')
         return
     if args.operation == 'choose' and args.why:
         # stdin, not an argument: a shell would expand $VAR, quotes and backticks in the user's words.

@@ -1,4 +1,4 @@
-"""Dialogue's configuration: the nearest .dialogue.toml from the working directory upward."""
+"""Dialogue's configuration: the nearest .dialogue.toml from the working directory upward, over ~/.dialogue.toml."""
 
 from pathlib import Path
 import tomllib
@@ -22,29 +22,38 @@ KEYS = {
 }
 
 
+def user_file():
+    return Path.home().resolve() / NAME
+
+
 def find(cwd=None):
     start = Path(cwd or Path.cwd()).resolve()
     return next((directory / NAME for directory in (start, *start.parents) if (directory / NAME).is_file()), None)
 
 
-def load(cwd=None):
-    """The settings and the file they came from. Without a file, dialogue is off."""
-    path = find(cwd)
-    settings = {key: spec[0] for key, spec in KEYS.items()} | {'guidelines': {}}
-    if path is None:
-        return settings, None
+def read(path):
     try:
         with path.open('rb') as stream:
-            data = tomllib.load(stream)
-        settings.update(validate(data))
+            return validate(tomllib.load(stream))
     except (OSError, ValueError) as error:
         raise ValueError(f'cannot read {path}: {error}') from error
-    return settings, path
+
+
+def load(cwd=None):
+    """The settings and the file that decides them: the nearest file, over the user file for each key it leaves
+    out. The guidelines table merges by its own keys. Without either file, dialogue is off."""
+    user, nearest = user_file(), find(cwd)
+    settings = {key: spec[0] for key, spec in KEYS.items()} | {'guidelines': {}}
+    for path in dict.fromkeys(level for level in (user if user.is_file() else None, nearest) if level):
+        data = read(path)
+        settings['guidelines'] |= data.pop('guidelines', {})
+        settings.update(data)
+    return settings, nearest or (user if user.is_file() else None)
 
 
 def preflight():
     """Create ~/.dialogue.toml with enabled = true when it is missing; leave an existing file as it is."""
-    path = Path.home() / NAME
+    path = user_file()
     try:
         with path.open('x', encoding='utf-8') as stream:
             stream.write('# The keys and the values each accepts: dialogue help\nenabled = true\n')
@@ -82,7 +91,8 @@ def reference():
     guidelines, profiles = communication.catalog()
     languages = communication.language_standards()
     lines = [f'# Dialogue configuration: {NAME}',
-             f'Dialogue reads the nearest {NAME} from the working directory upward. Without one, it is off.', '',
+             f'Dialogue reads the nearest {NAME} from the working directory upward. ~/{NAME} supplies each key '
+             'that file leaves out. Without either file, it is off.', '',
              '| Key | Default | Values | Meaning |', '| --- | --- | --- | --- |']
     for key, (default, accepted, meaning) in KEYS.items():
         values = communication.names() if key == 'comms' else accepted or ('true', 'false')

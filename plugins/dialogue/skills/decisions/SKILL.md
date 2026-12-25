@@ -10,8 +10,7 @@ description: >
 # decisions: read the log
 
 The log is `.decisions/` at the repository root. `thread choose` writes it: it
-records each thread it closes when the nearest `.dialogue.toml` sets
-`decisions = true`. This skill writes nothing.
+records each thread it closes when `.dialogue.toml` sets `decisions = true`. This skill writes nothing.
 
 ## Two shapes of record
 

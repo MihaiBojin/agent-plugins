@@ -34,7 +34,7 @@ Dialogue runs alone. Each plugin below adds a step when it is installed.
 
 ## Configuration
 
-Dialogue reads the nearest `.dialogue.toml`, starting in the session's working directory and moving up to the filesystem root. The first file found is the whole configuration. A file in a repository applies to that repository, and `~/.dialogue.toml` applies to every directory under your home that has no closer file. Without a file, dialogue is off. A change applies from the next session.
+Dialogue reads the nearest `.dialogue.toml`, starting in the session's working directory and moving up to the filesystem root. `~/.dialogue.toml` is your user file: it supplies each key that the nearest file leaves out, and it applies alone where no nearer file exists. The `[guidelines]` table merges line by line. Without either file, dialogue is off. A change applies from the next session. [The configuration rules](https://github.com/MihaiBojin/agent-plugins/blob/main/docs/configuration.md) cover every plugin in this marketplace.
 
 `/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing. When the file exists, preflight changes nothing, and prints a WARNING when the file leaves dialogue off. Codex's sandbox cannot write to the home directory, so in Codex the command needs approval to run outside the sandbox, or you create the file yourself.
 
@@ -62,7 +62,7 @@ no_narration = false
 | `decisions`    | `true`, `false`                           | `false`     | Write each chosen thread to `.decisions/`, as [the decision log](#the-decision-log) says |
 | `[guidelines]` | a guideline ID = `true` or `false`        | none        | Turn one rule on or off over the profile and the style                                   |
 
-`/dialogue:help` prints the same table, the [thread markers](#threads), and every profile, style, signal mode and guideline ID. Focus and compact do nothing while threads are off, and `threads = false` keeps the saved threads. An unknown key, a wrong value or a file that is not valid TOML turns dialogue off, and the session starts with one line that names the file and the error.
+`/dialogue:help` prints the same table, the [thread markers](#threads), and every profile, style, signal mode and guideline ID. Focus and compact do nothing while threads are off, and `threads = false` keeps the saved threads. An unknown key, a wrong value or invalid TOML in either file turns dialogue off, and the session starts with one line that names the file and the error.
 
 When you say "stop dialogue" or "normal mode", the agent stops applying the policy for the rest of the session.
 

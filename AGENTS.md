@@ -142,6 +142,12 @@ The WARNING and CAUTION definitions in the prose skill also match dialogue's
 Change the shared wording in both plugins in one pull request and bump
 and write an entry for each plugin it touches.
 
+## Configuration files
+
+A plugin that takes settings reads a TOML file named after it. [docs/configuration.md](docs/configuration.md)
+says where the file lives, how a repository's file combines with the user's own, and which keys only the user
+file sets. Follow it when a plugin gains a setting, and add a new file to its table.
+
 ## Evals
 
 ```shell

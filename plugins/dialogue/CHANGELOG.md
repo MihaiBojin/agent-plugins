@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.26.0 - 2026-12-25
+
+### Changed
+
+`~/.dialogue.toml` supplies each key that the nearest `.dialogue.toml` leaves out, and the nearest file wins for each key it sets. The `[guidelines]` table merges line by line. `~/.dialogue.toml` also applies alone in any directory that has no nearer file.
+
+BREAKING CHANGE: a `.dialogue.toml` that leaves a key out no longer gets the default for it when `~/.dialogue.toml` sets that key. Set the key in the nearer file to keep a different value there, for example `enabled = false`. [The upgrade file](.releasetools/mind-the-diff/0.26.0.md) lists the files to review.
+
+### Choices
+
+There are two levels, the nearest file and the user file. Nested `.dialogue.toml` files do not merge with each other, because no setup so far needs a third level.
+
+The user file stays `~/.dialogue.toml`. The marketplace's [configuration rules](https://github.com/MihaiBojin/agent-plugins/blob/main/docs/configuration.md) move a user file into the agent's own directory only when it holds a destination, an approval or a switch that skips a confirmation, and dialogue has no such key.
+
+Each file is validated on its own, and an error names the file that holds it. A broken user file turns dialogue off even where the nearer file is valid, so a typo never falls back to a setting the user did not choose.
+
 ## 0.25.0 - 2026-12-25
 
 ### Added
