@@ -171,7 +171,7 @@ decisions_to = "tracker"
 
 The issue's title is `decision: ` and the thread's title. Its body holds the same `a:`, `why:` and `alt:` lines as a file record, then the thread's context and body, and the session and thread it came from. `thread choose` prints the issue as `Recorded: gh://owner/private-tasks#13`.
 
-- The tracker must be private or internal. `task create --private` files nothing in any other tracker, and `thread choose` prints `Not recorded:` with the reason. The choice still stands.
+- The tracker must be private. An internal one does not count. In any other tracker, `thread choose` files nothing and prints `Not recorded:` with the reason. The choice still stands. When your `default_tracker` is private and the checkout's tracker is not, dialogue names both and does not file in `default_tracker` for you.
 - `thread parent gh://owner/private-tasks#12` records the issue that the session works on. Each decision is then filed as a sub-issue of it. GitHub allows 100 sub-issues for each parent. A parent on GitLab, or outside the tracker, leaves the decision filed alone, and the Recorded line says so.
 - A thread chosen again after a reopen files a second issue, whose body names the first in a `Replaces:` line.
 

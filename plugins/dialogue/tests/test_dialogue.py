@@ -290,6 +290,18 @@ class DialogueTest(unittest.TestCase):
         self.assertEqual(self.state()['threads']['1']['status'], 'closed')
         self.assertNotIn('decision', self.state()['threads']['1'])
 
+    def test_a_decision_that_only_another_tracker_can_hold_is_not_filed_there(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker')
+        self.fake_task(code=3, stdout=json.dumps({'approval': {
+            'tracker': 'gh://me/notes', 'visibility': 'private', 'title': 't',
+            'instead_of': {'tracker': 'gh://o/r', 'visibility': 'public'}}}))
+        output = self.decide('a')
+        self.assertIn('Not recorded: gh://o/r is public, and gh://me/notes is not approved in its place', output)
+        self.assertNotIn('no tracker is approved', output)
+        self.assertEqual(len(self.task_calls()), 1)
+        self.assertNotIn('--yes', self.task_calls()[0]['args'])
+        self.assertEqual(self.state()['threads']['1']['status'], 'closed')
+
     def test_a_thread_is_filed_as_a_task_and_stays_open(self):
         self.fake_task()
         self.run_cli('thread', 'open', 'Storage: JSON or SQLite?', '--body', 'SQLite needs a migration.',

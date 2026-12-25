@@ -10,7 +10,7 @@
 
 A decision is a closed issue, so the tracker's open list holds only work. Its parent is the issue the session works on, because one parent for a whole repository fills up at GitHub's limit of 100 sub-issues. One cost: GitHub counts a closed sub-issue as progress on its parent.
 
-No key names the tracker. It is the one that `tasks.toml` already approves for the checkout, so a repository file cannot send a decision anywhere. `task create --private` refuses a public tracker, because a decision's body can hold detail that was never meant to be published.
+No key names the tracker. It is the one that `tasks.toml` already approves for the checkout, so a repository file cannot send a decision anywhere. `task create --private` refuses a public or internal tracker, because a decision's body can hold detail that was never meant for other readers. Dialogue never passes `--yes`, so a decision goes to `default_tracker` only when the user makes that the checkout's tracker.
 
 A filing that fails prints `Not recorded:` and leaves the choice in place. The thread's outcome stays in the session's state either way.
 

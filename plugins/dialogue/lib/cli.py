@@ -134,6 +134,12 @@ def file_task(title, text, *flags):
         file.flush()
         done = subprocess.run([task, 'create', '--repo', os.getcwd(), '--title', title, '--body-file', file.name, *flags],
                               capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if done.returncode == 3 and '"approval"' in done.stdout:
+        waiting = json.loads(done.stdout)['approval']
+        first = waiting['instead_of']
+        raise ValueError(f'{first["tracker"]} is {first["visibility"] or "of unknown visibility"}, and '
+                         f'{waiting["tracker"]} is not approved in its place. To record later decisions there, ask the '
+                         "user whether to make it this checkout's tracker in tasks.toml. Nothing was filed.")
     if done.returncode == 3:
         raise ValueError(f'no tracker is approved for this checkout: {done.stdout.strip()}\n'
                          'Approve one through /tasks:task, then repeat the marker. Nothing was filed.')
