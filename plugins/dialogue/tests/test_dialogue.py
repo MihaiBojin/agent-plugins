@@ -231,7 +231,11 @@ class DialogueTest(unittest.TestCase):
         self.assertEqual(self.state()['threads']['2']['status'], 'closed')
 
     def fake_task(self, code=0, stdout='{"issue": "gh://o/r#7", "url": "https://github.com/o/r/issues/7"}', stderr=''):
-        """Put a fake task on PATH. It logs its arguments and the body file, then answers as told."""
+        """Put a fake tasks plugin on PATH. It logs its arguments and the body file, then answers as told.
+        Its manifest keeps an installed tasks plugin from running in its place."""
+        manifest = Path(self.tmp.name) / '.claude-plugin' / 'plugin.json'
+        manifest.parent.mkdir(exist_ok=True)
+        manifest.write_text('{"name": "tasks"}')
         bin_dir = Path(self.tmp.name) / 'bin'
         bin_dir.mkdir(exist_ok=True)
         self.task_log = Path(self.tmp.name) / 'task.jsonl'
@@ -347,6 +351,16 @@ class DialogueTest(unittest.TestCase):
         self.run_cli('thread', 'choose', '1', 'c', cwd=repo)
         self.assertTrue(path.read_text().startswith(
             f'---\nref: {path.parts[-3]}/a/001\nissue-key: gh://o/r#7\nowner: me\n---\n'))
+
+    def test_another_program_named_task_earlier_on_path_is_passed_over(self):
+        self.fake_task()
+        other = Path(self.tmp.name) / 'other' / 'bin'
+        other.mkdir(parents=True)
+        (other / 'task').write_text(f'#!{sys.executable}\nimport sys\nsys.exit("unknown flag: --repo")\n')
+        (other / 'task').chmod(0o755)
+        self.env['PATH'] = f'{other}{os.pathsep}{self.env["PATH"]}'
+        self.run_cli('thread', 'open', 'Storage')
+        self.assertEqual(self.run_cli('thread', 'task', '1').stdout, 'Filed: gh://o/r#7\n')
 
     def test_a_task_that_is_not_filed_saves_nothing_and_records_no_choice(self):
         self.run_cli('thread', 'open', 'Storage')

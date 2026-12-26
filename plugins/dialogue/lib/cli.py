@@ -123,10 +123,24 @@ def record_issue(store, data, identifier, letter):
     return f'Recorded: {filed["issue"]}{alone}'
 
 
+def find_task():
+    """The tasks plugin's CLI. go-task installs a program of the same name, so the plugin's own wins over an
+    earlier one on PATH."""
+    found = [Path(path) for entry in os.get_exec_path() if (path := shutil.which('task', path=entry))]
+    for path in found:
+        try:
+            manifest = path.resolve().parents[1] / '.claude-plugin' / 'plugin.json'
+            if json.loads(manifest.read_text(encoding='utf-8'))['name'] == 'tasks':
+                return path
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            continue
+    return found[0] if found else None
+
+
 def file_task(title, text, *flags):
     """File one issue through the tasks plugin's CLI, in the tracker approved for this checkout. Returns what
     task printed, which holds the issue's URI."""
-    task = shutil.which('task')
+    task = find_task()
     if not task:
         raise ValueError('task is not on PATH; install the tasks plugin: claude plugin install tasks@mihaibojin')
     with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='', suffix='.md') as file:
