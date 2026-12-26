@@ -7,7 +7,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/dialogue *), Bash(git rev-parse --
 
 ## 1. Turn dialogue on
 
-Run `${CLAUDE_PLUGIN_ROOT}/bin/dialogue --client claude preflight`. In Codex, the tool is `../../bin/dialogue` from this skill's directory, with `--client codex`. It needs no session ID.
+Run `${CLAUDE_PLUGIN_ROOT}/bin/dialogue --client claude preflight`. In Codex, the tool is `../../bin/dialogue` from this skill's directory, with `--client codex`. It needs no session ID. Run it as its own command: the permission rule does not cover a command joined to it, such as one that reads the file.
 
 Show the output. Without `~/.dialogue.toml`, the command creates it with `enabled = true`. When the file exists, the command changes nothing, and prints a WARNING when the file leaves dialogue off. For a WARNING, tell the user which line to change, do not edit the file unless they ask, and stop here.
 
@@ -15,7 +15,7 @@ In Codex, the home directory is outside the sandbox's writable roots. When the w
 
 ## 2. Ask about decisions
 
-Read `~/.dialogue.toml`, then ask both questions in one call to AskUserQuestion, or in your reply where the client has no such tool. Name the current setting in each question; a missing `decisions` is off, and a missing `decisions_to` is `"repo"`. Say that the answers apply in every repository whose own `.dialogue.toml` does not set these keys.
+Read `~/.dialogue.toml` with the client's file tool, then ask both questions in one call to AskUserQuestion, or in your reply where the client has no such tool. Name the current setting in each question; a missing `decisions` is off, and a missing `decisions_to` is `"repo"`. Say that the answers apply in every repository whose own `.dialogue.toml` does not set these keys.
 
 1. Record each decision you make in a thread? Yes or no.
 2. Where? This answer counts only after a yes.
