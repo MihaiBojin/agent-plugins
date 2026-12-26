@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.1 - 2026-12-26
+
+### Fixed
+
+`/dialogue:preflight` runs its command by itself, so the skill's permission rule covers it. Claude could join it to a command that read `~/.dialogue.toml`, and a session in `dontAsk` mode then denied both.
+
 ## 0.28.0 - 2026-12-26
 
 ### Added
