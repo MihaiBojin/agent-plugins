@@ -36,7 +36,7 @@ Dialogue runs alone. Each plugin below adds a step when it is installed.
 
 Dialogue reads the nearest `.dialogue.toml`, starting in the session's working directory and moving up to the filesystem root. `~/.dialogue.toml` is your user file: it supplies each key that the nearest file leaves out, and it applies alone where no nearer file exists. The `[guidelines]` table merges line by line. Without either file, dialogue is off. A change applies from the next session. [The configuration rules](https://github.com/MihaiBojin/agent-plugins/blob/main/docs/configuration.md) cover every plugin in this marketplace.
 
-`/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing. When the file exists, preflight changes nothing, and prints a WARNING when the file leaves dialogue off. Codex's sandbox cannot write to the home directory, so in Codex the command needs approval to run outside the sandbox, or you create the file yourself.
+`/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing. It prints a WARNING when an existing file leaves dialogue off, and leaves that file as it is. Otherwise it asks whether to [record decisions](#the-decision-log) and where, in the repository or in a tracker, and writes your answers to `~/.dialogue.toml`. Codex's sandbox cannot write to the home directory, so in Codex the command needs approval to run outside the sandbox, or you create the file yourself.
 
 ```toml
 enabled = true
@@ -171,6 +171,7 @@ decisions_to = "tracker"
 
 The issue's title is `decision: ` and the thread's title. Its body holds the same `a:`, `why:` and `alt:` lines as a file record, then the thread's context and body, and the session and thread it came from. `thread choose` prints the issue as `Recorded: gh://owner/private-tasks#13`.
 
+- Dialogue looks for the tasks plugin's `task` on `PATH`, and passes over another program of that name, such as [go-task](https://taskfile.dev).
 - The tracker must be private. An internal one does not count. In any other tracker, `thread choose` files nothing and prints `Not recorded:` with the reason. The choice still stands. When your `default_tracker` is private and the checkout's tracker is not, dialogue names both and does not file in `default_tracker` for you.
 - `thread parent gh://owner/private-tasks#12` records the issue that the session works on. Each decision is then filed as a sub-issue of it. GitHub allows 100 sub-issues for each parent. A parent on GitLab, or outside the tracker, leaves the decision filed alone, and the Recorded line says so.
 - A thread chosen again after a reopen files a second issue, whose body names the first in a `Replaces:` line.

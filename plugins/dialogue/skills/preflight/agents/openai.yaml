@@ -1,5 +1,5 @@
 interface:
   display_name: "dialogue preflight"
-  short_description: "Create ~/.dialogue.toml with enabled = true when it is missing"
+  short_description: "Create ~/.dialogue.toml when it is missing, and choose where decisions are recorded"
 policy:
   allow_implicit_invocation: false

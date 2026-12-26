@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.28.0 - 2026-12-26
+
+### Added
+
+`/dialogue:preflight` asks whether to record decisions, and whether to keep them in the repository or in a private tracker. It writes the answers to `~/.dialogue.toml`, which applies in every repository whose own `.dialogue.toml` does not set those keys.
+
+### Fixed
+
+Filing a thread or a decision as an issue works when another program named `task`, such as go-task, comes before the tasks plugin's on `PATH`. It failed with `unknown flag: --repo`.
+
 ## 0.27.0 - 2026-12-25
 
 ### Added
