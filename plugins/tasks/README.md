@@ -180,8 +180,8 @@ Use `--repo .` inside the checkout or pass a path to the worktree. For `ISSUE`, 
 such as `gh://owner/private-tasks#12`. For `TRACKER`, omit the issue number.
 
 ```text
-task create --repo PATH --title TEXT --body-file FILE [--parent ISSUE] [--closed]
-            [--private | --internal] [--yes]
+task create --repo PATH --title TEXT --body-file FILE [--to TRACKER] [--parent ISSUE]
+            [--closed] [--private | --internal] [--yes]
 task mirror --repo PATH ISSUE --to TRACKER --body-file FILE [--title TEXT] [--yes]
 task sync --repo PATH [ISSUE]
 task checkpoint --repo PATH [--branch NAME ... | --all]
@@ -190,20 +190,25 @@ task pickup --repo PATH ISSUE --session TEXT [--yes]
 task scan FILE ...
 ```
 
-All commands with `--repo` require a saved tracker, including the read-only `task checkpoint`.
+All commands with `--repo` require a saved tracker, including the read-only `task checkpoint`. `task create --to` is
+the exception.
 
 `task create` takes these optional flags.
 
-| Flag             | Effect                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| `--parent ISSUE` | Files the issue as a sub-issue of `ISSUE`, such as `gh://owner/private-tasks#12`.                |
-| `--closed`       | Closes the issue once it is filed. If the close fails, the CLI exits 2 and names the open issue. |
-| `--private`      | Files only in a tracker that the host reports as private.                                        |
-| `--internal`     | Files only in a tracker that the host reports as internal or private.                            |
-| `--yes`          | Answers yes to every approval that `task create` waits for. It cannot approve a tracker.         |
+| Flag             | Effect                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `--to TRACKER`   | Files this issue in `TRACKER`, such as `gh://owner/repo`, in place of the checkout's tracker.     |
+| `--parent ISSUE` | Files the issue as a sub-issue of `ISSUE`, such as `gh://owner/private-tasks#12`.                 |
+| `--closed`       | Closes the issue once it is filed. If the close fails, the CLI exits 2 and names the open issue.  |
+| `--private`      | Files only in a tracker that the host reports as private.                                         |
+| `--internal`     | Files only in a tracker that the host reports as internal or private.                             |
+| `--yes`          | Answers yes to every approval that `task create` waits for. It saves no approval in `tasks.toml`. |
 
 The parent must be a GitHub issue in the tracker that receives the new issue. For any other parent, the CLI files the issue
 alone, warns on stderr and prints `"parent": null`. GitHub allows 100 sub-issues for each parent.
+
+`--to` reads no `default_tracker` and saves nothing. Unless `TRACKER` is the tracker that `tasks.toml` approves for the
+checkout, the CLI exits 3 with `approval`: the tracker, its visibility and the title. `--yes` then approves this one issue. A tracker below `--private` or `--internal` exits 2.
 
 ### Set a minimum visibility
 

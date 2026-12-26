@@ -105,8 +105,20 @@ def destination(args, approved):
     return fallback
 
 
-def create(args, allowed):
-    target = destination(args, allowed.tracker)
+def named(args, repo):
+    """The tracker that --to names. One the checkout has not approved waits for the user's yes to this issue."""
+    target = trackers.parse(args.to)
+    if args.minimum and visibility(target) not in MINIMUM[args.minimum]:
+        raise Stop(2, f'nothing is filed. {stated(target, args.minimum)}')
+    approved = allowlist.read(allowlist.key(repo), allowlist.files(Path.home()))
+    if not args.yes and not (approved and approved.tracker == target):
+        raise Stop(3, f'{stated(target)}. It is not approved for this checkout. Run again with --yes once the user '
+                      'agrees to file this issue there',
+                   {'approval': {**proposal(target), 'title': args.title}})
+    return target
+
+
+def create(args, target, approved):
     parent = None
     if args.parent:
         tracker, number = trackers.parse_issue(args.parent)
@@ -118,8 +130,8 @@ def create(args, allowed):
                   file=sys.stderr)
     issue, url = hosts.create(target, args.title, body(args.body_file), parent)
     out = {'issue': issue, 'url': url}
-    if target != allowed.tracker:
-        out['redirected_from'] = str(allowed.tracker)
+    if target != approved:
+        out['redirected_from'] = str(approved)
     if args.parent:
         out['parent'] = args.parent if parent else None
     if args.closed:
@@ -330,7 +342,8 @@ def parser():
     new = commands.add_parser('create', parents=[repo], help='file an issue')
     new.add_argument('--title', required=True)
     new.add_argument('--body-file', required=True)
-    new.add_argument('--parent', metavar='ISSUE', help='file it as a sub-issue of this issue in the approved tracker')
+    new.add_argument('--to', metavar='TRACKER', help="file it in this tracker, such as gh://owner/repo, in place of the checkout's")
+    new.add_argument('--parent', metavar='ISSUE', help='file it as a sub-issue of this issue in the same tracker')
     new.add_argument('--closed', action='store_true', help='close the issue once it is filed')
     least = new.add_mutually_exclusive_group()
     least.add_argument('--private', action='store_const', const='private', dest='minimum',
@@ -372,6 +385,9 @@ def run(args):
         import checkpoint
 
         checkpoint.check_environment(repo)  # Approval lookup must use --repo too.
+    if args.command == 'create' and args.to:
+        target = named(args, repo)
+        return create(args, target, target)
     key, allowed = entry(repo, getattr(args, 'minimum', None))
     if args.command == 'checkpoint':
         out = checkpoint.collect(repo, extra_branches=args.branch, include_all=args.include_all)
@@ -379,7 +395,7 @@ def run(args):
         out.update(tracker=str(allowed.tracker), visibility=seen if seen in ('public', 'private', 'internal') else None)
         return out
     if args.command == 'create':
-        return create(args, allowed)
+        return create(args, destination(args, allowed.tracker), allowed.tracker)
     if args.command == 'mirror':
         return mirror(args, key, allowed)
     if args.command == 'offload':

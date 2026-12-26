@@ -254,6 +254,33 @@ class CreateTest(CliCase):
         self.with_default('gh://me/notes', 'gh://o/r')
         self.assertEqual(self.create('--yes')[1], {'issue': 'gh://o/r#40', 'url': PUBLIC_URL})
 
+    def test_to_waits_for_approval_and_states_the_visibility(self):
+        for to, seen in (('gh://me/notes', 'private'), ('gh://o/r', 'public')):
+            with self.subTest(to=to):
+                code, out, err = self.create('--to', to)
+                self.assertEqual((code, out), (3, {'approval': {
+                    'tracker': to, 'visibility': seen, 'title': 'Fix login'}}), err)
+        self.assertIn('gh://o/r is PUBLIC', err)
+        self.assertEqual(self.created_with(), [])
+
+    def test_to_with_yes_files_there_whatever_the_checkout_approves(self):
+        for approve in (lambda: None, lambda: self.allow('gh://o/r')):
+            approve()
+            code, out, err = self.create('--to', 'gh://me/notes', '--yes', '--parent', 'gh://me/notes#7')
+            self.assertEqual((code, out), (0, {'issue': 'gh://me/notes#12', 'url': NOTES_URL,
+                                               'parent': 'gh://me/notes#7'}), err)
+
+    def test_to_the_approved_tracker_needs_no_second_approval(self):
+        self.allow('gh://o/r')
+        self.assertEqual(self.create('--to', 'gh://o/r')[0], 0)
+
+    def test_to_a_tracker_below_the_minimum_files_nothing(self):
+        self.with_default('gh://me/notes', 'gh://me/notes')
+        code, out, err = self.create('--to', 'gh://o/r', '--private', '--yes')
+        self.assertEqual((code, out), (2, None))
+        self.assertIn('does not meet --private', err)
+        self.assertEqual(self.created_with(), [])
+
     def test_missing_approval_names_each_choice_with_its_visibility(self):
         subprocess.run(['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@github.com:o/r.git'], check=True)
         self.defaults('default_tracker = "gh://me/notes"\n')

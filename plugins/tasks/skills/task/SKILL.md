@@ -67,7 +67,12 @@ When the user wants the issue kept private, add `--private`. When it may be
 open to the whole organization or GitLab instance but not to the public, add
 `--internal`.
 
-Exit 3 with `approval` in the JSON means that the checkout's tracker,
+When the user names a tracker for this one issue, add `--to TRACKER`. Exit 3
+with `approval` and no `instead_of` in the JSON means that the checkout has not
+approved it: name the tracker and its visibility, and ask. Run the same
+command again with `--yes` only after the user agrees.
+
+Exit 3 with `approval` and `instead_of` means that the checkout's tracker,
 `instead_of`, is too open, and that `tracker` meets the minimum. Tell the user
 that the issue would go to a different repository, name both with their
 visibility, and ask. Run the same command again with `--yes` only after the

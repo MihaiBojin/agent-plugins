@@ -2,6 +2,12 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.7.0 - 2026-12-26
+
+### Added
+
+`task create --to TRACKER` files one issue in a tracker other than the checkout's, and works in a checkout with no saved tracker. The CLI exits 3 and asks before it files in a tracker that `tasks.toml` does not approve for the checkout, and `--yes` approves that one issue.
+
 ## 0.6.0 - 2026-12-25
 
 ### Added
