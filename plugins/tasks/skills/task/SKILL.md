@@ -68,7 +68,7 @@ open to the whole organization or GitLab instance but not to the public, add
 `--internal`.
 
 When the user names a tracker for this one issue, add `--to TRACKER`. Exit 3
-with `approval` and `origin` in the JSON means that the checkout has not
+with `approval` and no `instead_of` in the JSON means that the checkout has not
 approved it: name the tracker and its visibility, and ask. Run the same
 command again with `--yes` only after the user agrees.
 

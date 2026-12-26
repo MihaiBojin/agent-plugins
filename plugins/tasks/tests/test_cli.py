@@ -254,14 +254,12 @@ class CreateTest(CliCase):
         self.with_default('gh://me/notes', 'gh://o/r')
         self.assertEqual(self.create('--yes')[1], {'issue': 'gh://o/r#40', 'url': PUBLIC_URL})
 
-    def test_to_waits_for_approval_and_says_whether_it_is_the_origin(self):
-        origin = ['git', '-C', str(self.repo), 'remote', 'add', 'origin', 'git@github.com:O/R.git']
-        subprocess.run(origin, check=True)
-        for to, seen, own in (('gh://me/notes', 'private', False), ('gh://o/r', 'public', True)):
+    def test_to_waits_for_approval_and_states_the_visibility(self):
+        for to, seen in (('gh://me/notes', 'private'), ('gh://o/r', 'public')):
             with self.subTest(to=to):
                 code, out, err = self.create('--to', to)
                 self.assertEqual((code, out), (3, {'approval': {
-                    'tracker': to, 'visibility': seen, 'title': 'Fix login', 'origin': own}}), err)
+                    'tracker': to, 'visibility': seen, 'title': 'Fix login'}}), err)
         self.assertIn('gh://o/r is PUBLIC', err)
         self.assertEqual(self.created_with(), [])
 

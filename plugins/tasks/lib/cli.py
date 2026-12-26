@@ -114,7 +114,7 @@ def named(args, repo):
     if not args.yes and not (approved and approved.tracker == target):
         raise Stop(3, f'{stated(target)}. It is not approved for this checkout. Run again with --yes once the user '
                       'agrees to file this issue there',
-                   {'approval': {**proposal(target), 'title': args.title, 'origin': target == origin_tracker(repo)}})
+                   {'approval': {**proposal(target), 'title': args.title}})
     return target
 
 

@@ -208,8 +208,7 @@ The parent must be a GitHub issue in the tracker that receives the new issue. Fo
 alone, warns on stderr and prints `"parent": null`. GitHub allows 100 sub-issues for each parent.
 
 `--to` reads no `default_tracker` and saves nothing. Unless `TRACKER` is the tracker that `tasks.toml` approves for the
-checkout, the CLI exits 3 with `approval`: the tracker, its visibility, and `origin`, which is true when the tracker is
-the checkout's own repository. `--yes` then approves this one issue. A tracker below `--private` or `--internal` exits 2.
+checkout, the CLI exits 3 with `approval`: the tracker, its visibility and the title. `--yes` then approves this one issue. A tracker below `--private` or `--internal` exits 2.
 
 ### Set a minimum visibility
 
