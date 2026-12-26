@@ -1,8 +1,8 @@
 ---
 name: preflight
-description: Turn dialogue on for every directory by creating ~/.dialogue.toml when it is missing, then ask whether to record decisions and where
+description: Turn dialogue on for every directory by creating ~/.dialogue.toml when it is missing, then ask whether to record decisions, where, and in which tracker
 disable-model-invocation: true
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/dialogue *), Read, AskUserQuestion
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/dialogue *), Bash(git rev-parse --show-toplevel), Bash(gh repo view *), Read, AskUserQuestion
 ---
 
 ## 1. Turn dialogue on
@@ -20,11 +20,23 @@ Read `~/.dialogue.toml`, then ask both questions in one call to AskUserQuestion,
 1. Record each decision you make in a thread? Yes or no.
 2. Where? This answer counts only after a yes.
    - In the repository: a file in `.decisions/`, which anyone who can read the repository can read once it is committed.
-   - In a tracker: a closed issue in the private tracker approved for the checkout. This needs the tasks plugin, 0.6.0 or later.
+   - In a tracker: a closed issue, in the tracker that step 3 sets. This needs the tasks plugin, 0.7.0 or later.
 
 When the user cannot answer, as in a run with no person present, change nothing and say so.
 
-## 3. Write the answers
+## 3. Ask for the project's tracker
+
+Do this step only after the tracker answer, inside a git repository, when the nearest `.dialogue.toml` in that repository sets no `tracker`. Find the project's own repository and its visibility with `gh repo view --json nameWithOwner,visibility`; for a project on GitLab, use its path as `glab://group/project`. Then ask which tracker this project files in:
+
+- The project's own repository, named with its visibility. For a public one, say that anyone can read the issues. Offer this one first.
+- Another repository that the user names. Say that dialogue asks before it files there, unless `trusted_repos` in `~/.dialogue.toml` lists it, and ask whether to add it.
+- None for now.
+
+Write `tracker = "owner/repo"` to `.dialogue.toml` at the repository root, and create the file when it is missing. Leave the commit to the user. When the project is public and the tracker is not, say that a committed file shows the tracker's name to everyone, and offer to set `tracker` in `~/.dialogue.toml` instead, where it applies to every project that names none.
+
+Without a `tracker`, decisions go only to a private tracker that `tasks.toml` approves for the checkout.
+
+## 4. Write the answers
 
 Edit `~/.dialogue.toml` with the client's edit tool. Change a key's line where the file has one. Otherwise add the line above the first `[table]`, since a line below it belongs to that table.
 
@@ -36,8 +48,6 @@ Edit `~/.dialogue.toml` with the client's edit tool. Change a key's line where t
 
 Leave every other line as it is, and skip the edit when the file already says this. Then run the command from step 1 again: it prints a WARNING when the file no longer reads.
 
-## 4. Report
+## 5. Report
 
 Say which lines changed. `thread choose` reads them at once, and the rest of dialogue applies from the next session. A `.dialogue.toml` closer to the working directory wins for each key it sets, so name one that sets either key here.
-
-After the tracker answer, add that a checkout with no approved private tracker records nothing and prints `Not recorded:` with the reason, and that `/tasks:task` approves one.

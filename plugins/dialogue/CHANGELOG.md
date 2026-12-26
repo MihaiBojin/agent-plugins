@@ -4,11 +4,19 @@
 
 ### Added
 
-`/dialogue:preflight` asks whether to record decisions, and whether to keep them in the repository or in a private tracker. It writes the answers to `~/.dialogue.toml`, which applies in every repository whose own `.dialogue.toml` does not set those keys.
+`tracker` in a project's `.dialogue.toml` names the tracker, public or private, that threads and decisions are filed in. Dialogue files in the project's own repository without a question. Before it files in any other tracker it asks `Create task in owner/repo? yes/no`, unless `trusted_repos` in `~/.dialogue.toml` lists that tracker. `thread record ID --yes` files the decision after a yes, and `thread record ID` retries one that failed. The setting needs tasks 0.7.0 or later.
+
+`/dialogue:preflight` asks whether to record decisions, and whether to keep them in the repository or in a tracker. For a tracker, it offers the project's own repository when the project's `.dialogue.toml` names none.
 
 ### Fixed
 
 Filing a thread or a decision as an issue works when another program named `task`, such as go-task, comes before the tasks plugin's on `PATH`. It failed with `unknown flag: --repo`.
+
+### Choices
+
+A repository file can name a tracker, and anyone who lands a change can edit that file. So dialogue asks before it files outside the project's own repository, and only the user file can turn the question off.
+
+Without `tracker`, decisions still go only to a private tracker that `tasks.toml` approves, as in 0.27.0.
 
 ## 0.27.0 - 2026-12-25
 

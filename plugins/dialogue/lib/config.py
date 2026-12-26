@@ -1,6 +1,7 @@
 """Dialogue's configuration: the nearest .dialogue.toml from the working directory upward, over ~/.dialogue.toml."""
 
 from pathlib import Path
+import re
 import tomllib
 
 import communication
@@ -20,8 +21,19 @@ KEYS = {
     'compact': (True, None, 'Show only the relevant threads and count the others; needs threads.'),
     'decisions': (False, None, 'Record each thread closed with a choice, where decisions_to says.'),
     'decisions_to': ('repo', ('repo', 'tracker'), 'Where decisions records a thread: .decisions/ at the repository '
-                     'root, or a closed issue in the private tracker that the tasks plugin approves for the checkout.'),
+                     'root, or a closed issue in tracker. Without tracker, the private one that tasks.toml approves.'),
+    'tracker': (None, ('owner/repo', 'glab://group/project'), 'Where threads and decisions are filed as issues. '
+                'Dialogue asks before it files outside the project\'s own repository.'),
+    'trusted_repos': ([], ('a list of trackers',), f'Trackers that are filed in without that question. Only ~/{NAME} '
+                      'can set it.'),
 }
+
+
+def tracker_uri(value):
+    """owner/repo on GitHub, gh://owner/repo or glab://group/project, as a URI. None when it is none of them."""
+    found = re.fullmatch(r'(?:(gh|glab)://)?([\w.-]+(?:/[\w.-]+)+)', value) if isinstance(value, str) else None
+    scheme, path = (found[1] or 'gh', found[2]) if found else (None, '')
+    return f'{scheme}://{path}' if found and (scheme == 'glab' or path.count('/') == 1) else None
 
 
 def user_file():
@@ -36,7 +48,10 @@ def find(cwd=None):
 def read(path):
     try:
         with path.open('rb') as stream:
-            return validate(tomllib.load(stream))
+            data = validate(tomllib.load(stream))
+        if 'trusted_repos' in data and path != user_file():
+            raise ValueError(f'only ~/{NAME} can set trusted_repos')
+        return data
     except (OSError, ValueError) as error:
         raise ValueError(f'cannot read {path}: {error}') from error
 
@@ -80,6 +95,16 @@ def validate(data):
             continue
         if key not in KEYS:
             raise ValueError(f'unknown key: {key}')
+        if key == 'tracker':
+            data[key] = tracker_uri(value)
+            if not data[key]:
+                raise ValueError('tracker must be owner/repo, gh://owner/repo or glab://group/project')
+            continue
+        if key == 'trusted_repos':
+            data[key] = [tracker_uri(item) for item in value] if isinstance(value, list) else [None]
+            if None in data[key]:
+                raise ValueError('trusted_repos must be a list of trackers such as ["owner/repo"]')
+            continue
         accepted = communication.names() if key == 'comms' else KEYS[key][1]
         if accepted is None and type(value) is not bool:
             raise ValueError(f'{key} must be true or false')
@@ -98,7 +123,8 @@ def reference():
              '| Key | Default | Values | Meaning |', '| --- | --- | --- | --- |']
     for key, (default, accepted, meaning) in KEYS.items():
         values = communication.names() if key == 'comms' else accepted or ('true', 'false')
-        shown = str(default).lower() if isinstance(default, bool) else f'"{default}"'
+        shown = (str(default).lower() if isinstance(default, bool) else f'"{default}"') if default else (
+            'false' if default is False else 'none')
         lines.append(f'| {key} | {shown} | {", ".join(values)} | {meaning} |')
     lines.extend(['', 'comms:', *(f'- {name}: {item["description"]}' for name, item in profiles.items()),
                   'style:', *(f'- {name}: {languages[internal]["description"]}' for name, internal in STYLES.items()),

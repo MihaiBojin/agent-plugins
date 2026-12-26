@@ -54,13 +54,18 @@ In that repository, dialogue is enabled with the `efficient` profile, and both g
 
 A plugin reads three kinds of key from the user file only, and a repository file cannot set them:
 
-- a destination outside the repository, such as a tracker or a list of repository owners
+- a destination outside the repository, such as a list of repository owners
 - an approval, such as the trackers that `task` may write to
-- a switch that skips a confirmation, such as `confirm_public_copy`
+- a switch that skips a confirmation, such as `confirm_public_copy` or `trusted_repos`
+
+A repository file may name a destination only when the plugin asks before each write there. Dialogue's `tracker`
+works this way: it asks unless the tracker is the project's own repository, one that `tasks.toml` approves for the
+checkout, or one in `trusted_repos`.
 
 A plugin that has such a key keeps its user file in the agent's own directory, `~/.claude` for Claude Code and
 `$CODEX_HOME` or `~/.codex` for Codex. The agent asks before it writes there, so text that the agent read cannot
-change the key.
+change the key. Dialogue is the exception: `trusted_repos` is in `~/.dialogue.toml`, which the agent's host does not
+protect the way it protects its own directory.
 
 A repository file may turn a feature on or off, and may choose between behaviours that stay inside the
 repository.

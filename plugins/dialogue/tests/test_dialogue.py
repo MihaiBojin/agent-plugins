@@ -306,6 +306,64 @@ class DialogueTest(unittest.TestCase):
         self.assertNotIn('--yes', self.task_calls()[0]['args'])
         self.assertEqual(self.state()['threads']['1']['status'], 'closed')
 
+    def waiting(self, tracker, visibility='public', origin=False):
+        """A fake task that waits for approval until it gets --yes."""
+        self.fake_task(code=3, stdout=json.dumps({'approval': {
+            'tracker': tracker, 'visibility': visibility, 'title': 't', 'origin': origin}}))
+        script = Path(self.tmp.name) / 'bin' / 'task'
+        script.write_text(script.read_text().replace(
+            'sys.stdout.write(', 'if "--yes" in args:\n    print(json.dumps({"issue": "' + tracker + '#7", "parent": "p"}))\n    sys.exit(0)\n'
+            'sys.stdout.write(', 1))
+
+    def test_a_decision_goes_to_the_projects_own_tracker_without_a_question(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='o/r')
+        self.waiting('gh://o/r', origin=True)
+        self.assertIn('Recorded: gh://o/r#7', self.decide('a'))
+        self.assertEqual([call['args'][7:] for call in self.task_calls()],
+                         [['--closed', '--to', 'gh://o/r'], ['--closed', '--to', 'gh://o/r', '--yes']])
+
+    def test_a_decision_for_another_tracker_waits_for_a_yes(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='me/notes')
+        self.waiting('gh://me/notes')
+        self.run_cli('thread', 'parent', 'gh://me/notes#123')
+        output = self.decide('a')
+        self.assertIn('Create task in me/notes#123? yes/no', output)
+        self.assertIn('me/notes is public', output)
+        self.assertIn('To skip this confirmation, add "me/notes" to trusted_repos in ~/.dialogue.toml', output)
+        self.assertIn('thread record 1 --yes', output)
+        self.assertEqual(len(self.task_calls()), 1)
+        self.assertEqual(self.state()['threads']['1']['status'], 'closed')
+        self.assertIn('Create task in', self.run_cli('thread', 'record', '1').stdout)
+        self.assertEqual(self.run_cli('thread', 'record', '1', '--yes').stdout, 'Recorded: gh://me/notes#7\n')
+        self.assertIn('nothing to record', self.run_cli('thread', 'record', '1', '--yes', ok=False).stderr)
+
+    def test_a_trusted_tracker_is_filed_in_without_a_question(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='Me/Notes')
+        self.configure(self.home, trusted_repos=['me/notes'])
+        self.waiting('gh://Me/Notes')
+        self.assertIn('Recorded: gh://Me/Notes#7', self.decide('a'))
+        self.assertEqual(len(self.task_calls()), 1)
+
+    def test_a_repository_file_cannot_trust_a_tracker_or_name_a_bad_one(self):
+        for keys, error in (({'trusted_repos': ['me/notes']}, 'only ~/.dialogue.toml'),
+                            ({'tracker': 'notes'}, 'tracker must'), ({'tracker': 'gh://a/b/c'}, 'tracker must'),
+                            ({'tracker': 7}, 'tracker must'), ({'tracker': 'https://x.y/z'}, 'tracker must')):
+            with self.subTest(keys=keys):
+                self.configure(enabled=True, **keys)
+                self.assertIn(error, self.run_cli('render').stdout)
+        self.configure()
+        self.configure(self.home, trusted_repos='me/notes')
+        self.assertIn('trusted_repos must', self.run_cli('render').stdout)
+
+    def test_a_thread_filed_as_a_task_asks_the_same_question(self):
+        self.configure(enabled=True, tracker='glab://g/s/p')
+        self.waiting('glab://g/s/p', visibility=None)
+        self.run_cli('thread', 'open', 'Storage')
+        asked = self.run_cli('thread', 'task', '1', ok=False).stderr
+        self.assertIn('Create task in glab://g/s/p? yes/no', asked)
+        self.assertIn('visibility is unknown', asked)
+        self.assertEqual(self.run_cli('thread', 'task', '1', '--yes').stdout, 'Filed: glab://g/s/p#7\n')
+
     def test_a_thread_is_filed_as_a_task_and_stays_open(self):
         self.fake_task()
         self.run_cli('thread', 'open', 'Storage: JSON or SQLite?', '--body', 'SQLite needs a migration.',
