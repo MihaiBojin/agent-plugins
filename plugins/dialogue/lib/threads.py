@@ -58,6 +58,8 @@ def validate_threads(data):
             raise ValueError('invalid thread why')
         if not isinstance(item.get('options'), dict):
             raise ValueError('invalid thread options')
+        if 'unrecorded' in item and item['unrecorded'] not in item['options']:
+            raise ValueError('invalid thread unrecorded')
         if list(item['options']) != [label(index) for index in range(1, len(item['options']) + 1)]:
             raise ValueError('invalid option sequence; state was not reset')
         for key, option in item['options'].items():

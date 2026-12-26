@@ -13,8 +13,8 @@ The log is `.decisions/` at the repository root. `thread choose` writes it: it
 records each thread it closes when `.dialogue.toml` sets `decisions = true`. This skill writes nothing.
 
 With `decisions_to = "tracker"`, `thread choose` files each record as a closed
-issue in the tracker that the tasks plugin approves for the checkout, and
-writes no file.
+issue in the `tracker` that `.dialogue.toml` names, and writes no file. Without
+`tracker`, it uses the one that the tasks plugin approves for the checkout.
 
 ## Three shapes of record
 
@@ -35,12 +35,13 @@ writes no file.
 
 ## Answering
 
-Search `.decisions/` for the topic in both file shapes. When `task` is on
-PATH, search the tracker too: `task checkpoint --repo .` prints the checkout's
-`tracker`, and for `gh://OWNER/REPO` the search is
+Search `.decisions/` for the topic in both file shapes. Search
+the tracker too: `tracker` in the nearest `.dialogue.toml`, or in
+`~/.dialogue.toml`. Without one, `task checkpoint --repo .` prints the
+checkout's `tracker`. For `OWNER/REPO` on GitHub, the search is
 `gh issue list -R OWNER/REPO --state closed --search 'decision: TOPIC in:title,body'`.
-Keep the tracker's name and its issue URLs out of anything public: the tracker
-is private. An issue that a later one names in `Replaces:` is no longer the
+Keep the name and the issue URLs of a tracker that is not public out of
+anything public. An issue that a later one names in `Replaces:` is no longer the
 answer.
 
 Answer with the choice, its reason and the options that lost. Cite each record

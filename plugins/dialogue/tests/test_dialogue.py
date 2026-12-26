@@ -231,7 +231,11 @@ class DialogueTest(unittest.TestCase):
         self.assertEqual(self.state()['threads']['2']['status'], 'closed')
 
     def fake_task(self, code=0, stdout='{"issue": "gh://o/r#7", "url": "https://github.com/o/r/issues/7"}', stderr=''):
-        """Put a fake task on PATH. It logs its arguments and the body file, then answers as told."""
+        """Put a fake tasks plugin on PATH. It logs its arguments and the body file, then answers as told.
+        Its manifest keeps an installed tasks plugin from running in its place."""
+        manifest = Path(self.tmp.name) / '.claude-plugin' / 'plugin.json'
+        manifest.parent.mkdir(exist_ok=True)
+        manifest.write_text('{"name": "tasks"}')
         bin_dir = Path(self.tmp.name) / 'bin'
         bin_dir.mkdir(exist_ok=True)
         self.task_log = Path(self.tmp.name) / 'task.jsonl'
@@ -302,6 +306,65 @@ class DialogueTest(unittest.TestCase):
         self.assertNotIn('--yes', self.task_calls()[0]['args'])
         self.assertEqual(self.state()['threads']['1']['status'], 'closed')
 
+    def waiting(self, tracker, visibility='public'):
+        """A fake task that waits for approval until it gets --yes."""
+        self.fake_task(code=3, stdout=json.dumps({'approval': {
+            'tracker': tracker, 'visibility': visibility, 'title': 't'}}))
+        script = Path(self.tmp.name) / 'bin' / 'task'
+        script.write_text(script.read_text().replace(
+            'sys.stdout.write(', 'if "--yes" in args:\n    print(json.dumps({"issue": "' + tracker + '#7", "parent": "p"}))\n    sys.exit(0)\n'
+            'sys.stdout.write(', 1))
+
+    def test_a_decision_for_the_projects_own_repository_waits_too(self):
+        subprocess.run(['git', 'init', '-q', str(self.work)], check=True)
+        subprocess.run(['git', '-C', str(self.work), 'remote', 'add', 'origin', 'git@github.com:o/r.git'], check=True)
+        self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='o/r')
+        self.waiting('gh://o/r')
+        self.assertIn('Create task in o/r? yes/no', self.decide('a'))
+        self.assertEqual([call['args'][7:] for call in self.task_calls()], [['--closed', '--to', 'gh://o/r']])
+
+    def test_a_decision_for_a_tracker_that_is_not_trusted_waits_for_a_yes(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='me/notes')
+        self.waiting('gh://me/notes')
+        self.run_cli('thread', 'parent', 'gh://me/notes#123')
+        output = self.decide('a')
+        self.assertIn('Create task in me/notes#123? yes/no', output)
+        self.assertIn('me/notes is public', output)
+        self.assertIn('To skip this confirmation, add "me/notes" to trusted_repos in ~/.dialogue.toml', output)
+        self.assertIn('thread record 1 --yes', output)
+        self.assertEqual(len(self.task_calls()), 1)
+        self.assertEqual(self.state()['threads']['1']['status'], 'closed')
+        self.assertIn('Create task in', self.run_cli('thread', 'record', '1').stdout)
+        self.assertEqual(self.run_cli('thread', 'record', '1', '--yes').stdout, 'Recorded: gh://me/notes#7\n')
+        self.assertIn('nothing to record', self.run_cli('thread', 'record', '1', '--yes', ok=False).stderr)
+
+    def test_a_trusted_tracker_is_filed_in_without_a_question(self):
+        self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='Me/Notes')
+        self.configure(self.home, trusted_repos=['me/notes'])
+        self.waiting('gh://Me/Notes')
+        self.assertIn('Recorded: gh://Me/Notes#7', self.decide('a'))
+        self.assertEqual(len(self.task_calls()), 1)
+
+    def test_a_repository_file_cannot_trust_a_tracker_or_name_a_bad_one(self):
+        for keys, error in (({'trusted_repos': ['me/notes']}, 'only ~/.dialogue.toml'),
+                            ({'tracker': 'notes'}, 'tracker must'), ({'tracker': 'gh://a/b/c'}, 'tracker must'),
+                            ({'tracker': 7}, 'tracker must'), ({'tracker': 'https://x.y/z'}, 'tracker must')):
+            with self.subTest(keys=keys):
+                self.configure(enabled=True, **keys)
+                self.assertIn(error, self.run_cli('render').stdout)
+        self.configure()
+        self.configure(self.home, trusted_repos='me/notes')
+        self.assertIn('trusted_repos must', self.run_cli('render').stdout)
+
+    def test_a_thread_filed_as_a_task_asks_the_same_question(self):
+        self.configure(enabled=True, tracker='glab://g/s/p')
+        self.waiting('glab://g/s/p', visibility=None)
+        self.run_cli('thread', 'open', 'Storage')
+        asked = self.run_cli('thread', 'task', '1', ok=False).stderr
+        self.assertIn('Create task in glab://g/s/p? yes/no', asked)
+        self.assertIn('visibility is unknown', asked)
+        self.assertEqual(self.run_cli('thread', 'task', '1', '--yes').stdout, 'Filed: glab://g/s/p#7\n')
+
     def test_a_thread_is_filed_as_a_task_and_stays_open(self):
         self.fake_task()
         self.run_cli('thread', 'open', 'Storage: JSON or SQLite?', '--body', 'SQLite needs a migration.',
@@ -347,6 +410,16 @@ class DialogueTest(unittest.TestCase):
         self.run_cli('thread', 'choose', '1', 'c', cwd=repo)
         self.assertTrue(path.read_text().startswith(
             f'---\nref: {path.parts[-3]}/a/001\nissue-key: gh://o/r#7\nowner: me\n---\n'))
+
+    def test_another_program_named_task_earlier_on_path_is_passed_over(self):
+        self.fake_task()
+        other = Path(self.tmp.name) / 'other' / 'bin'
+        other.mkdir(parents=True)
+        (other / 'task').write_text(f'#!{sys.executable}\nimport sys\nsys.exit("unknown flag: --repo")\n')
+        (other / 'task').chmod(0o755)
+        self.env['PATH'] = f'{other}{os.pathsep}{self.env["PATH"]}'
+        self.run_cli('thread', 'open', 'Storage')
+        self.assertEqual(self.run_cli('thread', 'task', '1').stdout, 'Filed: gh://o/r#7\n')
 
     def test_a_task_that_is_not_filed_saves_nothing_and_records_no_choice(self):
         self.run_cli('thread', 'open', 'Storage')
