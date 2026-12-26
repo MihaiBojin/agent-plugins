@@ -36,7 +36,7 @@ Dialogue runs alone. Each plugin below adds a step when it is installed.
 
 Dialogue reads the nearest `.dialogue.toml`, starting in the session's working directory and moving up to the filesystem root. `~/.dialogue.toml` is your user file: it supplies each key that the nearest file leaves out, and it applies alone where no nearer file exists. The `[guidelines]` table merges line by line. Without either file, dialogue is off. A change applies from the next session. [The configuration rules](https://github.com/MihaiBojin/agent-plugins/blob/main/docs/configuration.md) cover every plugin in this marketplace.
 
-`/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing. It prints a WARNING when an existing file leaves dialogue off, and leaves that file as it is. Otherwise it asks whether to [record decisions](#the-decision-log) and where, in the repository or in a tracker, and writes your answers to `~/.dialogue.toml`. For a tracker, it offers the project's own repository and writes `tracker` to the project's `.dialogue.toml`, unless that file already names one. Codex's sandbox cannot write to the home directory, so in Codex the command needs approval to run outside the sandbox, or you create the file yourself.
+`/dialogue:preflight` creates `~/.dialogue.toml` with `enabled = true` when it is missing. It prints a WARNING when an existing file leaves dialogue off, and leaves that file as it is. Otherwise it asks whether to [record decisions](#the-decision-log) and where, in the repository or in a tracker, and writes your answers to `~/.dialogue.toml`. For a tracker, it offers the project's own repository and writes `tracker` to the project's `.dialogue.toml`, unless that file already names one. It then offers to add the tracker to `trusted_repos`. Codex's sandbox cannot write to the home directory, so in Codex the command needs approval to run outside the sandbox, or you create the file yourself.
 
 ```toml
 enabled = true
@@ -175,8 +175,8 @@ tracker = "owner/repo"
 The issue's title is `decision: ` and the thread's title. Its body holds the same `a:`, `why:` and `alt:` lines as a file record, then the thread's context and body, and the session and thread it came from. `thread choose` prints the issue as `Recorded: gh://owner/private-tasks#13`.
 
 - Dialogue looks for the tasks plugin's `task` on `PATH`, and passes over another program of that name, such as [go-task](https://taskfile.dev).
-- When `tracker` is the project's own repository, the `origin` remote, dialogue files there without a question, public or not. Anyone can read an issue in a public repository, and nobody reviews the text before it is filed.
-- For any other tracker, dialogue files nothing until you agree. The choice stands, and the agent asks you `Create task in owner/repo#12? yes/no`, with the tracker's visibility. After a yes, it runs `thread record 1 --yes`. A tracker that `tasks.toml` approves for the checkout needs no question.
+- Dialogue files nothing in `tracker` until you agree, the project's own repository included. The choice stands, and the agent asks you `Create task in owner/repo#12? yes/no`, with the tracker's visibility. After a yes, it runs `thread record 1 --yes`. A tracker that `tasks.toml` approves for the checkout needs no question.
+- Anyone can read an issue in a public repository, and nobody reviews the text before it is filed.
 - `trusted_repos = ["owner/repo"]` in `~/.dialogue.toml` skips the question for the trackers it lists. A repository's `.dialogue.toml` that sets the key is refused.
 - Without `tracker`, decisions go to the tracker that `tasks.toml` approves for the checkout, and only when it is private.
 - A `5#` marker files a thread in `tracker` under the same rules.

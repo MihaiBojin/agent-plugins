@@ -306,23 +306,24 @@ class DialogueTest(unittest.TestCase):
         self.assertNotIn('--yes', self.task_calls()[0]['args'])
         self.assertEqual(self.state()['threads']['1']['status'], 'closed')
 
-    def waiting(self, tracker, visibility='public', origin=False):
+    def waiting(self, tracker, visibility='public'):
         """A fake task that waits for approval until it gets --yes."""
         self.fake_task(code=3, stdout=json.dumps({'approval': {
-            'tracker': tracker, 'visibility': visibility, 'title': 't', 'origin': origin}}))
+            'tracker': tracker, 'visibility': visibility, 'title': 't'}}))
         script = Path(self.tmp.name) / 'bin' / 'task'
         script.write_text(script.read_text().replace(
             'sys.stdout.write(', 'if "--yes" in args:\n    print(json.dumps({"issue": "' + tracker + '#7", "parent": "p"}))\n    sys.exit(0)\n'
             'sys.stdout.write(', 1))
 
-    def test_a_decision_goes_to_the_projects_own_tracker_without_a_question(self):
+    def test_a_decision_for_the_projects_own_repository_waits_too(self):
+        subprocess.run(['git', 'init', '-q', str(self.work)], check=True)
+        subprocess.run(['git', '-C', str(self.work), 'remote', 'add', 'origin', 'git@github.com:o/r.git'], check=True)
         self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='o/r')
-        self.waiting('gh://o/r', origin=True)
-        self.assertIn('Recorded: gh://o/r#7', self.decide('a'))
-        self.assertEqual([call['args'][7:] for call in self.task_calls()],
-                         [['--closed', '--to', 'gh://o/r'], ['--closed', '--to', 'gh://o/r', '--yes']])
+        self.waiting('gh://o/r')
+        self.assertIn('Create task in o/r? yes/no', self.decide('a'))
+        self.assertEqual([call['args'][7:] for call in self.task_calls()], [['--closed', '--to', 'gh://o/r']])
 
-    def test_a_decision_for_another_tracker_waits_for_a_yes(self):
+    def test_a_decision_for_a_tracker_that_is_not_trusted_waits_for_a_yes(self):
         self.configure(enabled=True, decisions=True, decisions_to='tracker', tracker='me/notes')
         self.waiting('gh://me/notes')
         self.run_cli('thread', 'parent', 'gh://me/notes#123')

@@ -23,8 +23,8 @@ KEYS = {
     'decisions_to': ('repo', ('repo', 'tracker'), 'Where decisions records a thread: .decisions/ at the repository '
                      'root, or a closed issue in tracker. Without tracker, the private one that tasks.toml approves.'),
     'tracker': (None, ('owner/repo', 'glab://group/project'), 'Where threads and decisions are filed as issues. '
-                'Dialogue asks before it files outside the project\'s own repository.'),
-    'trusted_repos': ([], ('a list of trackers',), f'Trackers that are filed in without that question. Only ~/{NAME} '
+                'Dialogue asks before each filing.'),
+    'trusted_repos': ([], ('a list of trackers',), f'Trackers that are filed in without a question. Only ~/{NAME} '
                       'can set it.'),
 }
 

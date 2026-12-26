@@ -150,7 +150,7 @@ class Unconfirmed(ValueError):
 
 
 def question(waiting, flags):
-    """What to ask before an issue goes outside the project's own repository."""
+    """What to ask before an issue goes to a tracker that the user has not trusted."""
     tracker, seen = waiting['tracker'], waiting['visibility']
     name = tracker.removeprefix('gh://')
     parent = flags[flags.index('--parent') + 1] if '--parent' in flags else ''
@@ -173,12 +173,9 @@ def file_task(title, text, *flags, settings, confirmed=False):
     with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='', suffix='.md') as file:
         file.write(text)
         file.flush()
-        command = [task, 'create', '--repo', os.getcwd(), '--title', title, '--body-file', file.name, *flags]
-        done = subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL)
-        waiting = json.loads(done.stdout)['approval'] if done.returncode == 3 and '"approval"' in done.stdout else None
-        if waiting and waiting.get('origin'):  # the project's own repository needs no question
-            waiting = None
-            done = subprocess.run([*command, '--yes'], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        done = subprocess.run([task, 'create', '--repo', os.getcwd(), '--title', title, '--body-file', file.name, *flags],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    waiting = json.loads(done.stdout)['approval'] if done.returncode == 3 and '"approval"' in done.stdout else None
     if waiting and tracker:
         raise Unconfirmed(question(waiting, flags))
     if waiting:

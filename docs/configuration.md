@@ -59,8 +59,7 @@ A plugin reads three kinds of key from the user file only, and a repository file
 - a switch that skips a confirmation, such as `confirm_public_copy` or `trusted_repos`
 
 A repository file may name a destination only when the plugin asks before each write there. Dialogue's `tracker`
-works this way: it asks unless the tracker is the project's own repository, one that `tasks.toml` approves for the
-checkout, or one in `trusted_repos`.
+works this way: it asks unless `tasks.toml` approves the tracker for the checkout, or `trusted_repos` lists it.
 
 A plugin that has such a key keeps its user file in the agent's own directory, `~/.claude` for Claude Code and
 `$CODEX_HOME` or `~/.codex` for Codex. The agent asks before it writes there, so text that the agent read cannot

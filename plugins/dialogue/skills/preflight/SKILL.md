@@ -26,13 +26,15 @@ When the user cannot answer, as in a run with no person present, change nothing 
 
 ## 3. Ask for the project's tracker
 
-Do this step only after the tracker answer, inside a git repository, when the nearest `.dialogue.toml` in that repository sets no `tracker`. Find the project's own repository and its visibility with `gh repo view --json nameWithOwner,visibility`; for a project on GitLab, use its path as `glab://group/project`. Then ask which tracker this project files in:
+Do this step only after the tracker answer, inside a git repository. When the nearest `.dialogue.toml` in that repository sets `tracker`, keep it and go on to `trusted_repos` below. Otherwise find the project's own repository and its visibility with `gh repo view --json nameWithOwner,visibility`; for a project on GitLab, use its path as `glab://group/project`. Then ask which tracker this project files in:
 
 - The project's own repository, named with its visibility. For a public one, say that anyone can read the issues. Offer this one first.
-- Another repository that the user names. Say that dialogue asks before it files there, unless `trusted_repos` in `~/.dialogue.toml` lists it, and ask whether to add it.
+- Another repository that the user names.
 - None for now.
 
 Write `tracker = "owner/repo"` to `.dialogue.toml` at the repository root, and create the file when it is missing. Leave the commit to the user. When the project is public and the tracker is not, say that a committed file shows the tracker's name to everyone, and offer to set `tracker` in `~/.dialogue.toml` instead, where it applies to every project that names none.
+
+Dialogue asks before each filing, in the project's own repository too, until `trusted_repos` in `~/.dialogue.toml` lists the tracker. Offer to add the tracker the user chose, or the one the project's file already names, and state its visibility. Add it only after a yes, as in `trusted_repos = ["owner/repo"]`, and keep the entries already there.
 
 Without a `tracker`, decisions go only to a private tracker that `tasks.toml` approves for the checkout.
 
