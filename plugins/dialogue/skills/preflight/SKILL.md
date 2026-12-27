@@ -22,11 +22,13 @@ Read `~/.dialogue.toml` with the client's file tool, then ask both questions in 
    - In the repository: a file in `.decisions/`, which anyone who can read the repository can read once it is committed.
    - In a tracker: a closed issue, in the tracker that step 3 sets. This needs the tasks plugin, 0.7.0 or later.
 
+When the user asks for both places, say that dialogue records in one, and ask question 2 again by itself.
+
 When the user cannot answer, as in a run with no person present, change nothing and say so.
 
 ## 3. Ask for the project's tracker
 
-Do this step only after the tracker answer, inside a git repository. When the nearest `.dialogue.toml` in that repository sets `tracker`, keep it and go on to `trusted_repos` below. Otherwise find the project's own repository and its visibility with `gh repo view --json nameWithOwner,visibility`; for a project on GitLab, use its path as `glab://group/project`. Then ask which tracker this project files in:
+Do this step only when the user has already answered yes and chosen a tracker, inside a git repository. After any other answer, go to step 4 and ask nothing about a tracker. Never put this question in the same call as a question from step 2. When the nearest `.dialogue.toml` in that repository sets `tracker`, keep it and go on to `trusted_repos` below. Otherwise find the project's own repository and its visibility with `gh repo view --json nameWithOwner,visibility`; for a project on GitLab, use its path as `glab://group/project`. Then ask which tracker this project files in:
 
 - The project's own repository, named with its visibility. For a public one, say that anyone can read the issues. Offer this one first.
 - Another repository that the user names.
