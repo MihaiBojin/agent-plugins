@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.3 - 2026-12-27
+
+### Fixed
+
+`/dialogue:preflight` asks which tracker the project files in only after you choose to record decisions in a tracker. Claude could ask it together with the question about where to record them, and then discard the tracker you picked when you chose the repository. When you ask for both places, it says that dialogue records in one and asks again.
+
 ## 0.28.2 - 2026-12-27
 
 ### Fixed
