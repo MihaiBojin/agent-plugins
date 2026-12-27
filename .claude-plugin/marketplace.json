@@ -33,7 +33,7 @@
       "name": "dialogue",
       "source": "./plugins/dialogue",
       "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
-      "version": "0.28.1",
+      "version": "0.28.2",
       "author": {
         "name": "Mihai Bojin"
       },
@@ -80,7 +80,7 @@
       "name": "tasks",
       "source": "./plugins/tasks",
       "description": "Files and mirrors issues in approved trackers, syncs their state, reads Git checkpoints as JSON, and hands a session's work over through an offload issue",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.2 - 2026-12-27
+
+### Fixed
+
+The `decisions` skill looks for the tasks plugin's `task`, not another program of that name, when no `.dialogue.toml` names a tracker.
+
 ## 0.28.1 - 2026-12-26
 
 ### Fixed

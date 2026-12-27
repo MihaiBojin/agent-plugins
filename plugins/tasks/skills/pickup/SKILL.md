@@ -12,10 +12,15 @@ description: >
 
 `task pickup` reads the issue, compares each branch it recorded with the
 remote and each pull request with its host, and posts a comment that names
-this session. Give `--repo` a checkout of the repository the work is in.
+this session. Run it by its path, `"${CLAUDE_PLUGIN_ROOT}/bin/task"`, wherever
+this skill says `task`: another program of that name, such as go-task, can come
+first on `PATH`. In Codex, the path is `../../bin/task` from this skill's
+directory.
+
+Give `--repo` a checkout of the repository the work is in.
 
 ```shell
-task pickup --repo PATH ISSUE --session SESSION
+"${CLAUDE_PLUGIN_ROOT}/bin/task" pickup --repo PATH ISSUE --session SESSION
 ```
 
 ISSUE is the issue's URL or `gh://owner/repo#12`. SESSION names this session:

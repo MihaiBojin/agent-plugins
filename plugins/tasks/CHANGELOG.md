@@ -2,6 +2,12 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.7.1 - 2026-12-27
+
+### Fixed
+
+The `task`, `offload` and `pickup` skills and the `sync` agent run the plugin's own `bin/task` by its path. They ran `task`, which is another program where go-task comes first on `PATH`. A permission rule that names `task` alone does not cover the path.
+
 ## 0.7.0 - 2026-12-26
 
 ### Added
