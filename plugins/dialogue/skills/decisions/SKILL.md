@@ -38,7 +38,9 @@ issue in the `tracker` that `.dialogue.toml` names, and writes no file. Without
 Search `.decisions/` for the topic in both file shapes. Search
 the tracker too: `tracker` in the nearest `.dialogue.toml`, or in
 `~/.dialogue.toml`. Without one, `task checkpoint --repo .` prints the
-checkout's `tracker`. For `OWNER/REPO` on GitHub, the search is
+checkout's `tracker`. Use the `task` from the tasks plugin's `bin` directory,
+which `which -a task` lists: go-task has the same name and may come first.
+For `OWNER/REPO` on GitHub, the search is
 `gh issue list -R OWNER/REPO --state closed --search 'decision: TOPIC in:title,body'`.
 Keep the name and the issue URLs of a tracker that is not public out of
 anything public. An issue that a later one names in `Replaces:` is no longer the

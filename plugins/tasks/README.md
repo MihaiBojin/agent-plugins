@@ -14,8 +14,9 @@ Install Git and `uv`. Sign in with `gh` for github.com or `glab` for gitlab.com.
 | Claude Code | `claude plugin marketplace add MihaiBojin/agent-plugins` | `claude plugin install tasks@mihaibojin` |
 | Codex       | `codex plugin marketplace add MihaiBojin/agent-plugins`  | `codex plugin add tasks@mihaibojin`      |
 
-The examples use the plugin's `bin/task`. If `task --help` omits `mirror`, use the full path to
-the plugin's executable. The plugin supplies `git-worktrees` for checkpoints.
+The examples use the plugin's `bin/task`. If `task --help` omits `mirror`, another program such as
+[go-task](https://taskfile.dev) comes first on `PATH`: use the full path to the plugin's executable. The skills
+always do. The plugin supplies `git-worktrees` for checkpoints.
 
 ## Approve trackers
 

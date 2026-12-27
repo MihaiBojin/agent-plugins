@@ -11,10 +11,15 @@ description: >
 
 # task: file, mirror and sync issues
 
-The `task` CLI on `PATH` does the fixed steps: it finds the tracker approved
+The plugin's `task` CLI does the fixed steps: it finds the tracker approved
 for the checkout, calls `gh` or `glab`, writes the link lines and follows
 them. This skill writes the text and asks the user what only the user can
 decide.
+
+Run it by its path, `"${CLAUDE_PLUGIN_ROOT}/bin/task"`, wherever
+this skill says `task`: another program of that name, such as go-task, can come
+first on `PATH`. In Codex, the path is `../../bin/task` from this skill's
+directory.
 
 Pass text to `task` only through files and arguments, never through a shell
 string. Give `--repo` the repository around the working directory. When more
@@ -60,7 +65,7 @@ Write a title and a body from the request and from what this session knows.
 Keep all the detail: file paths, causes, steps to reproduce.
 
 ```shell
-task create --repo PATH --title "TITLE" --body-file BODY.md
+"${CLAUDE_PLUGIN_ROOT}/bin/task" create --repo PATH --title "TITLE" --body-file BODY.md
 ```
 
 When the user wants the issue kept private, add `--private`. When it may be
@@ -92,7 +97,7 @@ and links the two. Use it both ways:
   Without `--title` the copy takes the original's title.
 
 ```shell
-task mirror --repo PATH gh://OWNER/REPO#NUMBER --to gh://OWNER/OTHER \
+"${CLAUDE_PLUGIN_ROOT}/bin/task" mirror --repo PATH gh://OWNER/REPO#NUMBER --to gh://OWNER/OTHER \
   --title "TITLE" --body-file BODY.md
 ```
 
@@ -123,7 +128,7 @@ tell the user what state an issue is in. After you close an issue, run the
 sync for it yourself and wait:
 
 ```shell
-task sync --repo PATH gh://OWNER/REPO#NUMBER
+"${CLAUDE_PLUGIN_ROOT}/bin/task" sync --repo PATH gh://OWNER/REPO#NUMBER
 ```
 
 Show the user every entry under `mismatched` in the JSON. `task` changed

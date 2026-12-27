@@ -12,11 +12,12 @@ You run one command and report its result. The caller gives you a repository
 path, and sometimes one issue to start from.
 
 ```shell
-task sync --repo PATH
-task sync --repo PATH gh://OWNER/REPO#NUMBER
+"${CLAUDE_PLUGIN_ROOT}/bin/task" sync --repo PATH
+"${CLAUDE_PLUGIN_ROOT}/bin/task" sync --repo PATH gh://OWNER/REPO#NUMBER
 ```
 
-Run it once. Do not edit any file, and do not run any other command that
+Run it once, by that path: another program named `task`, such as go-task, can
+come first on `PATH`. Do not edit any file, and do not run any other command that
 writes.
 
 Report the JSON's `closed`, `skipped` and `mismatched` lists as they are, and

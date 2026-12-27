@@ -16,16 +16,21 @@ skill lists and the issue it files. It approves nothing else: no merge, no
 force push, no deletion of a branch, a file or a resource. When you started
 this skill without such a request, ask the user before the first commit.
 
-The `task` CLI on `PATH` reads the checkout, scans the text and files the
+The plugin's `task` CLI reads the checkout, scans the text and files the
 issue; `/tasks:pickup` reads the issue back on the other side. This skill
 writes the text and asks the user what only the user can decide. Pass text to
 `task` only through files and arguments. Give `--repo` the worktree of this
 session.
 
+Run it by its path, `"${CLAUDE_PLUGIN_ROOT}/bin/task"`, wherever
+this skill says `task`: another program of that name, such as go-task, can come
+first on `PATH`. In Codex, the path is `../../bin/task` from this skill's
+directory.
+
 ## 1. Read the checkpoint
 
 ```shell
-task checkpoint --repo PATH --branch NAME ...
+"${CLAUDE_PLUGIN_ROOT}/bin/task" checkpoint --repo PATH --branch NAME ...
 ```
 
 Add `--branch` for every other branch this session worked on, such as the
@@ -118,7 +123,7 @@ write those yourself.
 ## 6. File
 
 ```shell
-task offload --repo PATH --branch NAME ... --title "TITLE" \
+"${CLAUDE_PLUGIN_ROOT}/bin/task" offload --repo PATH --branch NAME ... --title "TITLE" \
   --body-file BODY.md --session SESSION
 ```
 
