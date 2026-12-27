@@ -20,8 +20,10 @@ on:
 # Deny by default; each job grants only what it needs.
 permissions: {}
 
+# A push groups by commit, because publishing a release tag needs its merge
+# commit's own run to finish. Pull requests cancel superseded runs.
 concurrency:
-  group: validate-${{ github.ref }}-${{ inputs.commit }}
+  group: validate-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ inputs.commit }}
   cancel-in-progress: true
 
 env:
