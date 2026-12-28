@@ -47,10 +47,10 @@
         "source": "git-subdir",
         "url": "https://github.com/MihaiBojin/worktrees.git",
         "path": "plugin",
-        "ref": "v0.25.0"
+        "ref": "v0.25.1"
       },
       "description": "Read CI, rebase onto the head branch, describe, ship and merge pull requests, and prune finished worktrees through the worktrees CLI",
-      "version": "0.25.0"
+      "version": "0.25.1"
     },
     {
       "name": "technical-writer",
