@@ -56,7 +56,7 @@
       "name": "technical-writer",
       "source": "./plugins/technical-writer",
       "description": "Write technical prose, PR descriptions and project READMEs, and audit README claims against the repository",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"
