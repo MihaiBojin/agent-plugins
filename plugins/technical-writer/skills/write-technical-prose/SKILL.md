@@ -4,7 +4,7 @@ description: >
   Write or review software prose in the shape its reader needs. Use when asked
   to write, draft, edit or review a bug report, postmortem, incident update,
   design doc or RFC, decision record, runbook, error message, commit message,
-  code comment, tutorial, blog post, status update, review comment,
+  code comment, tutorial, blog or LinkedIn post, status update, review comment,
   deprecation notice, decision request, escalation or handoff, or a brief for
   another agent. Triggers on: write a postmortem, draft an RFC, file a bug,
   write the runbook, word this error message, review this doc. Picks the
@@ -61,6 +61,7 @@ ASD-STE100 Issue 9 as STE. A rule marked "practice" comes from neither.
 | Explain code to its next maintainer              | [Code comment](genres/code-comment.md)               | Changing the code                | Why, not what                                           | One to three sentences            |
 | Teach a task or document a reference             | [Tutorial, how-to and reference](genres/tutorial.md) | Learning or looking up an answer | Scope, steps, examples and expected results             | As the task needs                 |
 | Write a personal blog post                       | [Personal blog post](genres/blog-post.md)            | Reading out of interest          | The problem, what was tried, what works now             | As the story needs                |
+| Write a LinkedIn post                            | [LinkedIn post](genres/linkedin-post.md)             | Scrolling a feed                 | Result first, short paragraphs, links in a comment      | 900 to 1,300 characters           |
 | Report progress                                  | [Status update](genres/status-update.md)             | Scanning for risk                | Changes, risks, needs, next                             | About five lines                  |
 | Review a change                                  | [Review comment](genres/review-comment.md)           | Fixing their change              | Severity, finding, evidence, fix                        | One to four sentences             |
 | Announce a deprecation or a break                | [Deprecation notice](genres/deprecation.md)          | Checking impact                  | What, who, what to do, by when                          | Under a page                      |
@@ -319,6 +320,9 @@ Before you hand a document over, edit it as its reader would read it:
 1. Read it as the named reader, not as the person who wrote the code.
 2. Trace every name, number, date, identifier, command and URL to the source.
    Mark the ones you cannot trace as `[Missing: what is needed]`, or cut them.
+   When a link supports a claim, open it and find the passage that says so, with
+   the same number, date and scope. A search result or your memory is not a check.
+   When the page does not open, report the claim as unchecked.
 3. Read the [humanizer](../write-project-readme/references/humanizer.md) and
    edit the draft against its patterns, under `human_voice`. Then search the
    draft again for the five tells that `human_voice` names.

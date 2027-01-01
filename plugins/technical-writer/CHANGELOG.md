@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 - 2027-01-01
+
+### Added
+
+`write-technical-prose` has a genre for LinkedIn posts. It puts the result in the first line and the links in the first comment, and returns both as text to paste.
+
+The blog post genre interviews an author who has no notes, one question at a time, and accepts the transcript of a voice note. It offers two or three openings, and marks a missing reason or opinion as `[Author: your view on X]`. The author's own habits survive the edit for `human_voice`. A rule learned from the author's changes is saved only after they agree to it.
+
+`self_edit` opens each link that supports a claim and looks for the passage that says so. A page that does not open leaves the claim unchecked.
+
+### Choices
+
+Two evals cover the genres, `blog-post` and `linkedin-post`. With Claude Sonnet as writer and judge, all three runs of each passed every check, after one check was narrowed: it had failed replies that told the author which details the post leaves out.
+
+The LinkedIn genre makes no claim about reach, because nothing here measures it. The lengths are working targets.
+
 ## 0.8.0 - 2027-01-01
 
 ### Added
