@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 - 2027-01-01
+
+### Added
+
+`write-technical-prose` has a genre for personal blog posts. It starts from the author's rough notes, keeps their sentences, and lists for the author each reason or opinion that they did not supply. It allows contractions, and humor that comes from the author.
+
+### Choices
+
+The genre holds rules that fit any author. One author's habits stay out: the skill reads a post they wrote or like, and matches that. The rules come from two posts by one author, described in `docs/superpowers/specs/2027-01-01-blog-post-style.md`. No eval covers the genre yet.
+
 ## 0.7.3 - 2026-12-25
 
 ### Fixed
