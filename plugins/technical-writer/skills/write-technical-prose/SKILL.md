@@ -4,7 +4,7 @@ description: >
   Write or review software prose in the shape its reader needs. Use when asked
   to write, draft, edit or review a bug report, postmortem, incident update,
   design doc or RFC, decision record, runbook, error message, commit message,
-  code comment, tutorial, status update, review comment,
+  code comment, tutorial, blog post, status update, review comment,
   deprecation notice, decision request, escalation or handoff, or a brief for
   another agent. Triggers on: write a postmortem, draft an RFC, file a bug,
   write the runbook, word this error message, review this doc. Picks the
@@ -60,6 +60,7 @@ ASD-STE100 Issue 9 as STE. A rule marked "practice" comes from neither.
 | Record a change in history                       | [Commit message](genres/commit-message.md)           | Reading `git log` or `git blame` | Subject, then why                                       | Subject under about 72 characters |
 | Explain code to its next maintainer              | [Code comment](genres/code-comment.md)               | Changing the code                | Why, not what                                           | One to three sentences            |
 | Teach a task or document a reference             | [Tutorial, how-to and reference](genres/tutorial.md) | Learning or looking up an answer | Scope, steps, examples and expected results             | As the task needs                 |
+| Write a personal blog post                       | [Personal blog post](genres/blog-post.md)            | Reading out of interest          | The problem, what was tried, what works now             | As the story needs                |
 | Report progress                                  | [Status update](genres/status-update.md)             | Scanning for risk                | Changes, risks, needs, next                             | About five lines                  |
 | Review a change                                  | [Review comment](genres/review-comment.md)           | Fixing their change              | Severity, finding, evidence, fix                        | One to four sentences             |
 | Announce a deprecation or a break                | [Deprecation notice](genres/deprecation.md)          | Checking impact                  | What, who, what to do, by when                          | Under a page                      |

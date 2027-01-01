@@ -24,6 +24,7 @@ The prose skill selects a format for the reader and the task. It covers these ki
 - Error messages
 - Commit messages and code comments
 - Tutorials, how-tos and references
+- Personal blog posts, from the author's own notes
 - Status updates, review comments and decision requests
 - Deprecation and breaking-change notices
 - Escalations and handoffs, in SBAR, I-PASS or CUS form
