@@ -13,7 +13,8 @@ from metrics import turn_metrics
 SETTING_COLUMNS = ('comms', 'style', 'situation', 'signals', 'threads')
 METRIC_COLUMNS = ('words', 'sentences', 'mean_sentence_words', 'long_sentences', 'headings', 'bullets',
                   'numbered_items', 'tables', 'em_dashes', 'contractions',
-                  'latin_abbreviations', 'unexpanded_acronyms', 'bare_demonstratives', 'long_paragraphs',
+                  'latin_abbreviations', 'unexpanded_acronyms', 'bare_demonstratives', 'claim_labels',
+                  'long_paragraphs',
                   'lists_without_lead_in', 'nested_items',
                   'decisions_heading',
                   'thread_headings', 'option_lines', 'recommended', 'footer', 'markers', 'framework',
