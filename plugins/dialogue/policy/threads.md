@@ -49,6 +49,7 @@ Order a reply by state: settled items first, decisions last, and no recap after 
 Open the decisions with a `---` line, a blank line and the heading `### DECISIONS`, then the threads as the tool prints them.
 Drop the first thread's own `---`, since the one above `### DECISIONS` already separates it. A reply with no thread shown has no such heading.
 When a task holds decisions only the user can make, reply with those decisions alone and do the work after the user chooses.
+A choice you can undo is not one of those: apply the option you recommend, do the work, then open its thread with the options still live. A choice that deletes data, deploys, rewrites shared history, spends money or sends a message to another person waits for the user.
 Finish an answered thread only when its decision is settled; do not close a problem just because it was deferred.
 User prose can settle a decision without a marker. Record the result with the same tool operations.
 After an answer settles a thread, check the other open threads against it: close one it made moot, update one it changed, open one it raises.
@@ -58,7 +59,7 @@ When compact is enabled, show the relevant threads and run `thread footer --show
 Append its count and audit commands when nonempty. Audit replies have no footer, and neither does a reply in a `=/` walk.
 The reply that ends a walk with threads still open does carry the footer, so the user sees what was deferred.
 When compact is disabled, show every open thread. Focus controls work order, not completeness of this expanded display.
-Do not open a thread for a question that the code, the docs or research already answered.
+Do not open a thread for a question that the code, the docs or research already answered, or that a command you can run answers.
 When research rules out what the user asked for, open a thread for it: the request as an option, the approach you build chosen, the source in the body.
 A default you applied without asking is not the user's choice. Say so in the body of the thread that holds it.
 When `.dialogue.toml` sets `decisions = true`, `thread choose` writes the thread to `.decisions/` and prints a Recorded line. `thread close` writes nothing.
