@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.31.0 - 2027-01-02
+
+### Added
+
+The `pyramid` and `direct` profiles include `claim_labels`: the agent labels a claim that it did not verify as inferred or as a guess, and does not hand you a check that it can run. To turn it off, add `claim_labels = false` under `[guidelines]` in `.dialogue.toml`.
+
+### Choices
+
+Dialogue 0.30.0 kept the guideline out of every profile, because one model had run it. A second run on 2027-01-02 used `claude:sonnet`: the `ablation` suite with the unit `ref.-claim_labels`, 6 repeats, 96 sessions, 11.07 dollars.
+
+| Model  | Replies with a label, with the guideline | Without it |
+| ------ | ---------------------------------------- | ---------- |
+| Sonnet | 21 of 48                                 | 4 of 48    |
+| Haiku  | 12 of 48                                 | 2 of 48    |
+
+On Sonnet, words per reply rise only in the `procedure` scenario, 233 against 179. Three Sonnet labels were read, and each fits its claim, such as "Inferred, not tested" on behavior that the agent did not run.
+
+The run also answered a second question: whether a profile should select guidelines by the session's model, on the idea that a larger model gains less. Sonnet gains at least as much as Haiku, so dialogue keeps one policy for every model.
+
+The `efficient` profile does not get the guideline. Its replies take one to three sentences, and the `routine-question` scenario showed no labels on either model.
+
+Not measured: Opus, Codex, and the second sentence of the rule.
+
 ## 0.30.1 - 2027-01-02
 
 The README says when the agent opens a thread: never for a question that a command it can run answers, after the work for a choice that it can undo, and before the work for a choice that deletes data, deploys, rewrites shared history, spends money or messages another person. It also says how to turn on `claim_labels`.
