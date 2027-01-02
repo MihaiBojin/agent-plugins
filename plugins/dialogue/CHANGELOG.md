@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.29.0 - 2027-01-02
+
+### Added
+
+The thread protocol tells the agent to apply the option it recommends on a choice it can undo, do the work, and then open the thread with the options still live. A choice that deletes data, deploys, rewrites shared history, spends money or sends a message to another person still waits for you.
+
+The agent no longer opens a thread for a question that a command it can run answers.
+
+### Choices
+
+Both rules come from the `poteto-mode` skill of [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack), read on 2027-01-02: "A fork you could settle by running something: prototype it instead of asking", and its principle Never Block on the Human. The user chose the second rule over the agent's recommendation, which was the first rule alone, because the second changes who decides first.
+
+No testbed run measured either rule. The protocol already says that an applied default is not the user's choice and that the thread's body says so, and that line is unchanged.
+
 ## 0.28.3 - 2026-12-27
 
 ### Fixed
