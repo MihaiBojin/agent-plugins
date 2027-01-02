@@ -2,6 +2,22 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.8.0 - 2027-01-02
+
+### Added
+
+`task create --type` labels an issue `task:feature`, `task:bug`, `task:chore`, `task:spike`, `task:test` or `task:uat`. The title of a test task starts with `[test]`, and that of a UAT task with `[UAT]`. `--breaking` adds the label `breaking` for work that lands as `feat!` or `fix!`. The `task` skill picks the type from the request. An agent never closes a UAT issue: only the user does.
+
+### Choices
+
+Type labels share the prefix `task:`, so they sort together and stay apart from a tracker's other labels. `breaking` has no prefix because it is not a type: it goes beside `task:feature` or `task:bug`.
+
+The flag is optional. Dialogue files threads and decisions through `task create` without it, and a required flag would stop every installed version.
+
+A tracker that refuses the labels still gets the issue, with a warning, as a parent that cannot be set does. The title mark reaches a reader there.
+
+`docs`, `security` and `epic` are not types. Wording is a feature or a bug here, a security task is a bug filed with `--private`, and `--parent` already groups issues.
+
 ## 0.7.1 - 2026-12-27
 
 ### Fixed

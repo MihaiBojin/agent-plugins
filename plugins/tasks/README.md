@@ -182,7 +182,7 @@ such as `gh://owner/private-tasks#12`. For `TRACKER`, omit the issue number.
 
 ```text
 task create --repo PATH --title TEXT --body-file FILE [--to TRACKER] [--parent ISSUE]
-            [--closed] [--private | --internal] [--yes]
+            [--type TYPE] [--breaking] [--closed] [--private | --internal] [--yes]
 task mirror --repo PATH ISSUE --to TRACKER --body-file FILE [--title TEXT] [--yes]
 task sync --repo PATH [ISSUE]
 task checkpoint --repo PATH [--branch NAME ... | --all]
@@ -200,6 +200,8 @@ the exception.
 | ---------------- | ------------------------------------------------------------------------------------------------- |
 | `--to TRACKER`   | Files this issue in `TRACKER`, such as `gh://owner/repo`, in place of the checkout's tracker.     |
 | `--parent ISSUE` | Files the issue as a sub-issue of `ISSUE`, such as `gh://owner/private-tasks#12`.                 |
+| `--type TYPE`    | Labels the issue `task:TYPE`. `TYPE` is `feature`, `bug`, `chore`, `spike`, `test` or `uat`.      |
+| `--breaking`     | Adds the label `breaking`, for work that lands as `feat!` or `fix!`.                              |
 | `--closed`       | Closes the issue once it is filed. If the close fails, the CLI exits 2 and names the open issue.  |
 | `--private`      | Files only in a tracker that the host reports as private.                                         |
 | `--internal`     | Files only in a tracker that the host reports as internal or private.                             |
@@ -207,6 +209,10 @@ the exception.
 
 The parent must be a GitHub issue in the tracker that receives the new issue. For any other parent, the CLI files the issue
 alone, warns on stderr and prints `"parent": null`. GitHub allows 100 sub-issues for each parent.
+
+`--type test` starts the title with `[test]` and `--type uat` with `[UAT]`, unless it is there already. The CLI creates
+a label the tracker lacks. When the tracker refuses the labels, the issue stays filed, and the CLI warns on stderr and
+prints `"labels": []`.
 
 `--to` reads no `default_tracker` and saves nothing. Unless `TRACKER` is the tracker that `tasks.toml` approves for the
 checkout, the CLI exits 3 with `approval`: the tracker, its visibility and the title. `--yes` then approves this one issue. A tracker below `--private` or `--internal` exits 2.

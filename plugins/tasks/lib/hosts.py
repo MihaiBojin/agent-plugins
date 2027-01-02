@@ -72,6 +72,22 @@ def create(tracker, title, body, parent=None):
     return f'{tracker}#{number}', url
 
 
+def label(tracker, number, names):
+    """Put labels on an issue. GitLab creates a missing label itself; on GitHub one is created after a refusal."""
+    if tracker.scheme != 'gh':
+        return run(['glab', 'issue', 'update', str(number), '-R', repo(tracker), '--label', ','.join(names)])
+    add = ['gh', 'issue', 'edit', str(number), '-R', repo(tracker), '--add-label', ','.join(names)]
+    try:
+        return run(add)
+    except HostError:
+        for name in names:
+            try:
+                run(['gh', 'label', 'create', name, '-R', repo(tracker)])
+            except HostError:
+                pass  # the label exists, or the retry below reports why it cannot be added
+        return run(add)
+
+
 def issue(tracker, number):
     """An issue as {'title', 'body', 'state', 'comments'}. state is open or closed. Each comment is
     {'body', 'mine'}, where mine says that the logged-in user wrote it."""

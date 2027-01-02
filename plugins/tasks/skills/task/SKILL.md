@@ -68,6 +68,24 @@ Keep all the detail: file paths, causes, steps to reproduce.
 "${CLAUDE_PLUGIN_ROOT}/bin/task" create --repo PATH --title "TITLE" --body-file BODY.md
 ```
 
+Add `--type` with the type that fits the request, without asking. The CLI
+labels the issue `task:TYPE`, such as `task:bug`, and starts the title of a `test` or `uat` task with
+`[test]` or `[UAT]`, so write the title without the mark.
+
+| Type      | Use it when                                                 | Lands as |
+| --------- | ----------------------------------------------------------- | -------- |
+| `feature` | New behaviour ships.                                        | `feat`   |
+| `bug`     | Existing behaviour is wrong.                                | `fix`    |
+| `chore`   | Nothing a user sees changes: dependencies, CI, refactors.   | `chore`  |
+| `spike`   | A question needs an answer, and no change ships.            | none     |
+| `test`    | An agent can run or automate a check and report the result. | `test`   |
+| `uat`     | Only the user can accept the work.                          | none     |
+
+Add `--breaking`, which adds the label `breaking`, when the work will land as `feat!` or `fix!`: it removes a
+command or changes what one does. File a `test` or `uat` task for work that
+has an issue under that issue, with `--parent`. Never close a `uat` issue:
+only the user does.
+
 When the user wants the issue kept private, add `--private`. When it may be
 open to the whole organization or GitLab instance but not to the public, add
 `--internal`.
@@ -138,7 +156,8 @@ not close. The user decides what happens to each.
 
 ## Report
 
-On exit 0, give the user the `url` from the JSON. `"mirrored_by": false`
+On exit 0, give the user the `url` from the JSON, and the type you chose.
+`"labels": []` means the tracker refused the labels: say so. `"mirrored_by": false`
 means the original does not name the copy; say so when stderr has a warning.
 On exit 2, report stderr. When the JSON after exit 2 has `add`, the copy is
 filed: tell the user to put that line at the top of the original.

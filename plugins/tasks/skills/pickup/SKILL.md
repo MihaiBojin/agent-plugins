@@ -54,6 +54,7 @@ needs anyway.
    settles. Present the ones only the user can make, and keep working on the
    steps that do not depend on them.
 3. Carry out the next steps in order, starting with the first.
-4. When the last next step is done, close the issue with `gh issue close` or
+4. When the last next step is done, and unless the title starts with `[UAT]`,
+   which only the user closes, close the issue with `gh issue close` or
    `glab issue close`, then run `task sync --repo PATH ISSUE` and wait for it,
    as the `task` skill says.
