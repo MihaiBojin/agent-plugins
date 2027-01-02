@@ -43,7 +43,10 @@ for `reserve` (defaults to `origin`, or the only remote). Dates are
 
 `reserve` takes one past the highest numbered file or `docket/<collection>/*`
 tag. It writes a stub `<nnnn>.md` with `status: draft`, commits it on the
-current branch and tags the commit `docket/<collection>/<nnnn>`. git creates
+current branch and tags the commit `docket/<collection>/<nnnn>`. The tag
+carries a message, so git signs it when your configuration sets
+`tag.gpgsign`; a tag that git cannot create for any other reason stops
+`reserve` with git's error. git creates
 a tag only once, so a second process in the same clone fails at the tag and
 moves to the next number. It then pushes the tag. The remote rejects a tag it
 already has; the helper then deletes its tag, moves the branch back off the

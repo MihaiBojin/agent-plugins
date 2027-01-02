@@ -136,10 +136,34 @@ describe("reserve", () => {
     expect(fs.readFileSync(path.join(directory, "0007.md"), "utf8")).toBe(
       "---\nnumber: 7\nstatus: draft\n---\n",
     );
-    expect(git(root, ["rev-parse", "docket/rfc/0007"])).toBe(
+    expect(git(root, ["rev-parse", "docket/rfc/0007^{commit}"])).toBe(
       git(root, ["rev-parse", "HEAD"]),
     );
     expect(git(root, ["status", "--porcelain", "rfc/0007.md"])).toBe("");
+  });
+
+  test("the tag carries a message, so git can sign it", () => {
+    const root = temporary();
+    const directory = archiveRepo(root);
+
+    expect(run(["reserve", directory]).status).toBe(0);
+    expect(git(root, ["cat-file", "-t", "refs/tags/docket/rfc/0001"])).toBe(
+      "tag",
+    );
+  });
+
+  test("a tag that git cannot sign is an error, not a taken number", () => {
+    const root = temporary();
+    const directory = archiveRepo(root);
+    git(root, ["config", "tag.gpgsign", "true"]);
+    git(root, ["config", "gpg.program", "false"]);
+    const before = git(root, ["rev-parse", "HEAD"]);
+
+    const reserved = run(["reserve", directory]);
+    expect(reserved.status).toBe(1);
+    expect(reserved.stderr).toContain("cannot create the tag docket/rfc/0001");
+    expect(git(root, ["rev-parse", "HEAD"])).toBe(before);
+    expect(fs.existsSync(path.join(directory, "0001.md"))).toBe(false);
   });
 
   test("a writer that lost the push race takes the next number", () => {
