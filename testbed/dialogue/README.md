@@ -107,6 +107,10 @@ python3 testbed.py run --suite ablation --repeat 3 --agent claude:haiku \
 `--units` runs only the named units and the reference. `--together` adds `ref.*together`, which removes every named
 unit at once. A unit is safe to delete when it shows no effect on its own and the `together` row shows none either.
 
+A run with one unit has two configurations, and its p-value says nothing: it was 1.000 in a run where the unit
+raised a count from 0.00 to 6.17 per reply. For such a run, read the counts for each scenario in `index.csv`: the `config` column
+is `ref` for the sessions with the unit and `ref.-ID` for the sessions without it.
+
 ## Two tiers
 
 `render` needs no model. It writes a `.dialogue.toml` for each combination of the settings the plugin has,
@@ -186,7 +190,10 @@ The Makefile passes `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `CODEX_MODEL`, `CODEX_EFFOR
 - The default tokens per turn come from a smoke run. After a cheap run, pass `--calibrate out/latest-run` so the
   estimate for a larger model uses the tokens that run measured.
 
-`run` asks before it starts. `--yes` skips the question.
+`run` asks before it starts. `--yes` skips the question. `--max-usd N` stops `run` from starting a session once the
+spend reaches N dollars. Sessions that are already running finish, so the total can pass N by the cost of
+`--jobs` sessions. To finish a run that stopped at its cap, run the same command again with the same `--out`: the
+complete sessions stay, and only the missing ones run.
 
 ## What each session runs with
 
@@ -274,7 +281,7 @@ A configuration's name lists every setting in order: `comms.style.situation.sign
 
 The counts in `metrics.json` and `index.csv` come from patterns, not from reading: words, sentence length,
 contractions, numbered items, tables, em-dashes, Latin abbreviations, acronyms with no expansion beside their first
-use, "this" or "that" followed by a verb, paragraphs over six sentences, lists with no lead-in colon, nested list
+use, "this" or "that" followed by a verb, claim labels such as "inferred", "guess" and "not verified", paragraphs over six sentences, lists with no lead-in colon, nested list
 items, the `### DECISIONS` heading, thread headings and options, the
 compact footer, intent and response markers, framework field labels, narration before tool calls, dialogue tool
 calls, and the threads and settings saved after the turn. They point at transcripts worth reading. `make report`

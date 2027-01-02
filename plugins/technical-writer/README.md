@@ -39,6 +39,19 @@ it hands a document over, the agent searches it for the patterns that mark
 text as machine-written, such as a not-X-but-Y contrast or a dash between
 clauses, and removes them.
 
+Three of the rules, as examples of what the skill asks for:
+
+- A [brief for another agent](skills/write-technical-prose/genres/agent-brief.md)
+  has nine parts. It gives a file that the agent can read as a path, states
+  the check that shows the work is done, and lists the actions that the agent
+  stops before, such as a deploy or a force-push to a shared branch.
+- A number that you measured carries its run count and its spread, under the
+  `quantify` rule. When the gap between two results is smaller than the spread
+  between runs, the document reports no measurable difference.
+- A [tutorial, a how-to, a reference and an explanation](skills/write-technical-prose/genres/tutorial.md)
+  are four modes, and a document keeps to one. A draft that mixes two is split
+  into two documents that link to each other.
+
 A repository's own writing rules outrank the skill: it reads `AGENTS.md`,
 `CLAUDE.md`, `CONTRIBUTING.md` and any style guide first.
 

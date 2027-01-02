@@ -205,6 +205,20 @@ npm run check
 claude plugin validate --strict .
 ```
 
+`npm run check` gives the same result on every machine, because two settings
+in `package.json` keep the machine out of the tests:
+
+- The Python suites run through `uv run --python 3.13`, so they need
+  [uv](https://docs.astral.sh/uv/) and not a particular system Python.
+- The Jest script sets `GIT_CONFIG_GLOBAL=/dev/null`, so your git
+  configuration, such as `tag.gpgsign`, does not reach the repositories that
+  the tests create. A test that needs a git setting sets it in its own
+  repository.
+
+Set such a variable in the `package.json` script and not in a test file. Jest
+gives each test file its own copy of `process.env`, and a child process such
+as git does not inherit a value set there.
+
 While the catalog is empty, drop `--strict`: it promotes warnings to errors,
 and an empty marketplace warns by definition. Strictness arrives with the
 first plugin, and the workflow makes the same distinction.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.1 - 2027-01-02
+
+The README says when the agent opens a thread: never for a question that a command it can run answers, after the work for a choice that it can undo, and before the work for a choice that deletes data, deploys, rewrites shared history, spends money or messages another person. It also says how to turn on `claim_labels`.
+
 ## 0.30.0 - 2027-01-02
 
 ### Added

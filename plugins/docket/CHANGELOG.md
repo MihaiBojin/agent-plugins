@@ -2,6 +2,10 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.4 - 2027-01-02
+
+The README says that a number tag carries a message, that git signs it when `tag.gpgsign` is set, and that `reserve` stops with the error from git when the tag cannot be created.
+
 ## 0.5.3 - 2027-01-02
 
 ### Fixed
