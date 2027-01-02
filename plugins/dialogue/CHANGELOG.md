@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.30.0 - 2027-01-02
+
+### Added
+
+Dialogue has a `claim_labels` guideline: the agent labels a claim that it did not verify as inferred or as a guess, and does not hand you a check that it can run. No profile selects it. To turn it on, add `claim_labels = true` under `[guidelines]` in `.dialogue.toml`.
+
+### Choices
+
+The rule comes from the `poteto-mode` skill of [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack): "Give each claim its evidence or a label (measured, inferred, or guess). Never hand the human a check you could run."
+
+Two testbed runs on 2027-01-02 compared the reference configuration with and without the guideline: the `ablation` suite, 6 repeats, `claude:haiku`, 72 sessions each. The testbed counts `claim_labels` in each reply for this.
+
+| Wording                                         | Labels per reply in `compare`, with and without | Words per reply in `compare`, with and without |
+| ----------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
+| Each claim gets its evidence or a label         | 6.17 and 0.00                                   | 284 and 224                                    |
+| Only a claim that was not verified gets a label | 0.67 and 0.00                                   | 239 and 271                                    |
+
+With the first wording, one reply carried "(inferred)" in seven of eight table rows. The second wording ships. With it, 10 of 18 replies in the `procedure`, `compare` and `escalation` scenarios carry a label, and 0 of 18 without it.
+
+No profile selects the guideline, because the evidence is one model at 6 repeats, and no count covers its second sentence. The suite's own p-value cannot separate one unit from the reference, so these are raw counts.
+
+Dialogue 0.10.0 removed an `epistemic` guideline. This one has its own ID, so the first line it shares with nothing in the technical-writer plugin can change freely.
+
 ## 0.29.0 - 2027-01-02
 
 ### Added

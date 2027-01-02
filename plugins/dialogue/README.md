@@ -71,7 +71,7 @@ When you say "stop dialogue" or "normal mode", the agent stops applying the poli
 
 ## Communication profiles and guidelines
 
-Each rule a profile can apply is one entry in [guidelines.json](policy/guidelines.json): 19 rules in four groups, structure, brevity, risk and language. A profile is a starting set of those rules, defined in [profiles.json](policy/profiles.json):
+Each rule a profile can apply is one entry in [guidelines.json](policy/guidelines.json): 20 rules in four groups, structure, brevity, risk and language. A profile is a starting set of those rules, defined in [profiles.json](policy/profiles.json):
 
 | Profile     | Rules | Behavior                                                                    |
 | ----------- | ----- | --------------------------------------------------------------------------- |
