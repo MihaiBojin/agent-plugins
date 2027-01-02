@@ -159,6 +159,31 @@ class CreateTest(CliCase):
     def created_with(self):
         return [call['args'] for call in self.hosts.calls() if call['args'][:2] == ['issue', 'create']]
 
+    def test_type_labels_the_issue_and_marks_a_uat_title(self):
+        self.allow('gh://me/notes')
+        self.reply(**{'gh issue edit': {}})
+        code, out, err = self.create('--type', 'uat', '--breaking')
+        self.assertEqual((code, out['labels']), (0, ['uat', 'breaking']), err)
+        self.assertIn('[UAT] Fix login', self.created_with()[0])
+        edit = [call['args'] for call in self.hosts.calls() if call['args'][:2] == ['issue', 'edit']]
+        self.assertEqual(edit[0][-2:], ['--add-label', 'uat,breaking'])
+
+    def test_type_keeps_a_title_that_has_the_mark_and_leaves_a_feature_title_alone(self):
+        self.allow('gh://me/notes')
+        self.reply(**{'gh issue edit': {}})
+        self.task('create', '--repo', str(self.repo), '--title', '[test] Login', '--body-file', str(self.body),
+                  '--type', 'test')
+        self.create('--type', 'feature')
+        self.assertEqual([args[args.index('--title') + 1] for args in self.created_with()],
+                         ['[test] Login', 'Fix login'])
+
+    def test_refused_label_leaves_the_issue_filed_and_warns(self):
+        self.allow('gh://me/notes')
+        self.reply(**{'gh issue edit': {'code': 1, 'stderr': 'no'}, 'gh label create': {'code': 1, 'stderr': 'no'}})
+        code, out, err = self.create('--type', 'bug')
+        self.assertEqual((code, out), (0, {'issue': 'gh://me/notes#12', 'url': NOTES_URL, 'labels': []}))
+        self.assertIn('filed without the labels bug', err)
+
     def test_closed_closes_the_issue_it_filed(self):
         self.allow('gh://me/notes')
         code, out, err = self.create('--closed')

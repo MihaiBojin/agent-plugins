@@ -18,6 +18,8 @@ import userfile
 SIGNATURE = 'by [tasks](https://github.com/MihaiBojin/agent-plugins/tree/main/plugins/tasks)'
 WORDS = ('care', 'patience', 'caffeine', 'mild stubbornness')
 CLOSED_TO_OUTSIDERS = ('private', 'internal')
+# Each type is the label it files under, and the start of the title for the two a reader must spot in a list.
+TYPES = {'feature': '', 'bug': '', 'chore': '', 'spike': '', 'test': '[test] ', 'uat': '[UAT] '}
 MINIMUM = {'private': ('private',), 'internal': ('private', 'internal')}
 
 
@@ -128,8 +130,18 @@ def create(args, target, approved):
         else:
             print(f'task: warning: filed without a parent: {args.parent} is not a GitHub issue in {target}',
                   file=sys.stderr)
-    issue, url = hosts.create(target, args.title, body(args.body_file), parent)
+    prefix = TYPES.get(args.type, '')
+    title = args.title if args.title.lower().startswith(prefix.lower()) else prefix + args.title
+    issue, url = hosts.create(target, title, body(args.body_file), parent)
     out = {'issue': issue, 'url': url}
+    labels = [name for name in (args.type, 'breaking' if args.breaking else None) if name]
+    if labels:
+        try:
+            hosts.label(*trackers.parse_issue(issue), labels)
+        except hosts.HostError as error:
+            print(f'task: warning: filed without the labels {", ".join(labels)}: {error}', file=sys.stderr)
+            labels = []
+        out['labels'] = labels
     if target != approved:
         out['redirected_from'] = str(approved)
     if args.parent:
@@ -344,6 +356,8 @@ def parser():
     new.add_argument('--body-file', required=True)
     new.add_argument('--to', metavar='TRACKER', help="file it in this tracker, such as gh://owner/repo, in place of the checkout's")
     new.add_argument('--parent', metavar='ISSUE', help='file it as a sub-issue of this issue in the same tracker')
+    new.add_argument('--type', choices=TYPES, help='label the issue with its type; test and uat also mark the title')
+    new.add_argument('--breaking', action='store_true', help='add the label breaking: the work lands as feat! or fix!')
     new.add_argument('--closed', action='store_true', help='close the issue once it is filed')
     least = new.add_mutually_exclusive_group()
     least.add_argument('--private', action='store_const', const='private', dest='minimum',
