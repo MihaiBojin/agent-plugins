@@ -38,7 +38,7 @@ class CheckpointTest(CliCase):
     def git(self, *args, cwd=None, check=True):
         done = subprocess.run(
             ['git', '-C', str(cwd or self.repo), '-c', 'user.name=Checkpoint Test',
-             '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false',
+             '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false',
              '-c', 'core.hooksPath=/dev/null', *args],
             capture_output=True, text=True, check=check)
         return done.stdout
