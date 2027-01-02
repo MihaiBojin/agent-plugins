@@ -69,7 +69,7 @@ Keep all the detail: file paths, causes, steps to reproduce.
 ```
 
 Add `--type` with the type that fits the request, without asking. The CLI
-labels the issue with it, and starts the title of a `test` or `uat` task with
+labels the issue `task:TYPE`, such as `task:bug`, and starts the title of a `test` or `uat` task with
 `[test]` or `[UAT]`, so write the title without the mark.
 
 | Type      | Use it when                                                 | Lands as |
@@ -81,7 +81,7 @@ labels the issue with it, and starts the title of a `test` or `uat` task with
 | `test`    | An agent can run or automate a check and report the result. | `test`   |
 | `uat`     | Only the user can accept the work.                          | none     |
 
-Add `--breaking` when the work will land as `feat!` or `fix!`: it removes a
+Add `--breaking`, which adds the label `breaking`, when the work will land as `feat!` or `fix!`: it removes a
 command or changes what one does. File a `test` or `uat` task for work that
 has an issue under that issue, with `--parent`. Never close a `uat` issue:
 only the user does.

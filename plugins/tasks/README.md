@@ -200,7 +200,7 @@ the exception.
 | ---------------- | ------------------------------------------------------------------------------------------------- |
 | `--to TRACKER`   | Files this issue in `TRACKER`, such as `gh://owner/repo`, in place of the checkout's tracker.     |
 | `--parent ISSUE` | Files the issue as a sub-issue of `ISSUE`, such as `gh://owner/private-tasks#12`.                 |
-| `--type TYPE`    | Labels the issue `feature`, `bug`, `chore`, `spike`, `test` or `uat`.                             |
+| `--type TYPE`    | Labels the issue `task:TYPE`. `TYPE` is `feature`, `bug`, `chore`, `spike`, `test` or `uat`.      |
 | `--breaking`     | Adds the label `breaking`, for work that lands as `feat!` or `fix!`.                              |
 | `--closed`       | Closes the issue once it is filed. If the close fails, the CLI exits 2 and names the open issue.  |
 | `--private`      | Files only in a tracker that the host reports as private.                                         |

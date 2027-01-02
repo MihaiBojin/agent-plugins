@@ -6,11 +6,11 @@ Newest release first. Each says what changed, and the choices behind it.
 
 ### Added
 
-`task create --type` labels an issue as `feature`, `bug`, `chore`, `spike`, `test` or `uat`. The title of a test task starts with `[test]`, and that of a UAT task with `[UAT]`. `--breaking` adds the label `breaking` for work that lands as `feat!` or `fix!`. The `task` skill picks the type from the request. An agent never closes a UAT issue: only the user does.
+`task create --type` labels an issue `task:feature`, `task:bug`, `task:chore`, `task:spike`, `task:test` or `task:uat`. The title of a test task starts with `[test]`, and that of a UAT task with `[UAT]`. `--breaking` adds the label `breaking` for work that lands as `feat!` or `fix!`. The `task` skill picks the type from the request. An agent never closes a UAT issue: only the user does.
 
 ### Choices
 
-The label is the type's name, so `bug` reuses the label every GitHub repository starts with. A `type:` prefix would put a second bug label beside it.
+Type labels share the prefix `task:`, so they sort together and stay apart from a tracker's other labels. `breaking` has no prefix because it is not a type: it goes beside `task:feature` or `task:bug`.
 
 The flag is optional. Dialogue files threads and decisions through `task create` without it, and a required flag would stop every installed version.
 
