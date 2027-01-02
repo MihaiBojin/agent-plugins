@@ -84,6 +84,8 @@ Each rule a profile can apply is one entry in [guidelines.json](policy/guideline
 
 A line in `[guidelines]` turns one rule on or off, whatever the profile and the style say.
 
+One rule, `claim_labels`, is in no profile. With `claim_labels = true`, the agent labels a claim that it did not verify as inferred or as a guess, and it runs a check that it can run and does not hand the check to you. A verified claim gets no label. The [0.30.0 changelog entry](CHANGELOG.md) has the measurements behind the wording.
+
 ## Escalation and handoff formats
 
 The technical-writer plugin's handoff genre carries SBAR, I-PASS and CUS, and its incident-update and status-update genres carry CAN and M/ETHANE.
@@ -133,6 +135,16 @@ Both `=/` and `=//` first record any decision the conversation left unrecorded. 
 > 4 other open threads. Type `=/` to go through them one at a time or `=//` to see them all.
 
 The tool assigns numbers and enforces state changes; the agent decides what counts as a decision. [threads.md](policy/threads.md) is the full protocol.
+
+The agent sorts each open question into one of three cases before it asks you:
+
+| The question                                                                                          | What the agent does                                                                                |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| The code, the docs, research or a command that the agent can run answers it                           | Finds the answer and opens no thread                                                               |
+| A choice that the agent can undo                                                                      | Applies the option it recommends, does the work, then opens the thread with the options still live |
+| A choice that deletes data, deploys, rewrites shared history, spends money or messages another person | Opens the thread and waits for your answer                                                         |
+
+In the second case you can still pick another option, and the agent then redoes the work.
 
 ## The decision log
 

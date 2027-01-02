@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 - 2027-01-02
+
+The README names three of the rules: the nine parts of a brief for another agent, the run count and spread that a measured number carries, and the four modes of a tutorial, how-to, reference or explanation.
+
 ## 0.10.0 - 2027-01-02
 
 ### Added

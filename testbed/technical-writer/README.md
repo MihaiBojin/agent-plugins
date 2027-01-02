@@ -89,7 +89,14 @@ rules can still color its answers.
 | Grade                                     | the Flesch-Kincaid grade level, from sentence and word length    |
 | Passive, dashes, contractions             | marks the shared rules forbid                                    |
 | Tells per 1,000 words                     | the humanizer's patterns that a regular expression finds         |
+| Clause colons                             | colons that join two clauses, as `colon_connectors`              |
 | Headings, bullets, numbered items, tables | the document's structure                                         |
+
+A colon counts as a clause colon when a letter, a closing bracket or a quotation mark comes before it, a lowercase
+word comes after it, and the clause before it has three words or more. That leaves out a label such as `Note:`, a
+`[Missing: what is needed]` marker and a colon before a list item that starts with a capital. The count is not one
+of the tells, because a colon before an explanation is correct prose. It answers one question: does a writer that
+is told to use no dashes join its clauses with colons?
 
 The judge gets the task, the document and the full text of every rule, whatever the configuration removed. It
 answers pass, fail with a reason of up to 20 words, or na for a rule that cannot apply. A rule's pass rate where it

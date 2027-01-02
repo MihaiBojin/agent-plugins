@@ -10,7 +10,7 @@
       "name": "docket",
       "source": "./plugins/docket",
       "description": "Take documents through numbered collections and collaborative review to a frozen, immutable archive",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"
@@ -33,7 +33,7 @@
       "name": "dialogue",
       "source": "./plugins/dialogue",
       "description": "Response style, persistent conversation threads and a decision log, configured by a .dialogue.toml file.",
-      "version": "0.30.0",
+      "version": "0.30.1",
       "author": {
         "name": "Mihai Bojin"
       },
@@ -56,7 +56,7 @@
       "name": "technical-writer",
       "source": "./plugins/technical-writer",
       "description": "Write technical prose, PR descriptions and project READMEs, and audit README claims against the repository",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "author": {
         "name": "Mihai Bojin",
         "url": "https://github.com/MihaiBojin"

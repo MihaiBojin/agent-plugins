@@ -44,7 +44,11 @@ it to the archive as `<collection>/<nnnn>.md`.
 The file's frontmatter records its number, dates, source reference, and
 `content_sha256`. Each number is a git tag, `docket/<collection>/<nnnn>`, on
 a committed stub file. The remote accepts a tag only once, so two writers
-cannot take the same number. `/docket:scaffold` offers to add a GitHub tag
+cannot take the same number. The tag carries a message, so git signs it when
+your configuration sets `tag.gpgsign`, and `docket/<collection>/<nnnn>^{commit}`
+names the commit it marks. When git cannot create the tag, for example because
+the signing key is locked, `reserve` removes the stub and stops with git's
+error. `/docket:scaffold` offers to add a GitHub tag
 ruleset, so that a force push cannot move or delete a number's tag. Numbers are never reused, and any gaps remain
 part of the history.
 
