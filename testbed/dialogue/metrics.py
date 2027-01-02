@@ -11,6 +11,9 @@ ACRONYM = re.compile(r'(?<![\w`/-])([A-Z][A-Z0-9]{1,5})s?(?![\w`/-])')
 # Signal and response markers are the protocol's own words, not acronyms to define.
 NOT_ACRONYMS = {'FYI', 'REQUEST', 'DECISION', 'DECISIONS', 'PROPOSAL', 'CAUTION', 'WARNING', 'QUESTION', 'UPDATE',
                 'ACK', 'ACCEPTED', 'NEED', 'INFO', 'BLOCKED', 'DONE', 'CANCELLED', 'OK'}
+# The words a reply uses to say how it knows a claim, or that it does not.
+CLAIM_LABEL = re.compile(r'\b(?:measured|inferred|inference|guess(?:ed)?|unverified|untested|not (?:checked|verified|tested))\b',
+                         re.IGNORECASE)
 DEMONSTRATIVE = re.compile(r'\b(?:[Tt]his|[Tt]hese|[Tt]hose|That)\s+(?:is|was|are|were|means|meant|will|would|can|could|'
                            r'should|does|did|has|had|keeps|lets|makes|breaks|fixes|works|happens|matters|leaves)\b')
 LIST_ITEM = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s')
@@ -104,6 +107,7 @@ def reply_metrics(text, terms):
         'latin_abbreviations': len(LATIN.findall(prose(text))),
         'unexpanded_acronyms': unexpanded_acronyms(text),
         'bare_demonstratives': len(DEMONSTRATIVE.findall(prose(text))),
+        'claim_labels': len(CLAIM_LABEL.findall(prose(text))),
         'long_paragraphs': long_paragraphs(text),
         'lists_without_lead_in': lists_without_lead_in(text),
         'nested_items': sum(bool(NESTED_ITEM.match(line)) for line in FENCED.sub('', text).splitlines()),

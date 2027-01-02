@@ -42,6 +42,12 @@
     "description": "Scale detail to complexity and risk; preserve material evidence and uncertainty."
   },
   {
+    "id": "claim_labels",
+    "name": "Labeled claims",
+    "type": "risk",
+    "description": "Give each claim its evidence or a label: measured, inferred or guess. Do not hand the user a check that you can run."
+  },
+  {
     "id": "verdict",
     "name": "Verdict first",
     "type": "structure",

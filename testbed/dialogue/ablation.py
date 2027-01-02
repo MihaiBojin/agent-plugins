@@ -20,7 +20,8 @@ import re
 import compliance
 
 COUNTS = ('words', 'sentences', 'long_sentences', 'bullets', 'numbered_items', 'tables', 'headings', 'em_dashes',
-          'contractions', 'latin_abbreviations', 'unexpanded_acronyms', 'bare_demonstratives', 'long_paragraphs',
+          'contractions', 'latin_abbreviations', 'unexpanded_acronyms', 'bare_demonstratives', 'claim_labels',
+          'long_paragraphs',
           'lists_without_lead_in', 'nested_items',
           'thread_headings', 'option_lines', 'recommended', 'narration_blocks', 'tool_calls',
           'dialogue_calls')

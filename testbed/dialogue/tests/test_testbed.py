@@ -220,6 +220,8 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(values['latin_abbreviations'], 1)
         self.assertEqual(values['unexpanded_acronyms'], 1)
         self.assertEqual(values['bare_demonstratives'], 1)
+        self.assertEqual(metrics.reply_metrics('Measured: 41 ms. The cause is a guess. `not checked`',
+                                               self.TERMS)['claim_labels'], 2)
         self.assertEqual(values['long_paragraphs'], 1)
         self.assertEqual(values['lists_without_lead_in'], 1)
         self.assertEqual(values['nested_items'], 1)
