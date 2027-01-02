@@ -152,6 +152,14 @@ class MeasureTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(measure.measure(text)['dashes'], expected)
 
+    def test_a_colon_counts_when_it_joins_two_clauses(self):
+        for text, expected in [('The run failed: the disk was full.', 1), ('Note: restart it.', 0),
+                               ('- Tutorial: the reader learns by doing.', 0), ('Run these steps:\n\n1. Stop it.', 0),
+                               ('At 09:12 the run failed.', 0), ('It has two modes: fast and slow, and one flag: debug.', 2),
+                               ('The file is `a: b`.', 0)]:
+            with self.subTest(text=text):
+                self.assertEqual(measure.measure(text)['colon_connectors'], expected)
+
 
 class GradeTest(unittest.TestCase):
     def test_parse_keeps_pass_and_fail_and_drops_the_rest(self):
