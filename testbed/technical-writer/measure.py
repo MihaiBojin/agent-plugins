@@ -25,6 +25,16 @@ TELLS = {
 # A dash right after a time at the start of a line, such as "09:12 — Dana merged": a separator, not a connector.
 TIMELINE_DASH = re.compile(r'^[\s*+|-]*\**\d{1,2}:\d{2}(?::\d{2})?\b[^—–\n]{0,24}[—–]', re.MULTILINE)
 
+# A colon inside a sentence that joins two clauses, as a dash would: "The run failed: the disk was full."
+COLON = re.compile(r"(?<=[A-Za-z)\]\"”']): (?=[a-z])")
+
+
+def colon_connectors(text):
+    """Colons with prose on both sides, an upper bound for those that join clauses: one before a list written
+    in the sentence counts too. A label such as "Note: restart it" has fewer than three words before its colon."""
+    return sum(len(WORD.findall(line[:found.start()])) >= 3
+               for line in text.splitlines() for found in COLON.finditer(line))
+
 
 def syllables(word):
     """Vowel groups, less a silent final e: a count good enough to compare documents, not to hyphenate."""
@@ -63,6 +73,8 @@ def measure(text):
         'tables': sum(bool(re.match(r'\s*\|?\s*:?-{3,}:?\s*\|', line)) for line in lines),
         **{name: len(pattern.findall(prose(text))) for name, pattern in TELLS.items()},
         'timeline_dashes': len(TIMELINE_DASH.findall(prose(text))),
+        # Not in TELLS: no rule forbids it yet, and the count exists to decide whether one should.
+        'colon_connectors': colon_connectors(prose(text)),
     }
 
 
