@@ -21,7 +21,7 @@ With the first wording, one reply carried "(inferred)" in seven of eight table r
 
 No profile selects the guideline, because the evidence is one model at 6 repeats, and no count covers its second sentence. The suite's own p-value cannot separate one unit from the reference, so these are raw counts.
 
-Dialogue 0.10.0 removed an `epistemic` guideline. This one has its own ID, so the first line it shares with nothing in the technical-writer plugin can change freely.
+Dialogue 0.10.0 removed an `epistemic` guideline. This one has its own ID, so the shared-rules test does not tie its wording to the `epistemic` rule of the technical-writer plugin.
 
 ## 0.29.0 - 2027-01-02
 
