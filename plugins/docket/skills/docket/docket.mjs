@@ -335,9 +335,21 @@ export function commandReserve(directory, options = {}) {
       fs.rmSync(path.join(directory, name), { force: true });
     };
 
-    if (runGit(["tag", tag, commit], directory).status !== EXIT_OK) {
-      undo(); // Another process in this repo holds the tag; take the next one.
-      continue;
+    // A message makes the tag one that git can sign, for a user whose configuration sets tag.gpgsign.
+    const tagged = runGit(
+      ["tag", "--message", `docket ${tag}`, tag, commit],
+      directory,
+    );
+    if (tagged.status !== EXIT_OK) {
+      undo();
+      const held = runGit(
+        ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}`],
+        directory,
+      );
+      if (held.status !== EXIT_OK) {
+        return fail(`cannot create the tag ${tag}: ${tagged.stderr.trim()}`);
+      }
+      continue; // Another process in this repo holds the tag; take the next one.
     }
     if (!remote) {
       write(

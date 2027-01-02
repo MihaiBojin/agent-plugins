@@ -2,6 +2,24 @@
 
 Newest release first. Each says what changed, and the choices behind it.
 
+## 0.5.3 - 2027-01-02
+
+### Fixed
+
+`reserve` works when your git configuration sets `tag.gpgsign`. The number tag now carries a message, so git can sign it. Before, git refused the tag, and `reserve` read the refusal as a number already taken.
+
+A tag that git cannot create for another reason, such as a signing key that is locked, stops `reserve` with the error from git and leaves no stub behind.
+
+The tags that `reserve` creates are annotated tags. To read the commit of one, use `docket/<collection>/<nnnn>^{commit}`.
+
+### Choices
+
+The tag takes a message and not `--no-sign`. A user who asks git to sign tags gets signed number tags, and the number stays checkable against their key. The agent recommended `--no-sign`; the user chose the message.
+
+`reserve` tells a taken number from a failed tag by asking git whether the tag exists, and not by reading git's error text, which changes with the user's language.
+
+An archive that ran `/docket:scaffold` holds its own copy of the helper at `.github/scripts/docket.mjs`. That copy runs `ci-check` in CI and never runs `reserve`, so it needs no update for this fix.
+
 ## 0.5.2
 
 The README's Works with table names the plugin that adds locking to docket, mutex, and the version it was checked against.
