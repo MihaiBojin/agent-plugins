@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.10.0 - 2027-01-02
+
+### Added
+
+The agent brief genre has nine parts. The two new parts are the done criterion and the actions that need a stop first. A file that the agent can read goes in the brief as its path, and a brief for a retry carries the original brief, each later instruction and the report of the previous agent.
+
+`quantify` asks for the run count and the spread with each measured number, and for "no measurable difference" when the gap is smaller than the spread.
+
+The tutorial genre describes the four Diátaxis modes (tutorial, how-to, reference and explanation) and limits a document to one mode.
+
+### Choices
+
+The three additions come from the `pstack` plugin of [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack), read on 2027-01-02: its `poteto-mode`, `principle-explain-the-number` and `technical-writing` skills. No eval ran on them, so their effect on a draft is not measured.
+
+`quantify` does not ask for what limits a measured number or for an error count, which the `benchmark-checklist` skill of `pstack` does. Those are steps of a measurement, and this skill covers only how to report one.
+
 ## 0.9.0 - 2027-01-01
 
 ### Added

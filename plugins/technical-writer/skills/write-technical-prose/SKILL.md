@@ -67,7 +67,7 @@ ASD-STE100 Issue 9 as STE. A rule marked "practice" comes from neither.
 | Announce a deprecation or a break                | [Deprecation notice](genres/deprecation.md)          | Checking impact                  | What, who, what to do, by when                          | Under a page                      |
 | Ask for a decision                               | [Decision request](genres/decision-request.md)       | Choosing                         | Recommendation, reason, trade-off, deadline             | Under 200 words                   |
 | Escalate, hand off, stop unsafe work             | [Escalation and handoff](genres/handoff.md)          | Taking ownership                 | SBAR, I-PASS or CUS fields                              | Short                             |
-| Brief another agent                              | [Agent brief](genres/agent-brief.md)                 | Starting with no context         | Role, goal, context, constraints, output                | What the task needs               |
+| Brief another agent                              | [Agent brief](genres/agent-brief.md)                 | Starting with no context         | Role, goal, context, constraints, done check, output    | What the task needs               |
 | Advisory, API or CLI reference, log line, others | [Short forms](genres/short-forms.md)                 | Varies                           | One line of guidance each                               | Varies                            |
 
 The lengths are working targets from practice, not rules from the sources.
@@ -134,7 +134,13 @@ Use measurements and thresholds instead of vague qualifiers when relevant.
 Give the direction, the number, the unit and the threshold: "cuts p95 from 220
 ms to 35 ms", not "much faster". Every number carries its unit.
 
-Sources: STE 4.1; TW1 Clear sentences.
+A number that you measured also carries its run count and its spread: "p50
+fell from 41 ms to 33 ms, median of 7 runs, range 32 to 35 ms". When the gap
+is smaller than the spread between runs, report no measurable difference.
+
+Sources: STE 4.1; TW1 Clear sentences. The run count and the spread are
+practice, from the `principle-explain-the-number` skill of
+[cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack).
 
 ### `epistemic`
 
