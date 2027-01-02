@@ -156,7 +156,10 @@ class MeasureTest(unittest.TestCase):
         for text, expected in [('The run failed: the disk was full.', 1), ('Note: restart it.', 0),
                                ('- Tutorial: the reader learns by doing.', 0), ('Run these steps:\n\n1. Stop it.', 0),
                                ('At 09:12 the run failed.', 0), ('It has two modes: fast and slow, and one flag: debug.', 2),
-                               ('The file is `a: b`.', 0)]:
+                               ('The file is `a: b`.', 0),
+                               ('The count was made by hand. [Missing: how the count was made]', 0),
+                               ('Wait for the count to reach 0. Expected: the count reaches 0.', 0),
+                               ('| Alert on the hit rate. | Proposed: force misses in staging. |', 0)]:
             with self.subTest(text=text):
                 self.assertEqual(measure.measure(text)['colon_connectors'], expected)
 
