@@ -27,12 +27,15 @@ TIMELINE_DASH = re.compile(r'^[\s*+|-]*\**\d{1,2}:\d{2}(?::\d{2})?\b[^—–\n]{
 
 # A colon inside a sentence that joins two clauses, as a dash would: "The run failed: the disk was full."
 COLON = re.compile(r"(?<=[A-Za-z)\]\"”']): (?=[a-z])")
+# Where the clause that a colon closes starts: after a sentence end, a table cell, bold markers or a bracket.
+CLAUSE_START = re.compile(r'[.!?|;]\s|\*\*|[(\[]')
 
 
 def colon_connectors(text):
-    """Colons with prose on both sides, an upper bound for those that join clauses: one before a list written
-    in the sentence counts too. A label such as "Note: restart it" has fewer than three words before its colon."""
-    return sum(len(WORD.findall(line[:found.start()])) >= 3
+    """Colons with a clause of three words or more before them, an upper bound for those that join clauses: one
+    before a list written in the sentence counts too. A label such as "Note: restart it" or "Expected: 0 rows"
+    is shorter, and so is a marker in brackets such as "[Missing: owner]"."""
+    return sum(len(WORD.findall(CLAUSE_START.split(line[:found.start()])[-1])) >= 3
                for line in text.splitlines() for found in COLON.finditer(line))
 
 
