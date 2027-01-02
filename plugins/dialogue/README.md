@@ -75,8 +75,8 @@ Each rule a profile can apply is one entry in [guidelines.json](policy/guideline
 
 | Profile     | Rules | Behavior                                                                    |
 | ----------- | ----- | --------------------------------------------------------------------------- |
-| `pyramid`   | 10    | Answer first, a verdict, one recommendation, tables for comparisons         |
-| `direct`    | 8     | Concise and action-oriented; reports changes only and puts exceptions first |
+| `pyramid`   | 11    | Answer first, a verdict, one recommendation, tables for comparisons         |
+| `direct`    | 9     | Concise and action-oriented; reports changes only and puts exceptions first |
 | `efficient` | 7     | For routine coding tasks; routine replies take one to three sentences       |
 | `plain`     | 0     | No rules, for turning them on one at a time                                 |
 
@@ -84,7 +84,7 @@ Each rule a profile can apply is one entry in [guidelines.json](policy/guideline
 
 A line in `[guidelines]` turns one rule on or off, whatever the profile and the style say.
 
-One rule, `claim_labels`, is in no profile. With `claim_labels = true`, the agent labels a claim that it did not verify as inferred or as a guess, and it runs a check that it can run and does not hand the check to you. A verified claim gets no label. The [0.30.0 changelog entry](CHANGELOG.md) has the measurements behind the wording.
+The `pyramid` and `direct` profiles include `claim_labels`. With it, the agent labels a claim that it did not verify as inferred or as a guess, and it runs a check that it can run and does not hand the check to you. A verified claim gets no label. The [0.30.0 changelog entry](CHANGELOG.md) has the measurements behind the wording.
 
 ## Escalation and handoff formats
 

@@ -6,6 +6,7 @@
       "sufficient",
       "no_filler",
       "risk_detail",
+      "claim_labels",
       "verdict",
       "one_recommendation",
       "tables",
@@ -24,6 +25,7 @@
       "exceptions",
       "no_narration",
       "risk_detail",
+      "claim_labels",
       "pronouns"
     ]
   },
